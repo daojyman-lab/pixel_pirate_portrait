@@ -649,7 +649,12 @@
 
 
     // Universal Palette Resolvers (support both named presets & any custom sRGB '#RRGGBB' color!)
+    // Every skin gets two extra midtones between base and mid (s1 lighter, s2 deeper)
     function resolveSkin(id) {
+      const sk = resolveSkinBase(id);
+      return { ...sk, s1: mixHex(sk.base, sk.mid, 0.34), s2: mixHex(sk.base, sk.mid, 0.68) };
+    }
+    function resolveSkinBase(id) {
       if (typeof id === 'string' && id.startsWith('#') && id.length === 7) {
         return {
           id: 'custom', name: id.toUpperCase(),
@@ -1316,7 +1321,7 @@
       renderToCanvas(canvas, showGrid) { this.raster.renderToCanvas(canvas, showGrid); }
       // One Piece Grand Gourmet sel-out pass: replaces every pure-black K ('#000000')
       // outline pixel with a darkened, deeper value derived from its adjacent material color!
-      applyGrandGourmetOutlines() {
+      applyGrandGourmetOutlines(skinLines = null) {
         const g = this.raster.grid;
         const w = this.raster.w;
         const h = this.raster.h;
@@ -1393,7 +1398,7 @@
               const lum = 0.299 * r + 0.587 * gC + 0.114 * b;
               if (lum < minLum) { minLum = lum; chosen = c; }
             }
-            outCols[idx] = darkenColor(chosen);
+            outCols[idx] = (skinLines && skinLines.ramp.has(chosen)) ? skinLines.line : darkenColor(chosen);
           }
         }
         for (let i = 0; i < g.length; i++) {
@@ -1402,19 +1407,23 @@
         return mask;
       }
 
-      applyRetroPalette(ditherMode = 'none', outlineMask = null, colorFilterId = 'none') {
+      applyRetroPalette(ditherMode = 'none', outlineMask = null, colorFilterId = 'none', extraHexes = null) {
         const pixels = this.raster.grid;
         const w = this.raster.w;
         const h = this.raster.h;
         const filterObj = COLOR_FILTERS.find(f => f.id === colorFilterId);
         const hasFilter = Boolean(filterObj && filterObj.swatches);
-        const activePalette = hasFilter ? filterObj.swatches : RETRO_PALETTE;
+        // Full-colour looks (원본 / 파스텔) keep the character's own skin midtones so faces stay smooth
+        const keepExtra = extraHexes && (colorFilterId === 'none' || colorFilterId === 'pastel');
+        const extraSw = keepExtra ? extraHexes.filter(Boolean).map(hex => ({ hex, rgb: parseInt(hex.slice(1), 16) })) : [];
+        const extraSet = new Set(extraSw.map(e => e.hex));
+        const activePalette = [...(hasFilter ? filterObj.swatches : RETRO_PALETTE), ...extraSw];
         const effectiveDither = (hasFilter && filterObj.autoDither && (!ditherMode || ditherMode === 'none'))
           ? filterObj.autoDither
           : (ditherMode || 'none');
 
         if (!hasFilter && effectiveDither === 'none') {
-          for (let i = 0; i < pixels.length; i++) pixels[i] = retroColor(pixels[i]);
+          for (let i = 0; i < pixels.length; i++) pixels[i] = extraSet.has(pixels[i]) ? pixels[i] : retroColor(pixels[i]);
           return;
         }
         // Crisp flat palette quantization (no dithering) for palette presets when ditherMode === 'none'
@@ -1539,7 +1548,7 @@
               const idx = y * w + x;
               if (prot[idx]) {
                 if (!pixels[idx]) continue;
-                pixels[idx] = hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]);
+                pixels[idx] = extraSet.has(pixels[idx]) ? pixels[idx] : (hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]));
                 continue;
               }
               const bias = ((mat[y % n][x % n] + 0.5) / denom - 0.5) * spread;
@@ -1560,7 +1569,7 @@
               const idx = y * w + x;
               if (prot[idx]) {
                 if (!pixels[idx]) continue;
-                pixels[idx] = hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]);
+                pixels[idx] = extraSet.has(pixels[idx]) ? pixels[idx] : (hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]));
                 continue;
               }
               const oldR = bufR[idx], oldG = bufG[idx], oldB = bufB[idx];
@@ -2535,11 +2544,12 @@
         }
       }
       // Subtle curved side-neck contour shading
+      const nS1 = skin.s1 || skin.mid, nS2 = skin.s2 || skin.mid;
       for (let ry = rNeckTop + 4; ry < PORTRAIT_SIZE - 4; ry++) {
-        r.px(rNxL + 1, ry, skin.mid);
-        r.px(rNxL + 2, ry, skin.mid);
-        r.px(rNxR - 1, ry, skin.mid);
-        r.px(rNxR - 2, ry, skin.mid);
+        r.px(rNxL + 1, ry, nS2);
+        r.px(rNxL + 2, ry, nS1);
+        r.px(rNxR - 1, ry, nS2);
+        r.px(rNxR - 2, ry, nS1);
       }
       // Curved chin-cast shadow mirroring the rounded jawline/chin contour!
       for (let rx = rNxL + 1; rx < rNxR; rx++) {
@@ -2548,8 +2558,9 @@
         const deepEnd = rChinY + 3 + curveDip;
         const midEnd = deepEnd + 3;
         for (let ry = rNeckTop; ry <= midEnd && ry < PORTRAIT_SIZE; ry++) {
-          if (ry <= deepEnd) r.px(rx, ry, skin.shadow);
-          else r.px(rx, ry, skin.mid);
+          if (ry <= rChinY + 2) r.px(rx, ry, skin.mid);       // thin contact shadow right under the chin
+          else if (ry <= deepEnd) r.px(rx, ry, nS2);
+          else r.px(rx, ry, nS1);
         }
       }
       // Crisp 1px neck outer outlines
@@ -2557,8 +2568,8 @@
       r.vline(rNxR, rNeckTop, Math.min(PORTRAIT_SIZE - 1, b.inkY(startY) + 4), K);
       // Delicate 1px neck tendon / sternocleidomastoid lines
       if (nw >= 7) {
-        b.thinLine(nxL + 2, 52, nxL + 4, 57, skin.shadow);
-        b.thinLine(nxR - 2, 52, nxR - 4, 57, skin.shadow);
+        b.thinLine(nxL + 2, 52, nxL + 4, 57, nS2);
+        b.thinLine(nxR - 2, 52, nxR - 4, 57, nS2);
       }
 
       // 3. TOP LAYER: Smooth 128x128 native rounded crew-neck collar wrapping naturally behind the neck!
@@ -2635,14 +2646,14 @@
       const earHolL = [[ex + 1.2, ey + 3], [ex + 3.2, ey + 2.5], [ex + 3.2, ey + 7.2], [ex + 1.6, ey + 6.8]];
       const earHolR = earHolL.map(p => [63 - p[0], p[1]]);
       // Base body in skin.mid so ears recede naturally behind the bright front cheeks
-      b.fillPoly(earL, skin.mid);
-      b.fillPoly(earR, skin.mid);
+      b.fillPoly(earL, skin.s2 || skin.mid);
+      b.fillPoly(earR, skin.s2 || skin.mid);
       // Soft top-rim light catch along upper helix
       b.fillPoly(earRimL, skin.base);
       b.fillPoly(earRimR, skin.base);
       // Inner ear concha hollow shadow for 3D depth
-      b.fillPoly(earHolL, skin.shadow);
-      b.fillPoly(earHolR, skin.shadow);
+      b.fillPoly(earHolL, skin.mid);
+      b.fillPoly(earHolR, skin.mid);
       // Soft lighter 1px outer ear silhouette & inner fold accent
       const earOut = mixHex(skin.shadow, '#2D2235', 0.54);
       b.strokePoly(earL, earOut, false);
@@ -2832,7 +2843,8 @@
 
       // 5-Step Skeletal Anatomical Face Shading:
       // skin.light (frontal bone/zygoma/nose/chin) -> skin.base -> skin.soft (orbital/malar transition) -> skin.mid (outer jaw plane) -> skin.shadow (under-chin rim)
-      const skinSoft = mixHex(skin.base, skin.mid, 0.48);
+      const skinSoft = skin.s1 || mixHex(skin.base, skin.mid, 0.34);
+      const skinSoft2 = skin.s2 || mixHex(skin.base, skin.mid, 0.68);
       const side = geo.pts.slice(0, 6);
       // Step 1: Soft inner skeletal plane transition (temporal & sub-zygomatic hollow)
       const softInner = side.map(([x, y], i) => [
@@ -2849,15 +2861,20 @@
         i >= 4 ? y - 1.4 : y
       ]);
       const midPlane = [...side, ...midInner.reverse()];
-      b.fillPoly(midPlane, skin.mid);
-      b.fillPoly(midPlane.map(([x, y]) => [63 - x, y]), skin.mid);
+      b.fillPoly(midPlane, skinSoft2);
+      b.fillPoly(midPlane.map(([x, y]) => [63 - x, y]), skinSoft2);
+      // narrow outer rim in the mid tone keeps the jaw form without darkening the face
+      const rimInner = side.map(([x, y], i) => [x + [0.2, 0.6, 1.1, 1.1, 0.7, 0][i], i >= 4 ? y - 0.8 : y]);
+      const rimPlane = [...side, ...rimInner.reverse()];
+      b.fillPoly(rimPlane, skin.mid);
+      b.fillPoly(rimPlane.map(([x, y]) => [63 - x, y]), skin.mid);
 
       // Step 3: Deep lower-jaw & chin rim shadow (skin.shadow)
       const chinRimL = geo.pts.slice(3, 6);
       const chinRimIn = chinRimL.map(([x, y], i) => [x + [0.9, 0.6, 0][i], y - [0.6, 0.9, 0.9][i]]);
       const chinBand = [...chinRimL, ...chinRimIn.reverse()];
-      b.fillPoly(chinBand, skin.shadow);
-      b.fillPoly(chinBand.map(([x, y]) => [63 - x, y]), skin.shadow);
+      b.fillPoly(chinBand, skin.mid);
+      b.fillPoly(chinBand.map(([x, y]) => [63 - x, y]), skin.mid);
 
       // Step 4: Recessed orbital brow-ridge socket shadows framing the eyes
       const orbL = [[geo.pts[0][0] + 2.5, 25.5], [29.2, 26.2], [28.5, 28.5], [geo.pts[0][0] + 3.0, 28.0]];
@@ -5672,14 +5689,14 @@
         const tg = target.raster.grid;
         const w = PORTRAIT_SIZE;
         const dx = shadowMode === 'left' ? 1 : (shadowMode === 'right' ? -1 : 0);
-        const skinLight = skin.light, skinBase = skin.base, skinMid = skin.mid, skinShad = skin.shadow;
+        const skinLight = skin.light, skinBase = skin.base, skinMid = skin.mid, skinS1 = skin.s1, skinS2 = skin.s2;
         if (shadowMode !== 'none') {
           for (let y = 16; y < 98; y++) {
             for (let x = 16; x < w - 16; x++) {
               const idx = y * w + x;
               if (og[idx]) continue;
               const cur = tg[idx];
-              if (cur !== skinLight && cur !== skinBase && cur !== skinMid) continue;
+              if (cur !== skinLight && cur !== skinBase && cur !== skinS1 && cur !== skinS2) continue;
               let hitDist = 0;
               for (let d = 1; d <= maxDrop; d++) {
                 const sy = y - d;
@@ -5691,8 +5708,9 @@
               }
               if (hitDist > 0) {
                 if (cur === skinLight) tg[idx] = skinBase;
-                else if (cur === skinBase) tg[idx] = hitDist === 1 ? skinShad : skinMid;
-                else if (cur === skinMid && hitDist <= 2) tg[idx] = skinShad;
+                else if (cur === skinBase) tg[idx] = hitDist === 1 ? skinS2 : skinS1;
+                else if (cur === skinS1) tg[idx] = hitDist <= 2 ? skinS2 : skinS1;
+                else if (cur === skinS2 && hitDist === 1) tg[idx] = skinMid;
               }
             }
           }
@@ -5727,9 +5745,37 @@
         drawForeheadGoggles(target, eyeCol, hasHat ? cfg.hat : cfg.hair);
       }
 
+      // Midtone transitions: where two non-adjacent steps of the same ramp touch, step the lighter
+      // pixel one tone down so every form (face, neck, hair, cloth) turns more gradually.
+      {
+        const hairMid = mixHex(hair.base, hair.dark, 0.5);
+        const outfitL = mixHex(outfit.base, '#FFFFFF', 0.22);
+        const outfitMid = mixHex(outfit.base, outfit.dark, 0.5);
+        const ramps = [
+          [skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow],
+          [hair.light, hair.base, hairMid, hair.dark],
+          [outfitL, outfit.base, outfitMid, outfit.dark]
+        ];
+        const idx = new Map();
+        ramps.forEach((ramp, ri) => ramp.forEach((c, ci) => { if (!idx.has(c)) idx.set(c, [ri, ci]); }));
+        const g = target.raster.grid, out = g.slice(), Wd = PORTRAIT_SIZE;
+        for (let y = 1; y < Wd - 1; y++) for (let x = 1; x < Wd - 1; x++) {
+          const i = y * Wd + x, me = idx.get(g[i]);
+          if (!me) continue;
+          for (const j of [i - 1, i + 1, i - Wd, i + Wd]) {
+            const nb = idx.get(g[j]);
+            if (nb && nb[0] === me[0] && nb[1] >= me[1] + 2) { out[i] = ramps[me[0]][me[1] + 1]; break; }
+          }
+        }
+        target.raster.grid = out;
+      }
+
       // Apply Grand Gourmet darkened-value colored outlines (default) before compositing onto background!
       const outlineMode = cfg.outlineMode || 'gourmet';
-      const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines() : null;
+      // Lines drawn over skin (eyes, nose, mouth, neck, collar) use a soft skin line tone instead of the darkest one
+      const skinLine = mixHex(skin.mid, skin.shadow, 0.55);
+      const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
+      const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines) : null;
 
       // Use one shadow ink and vary the density of its dots.
       if (castShadow) {
@@ -5780,7 +5826,7 @@
         buf.raster.vline(0, 0, edge, borderCol);
         buf.raster.vline(edge, 0, edge, borderCol);
       }
-      buf.applyRetroPalette(cfg.ditherMode || 'snes', outlineMask, cfg.colorFilter || 'pastel');
+      buf.applyRetroPalette(cfg.ditherMode || 'snes', outlineMask, cfg.colorFilter || 'pastel', [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null]);
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---

@@ -284,9 +284,25 @@
           </div>
 
           <div id="panelColorEye" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div id="eyeSwatchesWrap">
-              <div id="eyeColorHeading" class="text-[11px] font-semibold text-slate-300 mb-2">눈동자색</div>
-              <div id="eyeSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
+            <div id="eyeSwatchesWrap" class="flex flex-col gap-2.5">
+              <div>
+                <div id="eyeColorHeading" class="text-[11px] font-semibold text-slate-300 mb-1.5">눈동자색</div>
+                <div id="eyeSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
+              </div>
+              <div id="pupilControlsWrap" class="pt-2 border-t border-slate-800/80 flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">동공 모양</span>
+                  <div id="pupilStyleButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">크기</span>
+                  <div id="pupilSizeButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">반짝임</span>
+                  <div id="pupilShineButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
+                </div>
+              </div>
             </div>
             <div id="eyelashControlWrap">
               <div class="text-[11px] font-semibold text-slate-300 mb-1.5">속눈썹</div>
@@ -552,6 +568,31 @@
       { id: 'fur_gray', name: '수인 그레이', base: '#A8AAB8', light: '#DCDCE2', mid: '#747088', shadow: '#48445C' }
     ];
 
+    const PUPIL_STYLES = [
+      { id: 'auto',   name: '기본' },
+      { id: 'solid',  name: '진한동공' },
+      { id: 'hawk',   name: '매의눈' },
+      { id: 'cat',    name: '고양이' },
+      { id: 'star',   name: '별빛' },
+      { id: 'heart',  name: '하트' },
+      { id: 'spiral', name: '소용돌이' },
+      { id: 'none',   name: '동공 없음' }
+    ];
+
+    const PUPIL_SIZES = [
+      { id: 'sanpaku', name: '삼백안(작게)' },
+      { id: 'normal',  name: '기본' },
+      { id: 'large',   name: '미소녀(크게)' }
+    ];
+
+    const PUPIL_SHINES = [
+      { id: 'auto',    name: '자동' },
+      { id: 'off',     name: '없음' },
+      { id: 'one',     name: '1개' },
+      { id: 'two',     name: '2개' },
+      { id: 'sparkle', name: '반짝반짝' }
+    ];
+
     const SHADOW_MODES = [
       { id: 'front', name: '정면빛' },
       { id: 'top',   name: '위' },
@@ -809,9 +850,10 @@
       { id: 'adjust',  label: '조정',   desc: '턱·눈·눈썹·코·입·안경 미세 조정' },
       { id: 'preset',       label: '캐릭터 프리셋', desc: '원피스 스타일 완성형 프리셋 모음' },
       { id: 'skin_sub',     label: '피부·무늬',    desc: '피부 톤과 수인 피부 무늬 선택' },
-      { id: 'eye_color',    label: '눈동자색',     desc: '눈동자 색상 및 동공 컬러 윤곽선 설정' },
+      { id: 'eye_color',    label: '눈동자',       desc: '눈동자 색상·동공 모양(매의눈/동공없음)·크기(삼백안/미소녀)' },
       { id: 'eyelashes',    label: '속눈썹',       desc: '모든 눈매에 적용되는 속눈썹 가닥 수' },
       { id: 'hair_color',   label: '머리색·앞머리', desc: '머리색, 여성 앞머리 스타일, 이마 고글' },
+      { id: 'wings',        label: '날개',         desc: '스카이피아·비르카·루나리아족 날개 (등 뒤 장식)' },
       { id: 'outfit_color', label: '의상색',       desc: '상의 및 라운드 넥라인 색상 선택' },
       { id: 'style_bg',     label: '배경·빛',      desc: '테마 배경과 그림자 빛 방향 설정' },
       { id: 'style_filter', label: '팔레트·디더링', desc: '윤곽선 스타일, 디더링, 컬러 팔레트 프리셋' }
@@ -822,7 +864,7 @@
       { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes'] },
       { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard'] },
       { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'hair_color', 'hat'] },
-      { id: 'grp_acc',    label: '장식',  subs: ['glasses', 'earring', 'outfit_color'] },
+      { id: 'grp_acc',    label: '장식',  subs: ['glasses', 'earring', 'wings', 'outfit_color'] },
       { id: 'grp_style',  label: '스타일', subs: ['style_bg', 'style_filter', 'adjust'] },
       { id: 'grp_preset', label: '프리셋', subs: ['preset'] }
     ];
@@ -833,7 +875,8 @@
         { id: 'zoro',     name: '사각턱',   gender: 'male' },
         { id: 'sanji',    name: 'V라인',    gender: 'male' },
         { id: 'wb',       name: '넓은턱',   gender: 'male' },
-        { id: 'franky',   name: '갈라진턱', gender: 'male' },
+        { id: 'franky',   name: '보조개턱', gender: 'male' },
+        { id: 'kuma',     name: '갈라진턱', gender: 'male' },
         { id: 'doffy',    name: '역삼각',   gender: 'male' },
         { id: 'f_oval',   name: '갸름형',   gender: 'female' },
         { id: 'f_cat',    name: '고양이형', gender: 'female' },
@@ -975,7 +1018,9 @@
         { id: 'cowboy',    name: '챙모자',   gender: 'both' },
         { id: 'beanie',    name: '점박이모', gender: 'both' },
         { id: 'bandana',   name: '두건',     gender: 'both' },
-        { id: 'turban',    name: '터번',     gender: 'both' }
+        { id: 'turban',    name: '터번',     gender: 'both' },
+        { id: 'bucket',    name: '벙거지',   gender: 'both' },
+        { id: 'kuma_hat',  name: '쿠마모자', gender: 'both' }
       ],
       beard: [
         { id: 'none',          name: '없음',       gender: 'both' },
@@ -1002,7 +1047,8 @@
         { id: 'tribal',   name: '트라이벌' },
         { id: 'clown',    name: '광대분장' },
         { id: 'freckles',   name: '주근깨' },
-        { id: 'xscar',      name: 'X자흉터' },
+        { id: 'xscar',      name: '볼 X자흉터' },
+        { id: 'chin_x',     name: '턱 X자흉터' },
         { id: 'gill_neck',  name: '목아가미' },
         { id: 'gill_cheek', name: '뺨아가미' },
         { id: 'gill_full',     name: '풀아가미' },
@@ -1034,6 +1080,13 @@
         { id: 'cubic',    name: '큐빅' },
         { id: 'cross',    name: '십자가' },
         { id: 'double',   name: '더블링' }
+      ],
+      wings: [
+        { id: 'none',           name: '없음',         gender: 'both' },
+        { id: 'skypiean',       name: '스카이피아',   gender: 'both' },
+        { id: 'skypiean_down',  name: '비르카 날개',  gender: 'both' },
+        { id: 'lunarian',       name: '루나리아족',   gender: 'both' },
+        { id: 'lunarian_flame', name: '루나리아+불꽃', gender: 'both' }
       ]
     };
 
@@ -1384,7 +1437,7 @@
             return '#443248';
           }
           // Darken value cleanly (~50-60% brightness) with warm Grand Gourmet richness & non-black floor
-          const factor = lum > 190 ? 0.50 : (lum > 120 ? 0.54 : 0.62);
+          const factor = lum > 190 ? 0.58 : (lum > 120 ? 0.56 : 0.64);
           const nr = Math.max(58, Math.min(255, Math.round(r * factor * 1.05)));
           const ng = Math.max(38, Math.min(255, Math.round(gC * factor * 0.95)));
           const nb = Math.max(42, Math.min(255, Math.round(b * factor * 0.92)));
@@ -1705,7 +1758,7 @@
         for (let i = 0; i < count; i++) {
           const [x0, y0] = pts[i];
           const [x1, y1] = pts[(i + 1) % pts.length];
-          this.line(x0, y0, x1, y1, hex);
+          this.thinLine(x0, y0, x1, y1, hex);
         }
       }
       symPx(x, y, hex) { this.symRect(x, y, 1, 1, hex); }
@@ -1733,7 +1786,7 @@
     // CUSTOM USER-DRAWN & EDITED PARTS STORE (Persistent via localStorage)
     // =========================================================================
     const CUSTOM_PARTS_KEY = 'onepiece_mii_custom_parts_v1';
-    const DRAWABLE_CATS = new Set(['eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'hat', 'beard', 'scar', 'glasses', 'ears', 'earring']);
+    const DRAWABLE_CATS = new Set(['eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'hat', 'beard', 'scar', 'glasses', 'ears', 'earring', 'wings']);
     let customPartsStore = { added: {}, overrides: {} };
     const customLayerCache = new Map();
 
@@ -1869,6 +1922,12 @@
           geo = {
             pts: [[16,18],[16,33],[17,42],[20,48],[26,51],[31,51]],
             earX: 13, earY: 30, neckW: 11, chinY: 51, jawY: 44
+          }; break;
+        case 'kuma':
+          // Bartholomew Kuma: massive broad heavy jaw, tall chin, pronounced cleft chin & muscular shoulders!
+          geo = {
+            pts: [[15,18],[15,32],[16,42],[19,49],[26,52],[31,52]],
+            earX: 12, earY: 30, neckW: 13, chinY: 52, jawY: 45, shoulderType: 'chubby', hairSx: 1.08, hatSx: 1.08, beardSx: 1.12
           }; break;
         case 'doffy':
           geo = {
@@ -2517,7 +2576,7 @@
       const nxR = 32 + nw;
 
       // 1. BOTTOM LAYER: Smooth shoulder silhouette with contour-matched shading
-      const bType = geo.bodyType || 'normal';
+      const bType = geo.shoulderType || geo.bodyType || 'normal';
       const startY = bType === 'chubby' ? 50 : (bType === 'gaunt' ? 55 : 53);
       const leftEdge = bType === 'chubby' ? {
         50: 10, 51: 7, 52: 5, 53: 3, 54: 2, 55: 2,
@@ -2672,9 +2731,10 @@
       // Inner ear concha hollow shadow for 3D depth
       b.fillPoly(earHolL, skin.shadow);
       b.fillPoly(earHolR, skin.shadow);
-      // Crisp 1px outer silhouette & inner fold accent
-      b.strokePoly(earL, K, false);
-      b.strokePoly(earR, K, false);
+      // Soft lighter 1px outer ear silhouette & inner fold accent
+      const earOut = mixHex(skin.shadow, '#2D2235', 0.54);
+      b.strokePoly(earL, earOut, false);
+      b.strokePoly(earR, earOut, false);
       b.symThinLine(ex + 2.2, ey + 2.5, ex + 1.3, ey + 4.5, K);
       b.symThinLine(ex + 1.3, ey + 4.5, ex + 2.4, ey + 6.5, skin.shadow);
     }
@@ -2833,53 +2893,89 @@
     }
 
     // --- Layer: Face Silhouette ---
+    function faceOutlineCol(cfg, skin) {
+      if ((cfg.outlineMode || 'gourmet') === 'classic') return K;
+      // Rich crisp 1px colored contour matched in depth to hair outlines (warm deep cocoa-plum!)
+      return mixHex(skin.shadow, '#2D2235', 0.58);
+    }
+
     function drawFace(b, cfg, skin, geo) {
       const poly = mirrorFacePoly(geo.pts);
       b.fillPoly(poly, skin.base);
 
-      // Contour-matched GBA/DS anime cel-shading (80245 style):
-      // 1) Tapered outer temple/jaw/chin rim shadow hugging the exact face curve
+      // 5-Step Skeletal Anatomical Face Shading:
+      // skin.light (frontal bone/zygoma/nose/chin) -> skin.base -> skin.soft (orbital/malar transition) -> skin.mid (outer jaw plane) -> skin.shadow (under-chin rim)
+      const skinSoft = mixHex(skin.base, skin.mid, 0.48);
       const side = geo.pts.slice(0, 6);
-      const innerSide = side.map(([x, y], i) => [
-        x + [0.4, 1.4, 2.4, 2.3, 1.4, 0][i],
+      // Step 1: Soft inner skeletal plane transition (temporal & sub-zygomatic hollow)
+      const softInner = side.map(([x, y], i) => [
+        x + [1.2, 2.8, 4.2, 3.8, 2.6, 0][i],
+        i >= 4 ? y - 2.4 : y
+      ]);
+      const softPlane = [...side, ...softInner.reverse()];
+      b.fillPoly(softPlane, skinSoft);
+      b.fillPoly(softPlane.map(([x, y]) => [63 - x, y]), skinSoft);
+
+      // Step 2: Sculpted outer jaw & temple shadow plane (skin.mid)
+      const midInner = side.map(([x, y], i) => [
+        x + [0.4, 1.5, 2.5, 2.4, 1.5, 0][i],
         i >= 4 ? y - 1.4 : y
       ]);
-      const cheekPlane = [...side, ...innerSide.reverse()];
-      b.fillPoly(cheekPlane, skin.mid);
-      b.fillPoly(cheekPlane.map(([x, y]) => [63 - x, y]), skin.mid);
-      // Crisp lower-jaw & chin contour rim shadow (skin.shadow right at bottom edge)
+      const midPlane = [...side, ...midInner.reverse()];
+      b.fillPoly(midPlane, skin.mid);
+      b.fillPoly(midPlane.map(([x, y]) => [63 - x, y]), skin.mid);
+
+      // Step 3: Deep lower-jaw & chin rim shadow (skin.shadow)
       const chinRimL = geo.pts.slice(3, 6);
-      const chinRimIn = chinRimL.map(([x, y], i) => [x + [0.8, 0.5, 0][i], y - [0.6, 0.8, 0.8][i]]);
+      const chinRimIn = chinRimL.map(([x, y], i) => [x + [0.9, 0.6, 0][i], y - [0.6, 0.9, 0.9][i]]);
       const chinBand = [...chinRimL, ...chinRimIn.reverse()];
       b.fillPoly(chinBand, skin.shadow);
       b.fillPoly(chinBand.map(([x, y]) => [63 - x, y]), skin.shadow);
-      // 2) Contour-following luminous forehead & cheekbone highlights + subtle warm cheek blush (SNES/Pastel pop!)
-      const fHi = [[geo.pts[0][0] + 4, 19.5], [63 - (geo.pts[0][0] + 4), 19.5], [63 - (geo.pts[0][0] + 5.5), 24.5], [geo.pts[0][0] + 5.5, 24.5]];
+
+      // Step 4: Recessed orbital brow-ridge socket shadows framing the eyes
+      const orbL = [[geo.pts[0][0] + 2.5, 25.5], [29.2, 26.2], [28.5, 28.5], [geo.pts[0][0] + 3.0, 28.0]];
+      b.fillPoly(orbL, skinSoft);
+      b.fillPoly(orbL.map(([x, y]) => [63 - x, y]), skinSoft);
+
+      // Step 5: Frontal bone forehead highlight, nasal bridge catchlight, zygomatic cheekbone highlights & chin mound highlight
+      const fHi = [[geo.pts[0][0] + 4.2, 19.5], [63 - (geo.pts[0][0] + 4.2), 19.5], [63 - (geo.pts[0][0] + 5.8), 24.2], [geo.pts[0][0] + 5.8, 24.2]];
       b.fillPoly(fHi, skin.light);
-      // Warm soft cheek blush tint for lively myzy/pastel character warmth (only on light/warm human skins)
+      // Subtle nasal bridge vertical light catch
+      b.thinVline(31.5, 27.5, 33.5, skin.light);
+      // Warm soft cheek blush tint on light/warm human skins
       if (skin.id === 'oda' || skin.id === 'fair' || skin.id === 'tan') {
         const blL = [[geo.pts[1][0] + 2.5, 35.5], [geo.pts[1][0] + 6.8, 35.5], [geo.pts[2][0] + 5.5, 38.8], [geo.pts[2][0] + 2.2, 38.5]];
-        b.blendPoly(blL, '#F5829C', 0.22);
-        b.blendPoly(blL.map(([x, y]) => [63 - x, y]), '#F5829C', 0.22);
+        b.blendPoly(blL, '#F5829C', 0.20);
+        b.blendPoly(blL.map(([x, y]) => [63 - x, y]), '#F5829C', 0.20);
       }
-      // Crisp upper-cheekbone glossy light catch
-      const cHiL = [[geo.pts[1][0] + 3.2, 34.5], [geo.pts[1][0] + 6.2, 34.5], [geo.pts[2][0] + 5.2, 36.8], [geo.pts[2][0] + 3.0, 36.5]];
+      // Sculpted zygomatic (cheekbone) highlight planes
+      const cHiL = [[geo.pts[1][0] + 3.0, 34.2], [geo.pts[1][0] + 6.4, 34.2], [geo.pts[2][0] + 5.0, 36.8], [geo.pts[2][0] + 2.8, 36.4]];
       b.fillPoly(cHiL, skin.light);
       b.fillPoly(cHiL.map(([x, y]) => [63 - x, y]), skin.light);
+      // Center chin bone light catch
+      b.fillEllipse(31.5, geo.chinY - 2.6, 2.4, 1.1, skin.light);
 
-      // Subtle crisp 1px cleft dimple for Franky face without breaking chin silhouette
+      // Pronounced sculpted cleft chin for Franky & Bartholomew Kuma!
       if (cfg.face === 'franky') {
-        b.thinVline(31.5, geo.chinY - 1.5, geo.chinY - 0.5, K);
+        b.thinVline(31.5, geo.chinY - 1.8, geo.chinY - 0.5, faceOutlineCol(cfg, skin));
+      } else if (cfg.face === 'kuma') {
+        // Kuma's iconic deep cleft chin with dual shaded mounds & crisp central cleft crease!
+        b.fillEllipse(29.2, geo.chinY - 2.3, 1.8, 1.2, skin.light);
+        b.fillEllipse(33.8, geo.chinY - 2.3, 1.8, 1.2, skin.light);
+        b.fillPoly([[30.7, geo.chinY - 2.8], [32.3, geo.chinY - 2.8], [31.5, geo.chinY - 0.4]], skin.shadow);
+        b.thinVline(31.5, geo.chinY - 2.8, geo.chinY - 0.3, faceOutlineCol(cfg, skin));
+        // Heavy Kuma cheekbone & brow-furrow structure
+        b.symThinLine(geo.pts[1][0] + 2.2, 34.5, geo.pts[2][0] + 3.5, 39.5, skin.shadow);
       }
       // Cheekbone contour lines for Doffy / WB
       if (cfg.face === 'doffy' || cfg.face === 'wb') {
-        b.symLine(geo.pts[1][0] + 2, 34, geo.pts[2][0] + 3, 39, skin.shadow);
+        b.symThinLine(geo.pts[1][0] + 2, 34, geo.pts[2][0] + 3, 39, skin.shadow);
       }
       // Chubby plump cheek dimple arcs (Lucky Roux / Alvida)
       if (cfg.face === 'chubby') {
-        b.symLine(16, 37, 15, 42, skin.shadow);
-        b.symLine(16, 43, 19, 46, skin.shadow);
-        b.hline(26, 37, geo.chinY - 2, skin.shadow); // Plump chin crease
+        b.symThinLine(16, 37, 15, 42, skin.shadow);
+        b.symThinLine(16, 43, 19, 46, skin.shadow);
+        b.thinHline(26, 37, geo.chinY - 2, skin.shadow); // Plump chin crease
       }
       // Gaunt skinny face: deep eye-socket hollows (아이홀), sharp cheekbones & hollow sunken cheeks!
       if (cfg.face === 'gaunt') {
@@ -2958,29 +3054,30 @@
         }
       }
 
-      // Crisp 1px black face contour
-      b.strokePoly(poly, K, true);
+      // Soft lighter 1px face contour
+      b.strokePoly(poly, faceOutlineCol(cfg, skin), true);
     }
 
     // --- Layer: Top Face Contour Overlay (keeps face outline crisp over scars) ---
-    function drawFaceOutlineOverlay(b, cfg, geo) {
+    function drawFaceOutlineOverlay(b, cfg, geo, skin) {
+      const fCol = skin ? faceOutlineCol(cfg, skin) : K;
       const pts = geo.pts;
       for (let i = 0; i < pts.length - 1; i++) {
         const p1 = pts[i], p2 = pts[i + 1];
         // Skip bottom chin segment if covered by full jaw beard
         if (cfg.beard === 'full' && p1[1] >= 40) continue;
         // Draw left cheek/jaw outline
-        b.line(p1[0], p1[1], p2[0], p2[1], K);
+        b.thinLine(p1[0], p1[1], p2[0], p2[1], fCol);
         // Draw right cheek/jaw outline (skip only the narrow segment where cig/cigar exits)
         if ((cfg.mouth === 'cig' || cfg.mouth === 'cigar') && p1[1] >= 40 && p2[1] <= 49) {
           continue;
         }
-        b.line(63 - p1[0], p1[1], 63 - p2[0], p2[1], K);
+        b.thinLine(63 - p1[0], p1[1], 63 - p2[0], p2[1], fCol);
       }
       // Connect center chin pixels cleanly unless covered by full beard
       if (cfg.beard !== 'full') {
         const last = pts[pts.length - 1];
-        b.line(last[0], last[1], 63 - last[0], last[1], K);
+        b.thinLine(last[0], last[1], 63 - last[0], last[1], fCol);
       }
     }
 
@@ -3018,13 +3115,19 @@
       } else if (cfg.scar === 'shanks') {
         // Iconic 3 diagonal claw scars on face skin (behind eyes & eyebrows so they don't overlap)
         const sc = '#991B1B';
-        b.line(36, 22, 42, 37, sc);
-        b.line(38, 22, 44, 37, sc);
-        b.line(40, 23, 45, 36, sc);
+        b.thinLine(36, 22, 42, 37, sc);
+        b.thinLine(38, 22, 44, 37, sc);
+        b.thinLine(40, 23, 45, 36, sc);
       } else if (cfg.scar === 'xscar') {
         // X-shaped battle scar on viewer's left cheek
-        b.line(20, 35, 25, 40, '#8C3A2B');
-        b.line(25, 35, 20, 40, '#8C3A2B');
+        b.thinLine(20, 35, 25, 40, '#8C3A2B');
+        b.thinLine(25, 35, 20, 40, '#8C3A2B');
+      } else if (cfg.scar === 'chin_x') {
+        // Crisp X-shaped battle scar centered cleanly on the chin!
+        const cy = (getFaceGeo(cfg.face, cfg.jawSize || 0).chinY || 50) - 2.6;
+        b.thinLine(29.2, cy - 1.6, 33.8, cy + 1.6, '#8C3A2B');
+        b.thinLine(33.8, cy - 1.6, 29.2, cy + 1.6, '#8C3A2B');
+        b.dot(31.5, cy - 1.2, skin.light);
         b.px(22, 37, K); b.px(23, 38, K);
       } else if (cfg.scar === 'pell') {
         // Pell-style purple vertical eye-stripe tattoos running down both cheeks
@@ -3108,7 +3211,8 @@
       } else if (cfg.beard === 'law') {
         // Neat trapezoidal chin patch + sideburns following current face temple/cheek
         b.fillPoly([[28, cy - 4], [35, cy - 4], [34, cy], [29, cy]], beard.base);
-        b.strokePoly([[28, cy - 4], [35, cy - 4], [34, cy], [29, cy]], K);
+        b.thinHline(29, 34, cy - 3.4, beard.light);
+        b.strokePoly([[28, cy - 4], [29, cy], [34, cy], [35, cy - 4]], beard.dark, false);
         b.symLine(pts[1][0] + 1, pts[1][1] - 2, pts[2][0] + 1, pts[2][1], beard.base);
         b.symLine(pts[1][0] + 2, pts[1][1] - 2, pts[2][0] + 2, pts[2][1], beard.base);
       } else if (cfg.beard === 'mihawk') {
@@ -3117,7 +3221,8 @@
         b.symDot(pts[2][0] + 2, pts[2][1] - 2, beard.base);
         const chinPoly = [[29, cy - 3], [34, cy - 3], [33, cy], [30, cy]];
         b.fillPoly(chinPoly, beard.base);
-        b.strokePoly(chinPoly, beard.dark, true);
+        b.thinHline(29.5, 33.5, cy - 2.6, beard.light);
+        b.strokePoly([[29, cy - 3], [30, cy], [33, cy], [34, cy - 3]], beard.dark, false);
       } else if (cfg.beard === 'mihawk_nochin') {
         // Mustache-only groomed version (sleek 1px sideburn accent, NO chin/jaw beard)
         b.symLine(pts[1][0] + 1, pts[1][1] - 1, pts[1][0] + 1, pts[1][1] + 5, beard.base);
@@ -3127,7 +3232,7 @@
         b.fillPoly([[24, cy - 4], [29, cy - 4], [28, cy + 1], [25, cy + 1]], beard.base);
         b.fillPoly([[34, cy - 4], [39, cy - 4], [38, cy + 1], [35, cy + 1]], beard.base);
         b.hline(25, 38, cy - 1, beard.base);
-        b.hline(25, 38, cy, K);
+        b.thinHline(25, 38, cy, beard.dark);
       } else if (cfg.beard === 'full') {
         // Full rugged pirate jaw beard dynamically built from the selected face's jaw contour!
         const outerL = [
@@ -3150,18 +3255,19 @@
         ];
         const poly = [...outerL, ...outerR, ...innerR, ...innerL];
         b.fillPoly(poly, beard.base);
-        b.strokePoly(poly, K);
+        b.strokePoly(poly, beard.dark, false);
         for (let x = pts[3][0] + 3; x <= 63 - (pts[3][0] + 3); x += 3) {
           b.px(x, cy, beard.light);
         }
       } else if (cfg.beard === 'goatee') {
         // Minimal Sanji chin tuft
         b.fillPoly([[29, cy - 3], [34, cy - 3], [33, cy - 1], [30, cy - 1]], beard.base);
-        b.hline(30, 33, cy - 1, K);
+        b.thinHline(30, 33, cy - 1, beard.dark);
       } else if (cfg.beard === 'walrus') {
         // Toto-style rounded uncle chin tuft
         b.fillPoly([[27, cy - 4], [36, cy - 4], [35, cy], [28, cy]], beard.base);
-        b.strokePoly([[27, cy - 4], [36, cy - 4], [35, cy], [28, cy]], K);
+        b.thinHline(28, 35, cy - 3.4, beard.light);
+        b.strokePoly([[27, cy - 4], [28, cy], [35, cy], [36, cy - 4]], beard.dark, false);
       } else if (cfg.beard === 'cobra') {
         // King Cobra jaw-hugging sideburns + face-adapted 3-point trident chin beard (fits gaunt/slim/wide cleanly!)
         const isGaunt = geo.bodyType === 'gaunt';
@@ -3173,7 +3279,8 @@
           [32, cy - 0.8], [31, cy - 0.8], [cL + 1.5, cy + 1]
         ];
         b.fillPoly(tri, beard.base);
-        b.strokePoly(tri, K, true);
+        b.thinHline(cL + 1, cR - 1, cy - 3.0, beard.light);
+        b.strokePoly([[cL, cy - 3.5], [cL + 1.5, cy + 1], [31, cy - 0.8], [32, cy - 0.8], [cR - 1.5, cy + 1], [cR, cy - 3.5]], beard.dark, false);
       } else if (cfg.beard === 'kizaru') {
         // Kizaru-style uncle beard framing mouth & chin
         b.hline(26, 37, cy - 1, beard.base);
@@ -3196,6 +3303,8 @@
     }
     // Warm dark-brown nose ink derived from the current skin shadow (softer than pure black)
     function noseInk(skin) { return mixHex(skin.shadow, '#5C3B47', 0.45); }
+    // Darker, crisper nostril ink so nostrils read clearly against the softer nose-bridge shading!
+    function nostrilInk(skin) { return mixHex(skin.shadow, '#2D2235', 0.72); }
 
     function stampMap(b, rows, x0, y0, pal, mirror = false) {
       const h = rows.length;
@@ -3322,38 +3431,54 @@
     function drawNose(b, cfg, skin) {
       const pxNose = PX_NOSES[cfg.nose];
       if (pxNose) {
-        const pal = { D: noseInk(skin), S: skin.shadow, M: skin.mid, L: shadeHex(skin.base, 0.55), F: skin.base };
-        stampMap(b, pxNose.rows, 27, pxNose.y, pal);
+        const pal = { D: nostrilInk(skin), S: skin.shadow, M: skin.mid, L: skin.light, F: skin.base };
+        // Stamp at crisp native 1x1 pixel resolution (half the blocky size!) centered on 128x128 nose axis (cx=64)
+        const rows = pxNose.rows;
+        const w = rows[0] ? rows[0].length : 10;
+        const rx0 = Math.round(64 - w / 2);
+        const ry0 = pxNose.y * 2 + 4;
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          for (let c = 0; c < row.length; c++) {
+            const col = pal[row[c]];
+            if (col) b.raster.px(rx0 + c, ry0 + r, col);
+          }
+        }
         return;
       }
       // Line-style noses use a warm brown ink instead of pure black (reads softer next to eyes/mouth)
       const NK = noseInk(skin);
+      const NOS = nostrilInk(skin);
       if (cfg.nose === 'standard') {
-        b.thinVline(31.5, 31, 37, skin.shadow);
+        b.thinVline(31.5, 31, 36.8, skin.shadow);
         b.thinVline(31, 31, 37, NK);
-        b.thinHline(31, 32, 37, NK);
-        b.dot(32.5, 36.5, skin.mid);
+        b.thinHline(31, 32.2, 37, NK);
+        // Darker crisp nostril dot
+        b.dot(32.2, 36.8, NOS);
       } else if (cfg.nose === 'sharp') {
         b.thinVline(31.8, 31, 36.5, skin.shadow);
         b.thinLine(31, 30, 30, 37, NK);
         b.thinHline(30, 33, 37, NK);
+        b.dot(30.5, 36.7, NOS); b.dot(32.5, 36.7, NOS);
       } else if (cfg.nose === 'long') {
-        // Usopp-inspired long front-facing nose!
         b.rect(30, 30, 4, 10, skin.base);
         b.thinVline(32.5, 31, 39, skin.mid);
         b.thinVline(30, 30, 40, NK);
         b.thinVline(33, 30, 40, NK);
         b.thinHline(30, 33, 40, NK);
+        b.dot(30.6, 39.4, NOS); b.dot(32.4, 39.4, NOS);
       } else if (cfg.nose === 'wide') {
         b.thinVline(30, 31, 36, skin.shadow);
         b.thinVline(33, 31, 36, skin.shadow);
         b.thinHline(29, 34, 37, NK);
         b.dot(28.5, 36, NK); b.dot(34.5, 36, NK);
-        b.dot(30.5, 36, NK); b.dot(32.5, 36, NK);
+        // Distinct darker nostrils
+        b.dot(30.3, 36.2, NOS); b.dot(30.6, 36.2, NOS);
+        b.dot(32.4, 36.2, NOS); b.dot(32.7, 36.2, NOS);
       } else if (cfg.nose === 'hook') {
         b.thinVline(31.6, 30, 36.5, skin.shadow);
         b.thinVline(31, 29, 37, NK);
-        b.dot(30, 37, NK); b.dot(33, 37, NK);
+        b.dot(30, 36.8, NOS); b.dot(33, 36.8, NOS);
         b.thinHline(30, 33, 37.8, skin.shadow);
       } else if (cfg.nose === 'block') {
         // Franky metallic angular nose
@@ -3483,20 +3608,33 @@
         b.thinHline(29.5, 33.5, y + 2.8, skin.shadow);
         return;
       } else if (m === 'px_smug') {
-        // 한쪽웃음: Charismatic One Piece one-sided grin (sleek closed left side curving up into gleaming right-side smirk!)
-        const grinWedge = [
-          [30.5, y + 1.2], [34.5, y + 0.5], [38.8, y - 1.4],
-          [38.2, y + 0.8], [36.4, y + 2.1], [33.2, y + 2.4]
-        ];
-        b.fillPoly(grinWedge, '#FFFFFF');
-        // Subtle lower tooth shade & single crisp vertical tooth crease inside the right grin
-        b.fillPoly([[32.0, y + 1.4], [37.8, y + 0.6], [36.4, y + 2.1], [33.2, y + 2.4]], '#DCDCE2');
-        b.thinLine(34.6, y + 0.6, 34.4, y + 2.2, K);
-        b.strokePoly(grinWedge, K, true);
-        // Calm closed left lip seamlessly joining the grin + upturned right cheek dimple
-        b.strokePoly([[25.2, y + 1.6], [27.8, y + 1.3], [30.5, y + 1.2]], K, false);
-        b.thinLine(38.8, y - 1.4, 39.8, y - 2.1, K);
-        b.thinHline(31, 35.5, y + 3.4, skin.shadow);
+        // 한쪽웃음: closed on the left, one smooth curve lifting into a small toothy smile on the right.
+        // Drawn on the native 128px raster so the curve stays even (no jagged steps).
+        const r = b.raster;
+        const base = b.inkY(y) + 2;
+        const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+        const topY = (x) => base - 0.5 * smooth((x - 50) / 8) * (x < 58 ? 1 : 0) - 5 * smooth((x - 57) / 21);
+        const openH = (x) => (x <= 61 || x >= 77) ? 0 : Math.sin(Math.PI * (x - 61) / 16) * 2.8;
+        const toothShade = '#DCDCE2';
+        let pTop = null, pBot = null;
+        for (let x = 50; x <= 78; x++) {
+          const t = Math.round(topY(x));
+          const o = Math.round(openH(x));
+          const bt = t + (o > 0 ? o + 1 : 0);
+          for (let yy = t + 1; yy < bt; yy++) r.px(x, yy, yy >= bt - 1 && o >= 2 ? toothShade : '#FFFFFF');
+          if (pTop !== null) {
+            r.vline(x, Math.min(pTop, t), Math.max(pTop, t), K);
+            r.vline(x, Math.min(pBot, bt), Math.max(pBot, bt), K);
+          } else {
+            r.px(x, t, K);
+          }
+          if (o === 0) r.px(x, t, K);
+          pTop = t; pBot = bt;
+        }
+        // left corner settles slightly, right corner gets a cheek dimple
+        r.px(49, base + 1, K);
+        r.px(79, Math.round(topY(78)) - 1, K);
+        r.px(80, Math.round(topY(78)) - 2, skin.shadow);
         return;
       } else if (m === 'px_fulllip') {
         // 도톰입술: Sealed glossy full feminine lips
@@ -3717,7 +3855,7 @@
         b.fillPoly(shadeR, beard.dark);
         // Subtle upper-curve highlight
         b.symLine(16, 39 + my, 24, 40 + my, beard.light);
-        b.strokePoly(pts, K);
+        b.strokePoly(pts.slice(Math.floor(pts.length / 2)), beard.dark, false);
       } else if (cfg.beard === 'stubble') {
         // Fine 1x1 native upper-lip stubble dots
         for (let rx = 53; rx <= 74; rx += 3) {
@@ -3730,7 +3868,7 @@
         // Fluffy thick Toto uncle mustache!
         const m = [[23, 39], [28, 38], [35, 38], [40, 39], [39, 43], [32, 42], [31, 42], [24, 43]];
         b.fillPoly(m, beard.base);
-        b.strokePoly(m, K);
+        b.strokePoly([[24, 43], [31, 42], [32, 42], [39, 43]], beard.dark, false);
         b.hline(26, 37, 40, beard.light);
       } else if (cfg.beard === 'kizaru') {
         b.hline(26, 37, 39, beard.base);
@@ -3883,10 +4021,171 @@
       for (const idx of rimTargets) g[idx] = rimCol;
     }
 
+    function applyCustomPupil(b, cfg, eyeCol, skin) {
+      const pStyle = cfg.pupilStyle || 'auto';
+      const pSize  = cfg.pupilSize  || 'normal';
+      const pShine = cfg.pupilShine || 'auto';
+      if (pStyle === 'auto' && pSize === 'normal' && pShine === 'auto') return false;
+
+      const g = b.raster.grid;
+      const W = b.raster.w, H = b.raster.h;
+      const isEyeBag = (c) => c === '#6B5A6E' || c === '#7C6258' || c === '#F472B6';
+      const isSclera = (c) => c === '#FFFFFF' || c === '#ffffff' || c === '#DCDCE2';
+      const skinSet = new Set(skin ? [skin.base, skin.light, skin.mid, skin.shadow, mixHex(skin.base, skin.mid, 0.48)] : []);
+      const canFill = (c) => c && c !== K && !isEyeBag(c) && !skinSet.has(c);
+
+      // Eye-colour ramp (매의눈 + black eyes defaults to Mihawk's gold)
+      const isBlack = eyeCol.id === 'black';
+      const goldHawk = pStyle === 'hawk' && isBlack;
+      const irisHex = goldHawk ? '#F7D84B' : (isBlack ? '#48445C' : eyeCol.hex);
+      const rimHex  = goldHawk ? '#B46818' : (eyeCol.rim || '#2D2235');
+      const coreHex = goldHawk ? '#3D211B' : (eyeCol.core || '#2D2235');
+      const glowHex = mixHex(irisHex, '#FFFFFF', 0.42);
+
+      // Pupil radius in native 128px raster pixels
+      let R = pSize === 'sanpaku' ? 2.2 : (pSize === 'large' ? 5.0 : 3.5);
+      if (pStyle === 'hawk' && pSize !== 'sanpaku') R = Math.max(R, 4.3);
+      const ry = R * 1.08;
+
+      // Shine: auto keeps the old behaviour (1 glint, 2 for 미소녀, none for hawk/spiral)
+      let shine = pShine;
+      if (shine === 'auto') {
+        if (pStyle === 'hawk' || pStyle === 'spiral' || pStyle === 'none') shine = 'off';
+        else shine = pSize === 'large' ? 'two' : 'one';
+      }
+
+      for (const side of [0, 1]) {
+        const xMin = side === 0 ? 16 : 64;
+        const xMax = side === 0 ? 63 : 112;
+        // 1. Flood the eyeball from its sclera so skin around the eye is never touched
+        const inEye = new Uint8Array(W * H);
+        const stack = [];
+        for (let y = 44; y <= 76; y++) {
+          for (let x = xMin; x <= xMax; x++) {
+            const i = y * W + x;
+            if (isSclera(g[i])) { inEye[i] = 1; stack.push(i); }
+          }
+        }
+        if (!stack.length) continue; // closed / dot-only eye
+        while (stack.length) {
+          const i = stack.pop();
+          const x = i % W, y = (i - x) / W;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < xMin || nx > xMax || ny < 40 || ny > 80) continue;
+            const ni = ny * W + nx;
+            if (!inEye[ni] && canFill(g[ni])) { inEye[ni] = 1; stack.push(ni); }
+          }
+        }
+        // 2. Ink dots fully enclosed by the eyeball (old pupil cores) also belong to it
+        const enclosed = [];
+        for (let y = 41; y < 80; y++) {
+          for (let x = xMin + 1; x < xMax; x++) {
+            const i = y * W + x;
+            if (g[i] !== K || inEye[i]) continue;
+            const hit = (dx, dy) => {
+              for (let k = 1; k <= 6; k++) {
+                const c = g[(y + dy * k) * W + (x + dx * k)];
+                if (inEye[(y + dy * k) * W + (x + dx * k)]) return true;
+                if (c !== K) return false;
+              }
+              return false;
+            };
+            if (hit(1, 0) && hit(-1, 0) && hit(0, 1) && hit(0, -1)) enclosed.push(i);
+          }
+        }
+        for (const i of enclosed) inEye[i] = 1;
+
+        let minX = 999, maxX = -1, minY = 999, maxY = -1;
+        for (let i = 0; i < inEye.length; i++) {
+          if (!inEye[i]) continue;
+          g[i] = '#FFFFFF';
+          const x = i % W, y = (i - x) / W;
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+        if (pStyle === 'none') continue; // 동공 없음: clean white eye
+
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2 + (pSize === 'sanpaku' ? -0.5 : (pSize === 'large' ? -0.3 : 0.2));
+        const put = (x, y, col) => {
+          x = Math.round(x); y = Math.round(y);
+          if (x >= 0 && x < W && y >= 0 && y < H && inEye[y * W + x]) g[y * W + x] = col;
+        };
+
+        // 2. Iris + pupil
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            if (!inEye[y * W + x]) continue;
+            const dx = x - cx, dy = y - cy;
+            const d = Math.sqrt(dx * dx + (dy * R / ry) ** 2);
+            if (d > R + 0.15) continue;
+            const edge = d > R - 1 && R >= 3;
+            let col = irisHex;
+            if (pStyle === 'hawk') {
+              // 매의눈: rim → iris → thin inner circle → iris → pinpoint pupil
+              if (edge) col = rimHex;
+              else if (pSize !== 'sanpaku' && Math.abs(d - R * 0.52) <= 0.55) col = coreHex;
+              else if (d <= 0.9) col = coreHex;
+            } else if (pStyle === 'solid') {
+              col = edge ? rimHex : coreHex;
+              if (!edge && pSize === 'large' && dy > ry * 0.35) col = mixHex(coreHex, irisHex, 0.45);
+            } else if (pStyle === 'cat') {
+              if (edge) col = rimHex;
+              else if (Math.abs(dx) <= 0.6 && Math.abs(dy) <= ry * 0.82) col = coreHex;
+              else if (dy > 0) col = glowHex;
+            } else if (pStyle === 'star') {
+              if (edge) col = rimHex;
+              else if ((Math.abs(dx) <= 0.6 && Math.abs(dy) <= R * 0.7) || (Math.abs(dy) <= 0.6 && Math.abs(dx) <= R * 0.7)) col = '#FFFFFF';
+            } else if (pStyle === 'heart') {
+              // Hand-placed pixel heart so it reads at this tiny size
+              const HEART = pSize === 'sanpaku' ? ['X.X', 'XXX', '.X.'] : ['XX.XX', 'XXXXX', 'XXXXX', '.XXX.', '..X..'];
+              const hw = HEART[0].length, hh = HEART.length;
+              const hx0 = Math.round(cx - (hw - 1) / 2), hy0 = Math.round(cy - (hh - 1) / 2);
+              const hc = x - hx0, hr = y - hy0;
+              const inHeart = hr >= 0 && hr < hh && hc >= 0 && hc < hw && HEART[hr][hc] === 'X';
+              if (inHeart) col = coreHex;
+              else if (edge) col = rimHex;
+              else if (dy > ry * 0.3) col = glowHex;
+            } else if (pStyle === 'spiral') {
+              col = (Math.floor(d * 1.25) % 2 === 0) ? coreHex : '#FFFFFF';
+            } else {
+              // 기본: rim, iris, dark pupil, soft lower glow for 미소녀
+              const coreR = pSize === 'sanpaku' ? R * 0.6 : (pSize === 'large' ? 2.1 : 1.5);
+              if (edge) col = rimHex;
+              else if (d <= coreR) col = coreHex;
+              else if (pSize === 'large' && dy > ry * 0.3) col = glowHex;
+            }
+            g[y * W + x] = col;
+          }
+        }
+
+        // 3. Catchlights (반짝임)
+        if (shine === 'off') continue;
+        const big = pSize === 'large';
+        const hx = cx - R * 0.42, hy = cy - ry * 0.42;
+        if (big) { put(hx, hy, '#FFFFFF'); put(hx + 1, hy, '#FFFFFF'); put(hx, hy + 1, '#FFFFFF'); put(hx + 1, hy + 1, '#FFFFFF'); }
+        else put(hx, hy, '#FFFFFF');
+        if (shine === 'two' || shine === 'sparkle') {
+          put(cx + R * 0.38, cy + ry * 0.4, '#FFFFFF');
+        }
+        if (shine === 'sparkle') {
+          // 반짝반짝: extra twinkle cross + glow ring
+          const tx = cx + R * 0.42, ty = cy - ry * 0.48;
+          put(tx, ty, '#FFFFFF');
+          if (big) { put(tx - 1, ty, glowHex); put(tx + 1, ty, glowHex); put(tx, ty - 1, glowHex); put(tx, ty + 1, glowHex); }
+          put(cx - R * 0.15, cy + ry * 0.62, glowHex);
+          if (big) put(hx - 1, hy + 2, glowHex);
+        }
+      }
+      return true;
+    }
+
     function drawEyes(b, cfg, skin, eyeCol, isBlinking = false) {
       drawEyesInner(b, cfg, skin, eyeCol, isBlinking);
       if (!isBlinking && cfg.eyes !== 'toto' && cfg.eyes !== 'slit' && cfg.eyes !== 'px_happyarc') {
-        applyPupilOutline(b, eyeCol, cfg);
+        const applied = applyCustomPupil(b, cfg, eyeCol, skin);
+        if (!applied) applyPupilOutline(b, eyeCol, cfg);
       }
     }
 
@@ -4287,6 +4586,67 @@
     }
 
     // --- Layer: Front Hair / Bangs & Hats ---
+    // --- Layer: Back Wings (Skypiean / Birkan / Lunarian / Lunarian + Back Flame) ---
+    function drawBackWings(b, cfg) {
+      const wType = cfg.wings || 'none';
+      if (wType === 'none') return;
+      const mir = (pts) => pts.map(([x, y]) => [63 - x, y]);
+
+      if (wType === 'skypiean') {
+        // Classic compact white feathered Skypiean angel wings peeking cleanly behind both shoulders!
+        const wL = [
+          [18,48],[10,41],[4,33],[2,39],[5,44],[3,48],[7,51],[6,55],[11,56],[16,55],[20,53]
+        ];
+        const shL = [[16,55],[11,56],[6,55],[7,51],[12,50],[18,52]];
+        b.fillPoly(wL, '#FFFFFF'); b.fillPoly(mir(wL), '#FFFFFF');
+        b.fillPoly(shL, '#DCDCE2'); b.fillPoly(mir(shL), '#DCDCE2');
+        b.symThinLine(13, 45, 6, 42, '#A8AAB8');
+        b.symThinLine(14, 49, 7, 48, '#A8AAB8');
+        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
+      } else if (wType === 'skypiean_down') {
+        // Birkan / Urouge sleek downward-sweeping white angel wings
+        const wL = [
+          [19,44],[11,39],[5,41],[3,47],[4,54],[7,61],[12,59],[15,55],[19,53]
+        ];
+        const shL = [[4,54],[7,61],[12,59],[14,54],[8,52]];
+        b.fillPoly(wL, '#FFFFFF'); b.fillPoly(mir(wL), '#FFFFFF');
+        b.fillPoly(shL, '#DCDCE2'); b.fillPoly(mir(shL), '#DCDCE2');
+        b.symThinLine(12, 46, 7, 54, '#A8AAB8');
+        b.symThinLine(14, 49, 10, 57, '#A8AAB8');
+        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
+      } else if (wType === 'lunarian' || wType === 'lunarian_flame') {
+        // Majestic wide jet-black feathered Lunarian wings (King / Seraphim style!)
+        const wL = [
+          [19,49],[11,38],[5,27],[1.5,31],[4,38],[1.5,43],[5,48],[2.5,53],[7,56],[6,60],[12,59],[18,56]
+        ];
+        const hiL = [[14,42],[7,32],[5,36],[11,45]];
+        const darkL = [[7,56],[6,60],[12,59],[18,56],[15,52],[9,52]];
+        b.fillPoly(wL, '#262334'); b.fillPoly(mir(wL), '#262334');
+        b.fillPoly(hiL, '#48445C'); b.fillPoly(mir(hiL), '#48445C');
+        b.fillPoly(darkL, '#14101B'); b.fillPoly(mir(darkL), '#14101B');
+        b.symThinLine(14, 45, 5, 42, '#48445C');
+        b.symThinLine(15, 50, 6, 51, '#48445C');
+        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
+
+        if (wType === 'lunarian_flame') {
+          // Iconic blazing Lunarian flame burning behind the upper back/shoulders!
+          const flOuter = [
+            [17,53],[14,44],[18,38],[22,42],[24,35],[28,41],[31.5,33],[35,41],[39,35],[41,42],[45,38],[49,44],[46,53]
+          ];
+          const flMid = [
+            [19,53],[18,45],[22,42],[25,39],[29,43],[31.5,38],[34,43],[38,39],[41,42],[45,45],[44,53]
+          ];
+          const flCore = [
+            [22,53],[24,46],[28,45],[31.5,42],[35,45],[39,46],[41,53]
+          ];
+          b.fillPoly(flOuter, '#D9363E');
+          b.fillPoly(flMid, '#FFA442');
+          b.fillPoly(flCore, '#FFF5A0');
+          b.strokePoly(flOuter, K, false);
+        }
+      }
+    }
+
     // --- Dedicated Back Hat Layer (behind head & hair) ---
     function drawBackHat(b, cfg, geo) {
       const hat = cfg.hat || 'none';
@@ -4433,6 +4793,39 @@
         b.dot(27.5, 10.5, '#FFFFFF'); b.dot(35.5, 10.5, '#FFFFFF');
         b.dot(27.5, 14.5, '#FFFFFF'); b.dot(35.5, 14.5, '#FFFFFF');
         b.strokePoly(hatPoly, K);
+      } else if (hat === 'bucket') {
+        // Classic sloped-brim Bucket Hat (벙거지 모자) with soft crown shading & stitched downward brim!
+        const crown = [[16,15],[18,7],[24,5],[39,5],[45,7],[47,15]];
+        b.fillPoly(crown, '#3B5C8A');
+        b.fillPoly([[22,6],[39,6],[41,8.5],[21,8.5]], '#6EC8E8');
+        b.fillPoly([[16,15],[18,7],[21,7],[20,15]], '#263A65');
+        b.fillPoly([[47,15],[45,7],[42,7],[43,15]], '#263A65');
+        b.strokePoly(crown, K, true);
+        // Sloped downward bucket brim hugging around the head
+        const brim = [[16,14.5],[47,14.5],[53,19.5],[46,20.5],[32,19.2],[31,19.2],[17,20.5],[10,19.5]];
+        b.fillPoly(brim, '#3B5C8A');
+        b.fillPoly([[12,18.2],[51,18.2],[53,19.5],[46,20.5],[17,20.5],[10,19.5]], '#263A65');
+        b.thinHline(16, 47, 16.5, '#6EC8E8');
+        b.strokePoly(brim, K, true);
+      } else if (hat === 'kuma_hat') {
+        // Bartholomew Kuma's spotted white-and-black bucket hat (no ears)
+        // Rounded white spotted dome
+        const crown = [[15.5,16],[16.5,8.5],[22,5.5],[41,5.5],[46.5,8.5],[47.5,16]];
+        b.fillPoly(crown, '#FFFFFF');
+        b.fillPoly([[15.5,16],[16.5,8.5],[20,6.5],[19.5,16]], '#DCDCE2');
+        b.fillPoly([[47.5,16],[46.5,8.5],[43,6.5],[43.5,16]], '#DCDCE2');
+        // Iconic dark Kuma hat spots
+        b.fillEllipse(24, 10, 2.0, 1.6, '#262334');
+        b.fillEllipse(32, 8.5, 2.2, 1.7, '#262334');
+        b.fillEllipse(40, 10.5, 1.9, 1.5, '#262334');
+        b.fillEllipse(28, 13.5, 1.7, 1.3, '#262334');
+        b.fillEllipse(37, 13.8, 1.6, 1.2, '#262334');
+        b.strokePoly(crown, K, true);
+        // Sleek dark bucket rim along bottom
+        const rim = [[14,15.5],[49,15.5],[51.5,18.8],[46,19.5],[17,19.5],[11.5,18.8]];
+        b.fillPoly(rim, '#262334');
+        b.thinHline(16, 47, 16.5, '#48445C');
+        b.strokePoly(rim, K, true);
       }
     }
 
@@ -5038,6 +5431,7 @@
       else drawThemedBackground(buf, bgObj.id, animTick, cfg);
       const hasHat = Boolean(cfg.hat && cfg.hat !== 'none');
       const getHatScaleX = (g) => {
+        if (g.hatSx) return g.hatSx;
         if (g.bodyType === 'chubby') return 1.12;
         if (g.bodyType === 'gaunt') return 0.93;
         const headHalfW = 31.5 - g.pts[0][0];
@@ -5070,6 +5464,7 @@
       };
       // Face-shape adaptive scaling helpers for Hair & Beards so they fit chubby, gaunt, wide, slim, and jaw-adjusted faces!
       const getHairScaleX = (g) => {
+        if (g.hairSx) return g.hairSx;
         if (g.bodyType === 'chubby') return 1.13;
         if (g.bodyType === 'gaunt') return 0.93;
         const headHalfW = 31.5 - g.pts[0][0];
@@ -5079,13 +5474,14 @@
       };
       const getBeardFit = (g) => {
         let sx = 1.0;
-        if (g.bodyType === 'chubby') sx = 1.18;
+        if (g.beardSx) sx = g.beardSx;
+        else if (g.bodyType === 'chubby') sx = 1.18;
         else if (g.bodyType === 'gaunt') sx = 0.90;
         else {
           const jawHalfW = 31.5 - g.pts[2][0]; // standard luffy = 13.5
           sx = Math.max(0.90, Math.min(1.16, jawHalfW / 13.5));
         }
-        const dy = Math.round((g.chinY - 50) * PORTRAIT_DENSITY);
+        const dy = 0; // drawLowerBeard already anchors to geo.chinY
         return { sx, dy };
       };
       const stampTransformed = (tmpBuf, dst, sx = 1.0, dy = 0) => {
@@ -5110,6 +5506,7 @@
       const hairSx = getHairScaleX(geo);
       const beardFit = getBeardFit(geo);
 
+      if (hasCustomLayer('wings', cfg.wings)) stampCustomLayer(target, 'wings', cfg.wings); else drawBackWings(target, cfg);
       if (hasHat && !hasCustomLayer('hat', cfg.hat)) stampScaledHat(drawBackHat, target);
       {
         const backHairBuf = new PortraitBuffer();
@@ -5136,7 +5533,13 @@
         const lbBuf = new PortraitBuffer();
         const isGeoAwareBeard = !hasCustomLayer('beard', cfg.beard) && ['cobra', 'mihawk', 'mihawk_nochin', 'law', 'full', 'stubble'].includes(cfg.beard);
         if (hasCustomLayer('beard', cfg.beard)) stampCustomLayer(lbBuf, 'beard', cfg.beard); else drawLowerBeard(lbBuf, cfg, beard, geo);
-        stampTransformed(lbBuf, target, isGeoAwareBeard ? 1.0 : beardFit.sx, isGeoAwareBeard ? 0 : beardFit.dy);
+        const fitBuf = new PortraitBuffer();
+        stampTransformed(lbBuf, fitBuf, isGeoAwareBeard ? 1.0 : beardFit.sx, isGeoAwareBeard ? 0 : beardFit.dy);
+        const clipBeard = cfg.beard !== 'full' && !hasCustomLayer('beard', cfg.beard);
+        const fg = fitBuf.raster.grid, mg = faceClipMask.raster.grid, tg = target.raster.grid;
+        for (let i = 0; i < fg.length; i++) {
+          if (fg[i] && (!clipBeard || mg[i])) tg[i] = fg[i];
+        }
       }
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'nose', cfg.nose)) drawNose(b, cfg, skin); }, { dy: noseY, scale: noseScale, pivotY: 34, splitHalf: false });
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'mouth', cfg.mouth)) drawMouth(b, cfg, skin); }, { dy: mouthY, scale: mouthScale, pivotY: 43, splitHalf: false });
@@ -5166,7 +5569,7 @@
       }, { dy: eyeY, symDx: eyeGap, scale: eyeScale, pivotY: 29, splitHalf: true });
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'eyebrows', cfg.eyebrows)) drawEyebrows(b, cfg, hair); }, { dy: eyeY + (cfg.browY || 0), symDx: eyeGap + (cfg.browGap || 0), splitHalf: true });
       if (hasCustomLayer('scar', cfg.scar)) stampCustomLayer(target, 'scar', cfg.scar); else stampClippedToFace((b) => drawEyeScars(b, cfg, skin));
-      drawFaceOutlineOverlay(target, cfg, geo);
+      drawFaceOutlineOverlay(target, cfg, geo, skin);
       if (hasCustomLayer('glasses', cfg.glasses)) stampLayer(target, (b) => stampCustomLayer(b, 'glasses', cfg.glasses), { dy: glassesY }); else drawGlasses(makeOffsetProxy(target, glassesY), cfg, eyeCol);
       const isMinkTopEar = cfg.ears && cfg.ears !== 'human' && cfg.ears !== 'fin';
       if (!isMinkTopEar) {
@@ -5220,7 +5623,8 @@
       if (!stampCustomLayer(rawHairBuf, 'hair', cfg.hair)) drawFrontHair(rawHairBuf, cfg, hair, geo);
       if (hasHat) trimHairCrownForHat(rawHairBuf);
       const hairBuf = new PortraitBuffer();
-      stampTransformed(rawHairBuf, hairBuf, hairSx, 0);
+      const hairIsGeoFit = !hasCustomLayer('hair', cfg.hair) && (cfg.hair === 'marimo' || cfg.hair === 'fade');
+      stampTransformed(rawHairBuf, hairBuf, hairIsGeoFit ? 1.0 : hairSx, 0);
       compositeWithSkinCastShadow(hairBuf, 3);
 
       // 2. Render Mink top ears & independent Hat layer on top!
@@ -5391,6 +5795,16 @@
         } else {
           drawMinkTopEars(src, testCfg, hair, geo, false);
           crop = [6, 0, 52];
+        }
+      } else if (catId === 'wings') {
+        src.clear('#F8FAFC');
+        if (partId === 'none') {
+          src.line(22, 42, 42, 22, '#94A3B8');
+          src.line(23, 42, 42, 23, '#94A3B8');
+          crop = [8, 8, 48];
+        } else {
+          drawBackWings(src, testCfg);
+          crop = [0, 16, 64];
         }
       } else if (catId === 'earring') {
         src.clear('#F8FAFC');
@@ -5653,6 +6067,9 @@
       eyes: 'luffy',
       eyebrows: 'auto',
       eyelashes: 0,
+      pupilStyle: 'auto',
+      pupilSize: 'normal',
+      pupilShine: 'auto',
       nose: 'standard',
       mouth: 'grin',
       muzzleColor: 'cream',
@@ -5668,6 +6085,7 @@
       earColor: 'black',
       skinPattern: 'none',
       earring: 'none',
+      wings: 'none',
       earringColor: 'gold',
       jawSize: 0,
       eyeY: 0,
@@ -5919,6 +6337,8 @@
       }
       const eyeSwatchesWrap = document.getElementById('eyeSwatchesWrap');
       if (eyeSwatchesWrap) eyeSwatchesWrap.classList.toggle('hidden', ac === 'eyelashes');
+      const pupilWrap = document.getElementById('pupilControlsWrap');
+      if (pupilWrap) pupilWrap.classList.toggle('hidden', ac === 'glasses');
       const eyeHeading = document.getElementById('eyeColorHeading');
       if (eyeHeading) eyeHeading.textContent = ac === 'glasses' ? '렌즈 포인트색' : '눈동자색';
       const lashWrap = document.getElementById('eyelashControlWrap');
@@ -6307,6 +6727,37 @@
       activeOptionLabel.textContent = current ? current.name : '';
     }
 
+    function renderPupilButtons() {
+      const rows = [
+        ['pupilStyleButtons', PUPIL_STYLES, 'pupilStyle', 'auto'],
+        ['pupilSizeButtons',  PUPIL_SIZES,  'pupilSize',  'normal'],
+        ['pupilShineButtons', PUPIL_SHINES, 'pupilShine', 'auto']
+      ];
+      for (const [wrapId, list, key, def] of rows) {
+        const wrap = document.getElementById(wrapId);
+        if (!wrap) continue;
+        wrap.innerHTML = '';
+        const cur = state.cfg[key] || def;
+        for (const opt of list) {
+          const active = cur === opt.id;
+          const btn = document.createElement('button');
+          btn.className = `shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold border cursor-pointer transition ${
+            active
+              ? 'bg-amber-500 text-slate-950 border-amber-400'
+              : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+          }`;
+          btn.textContent = opt.name;
+          btn.addEventListener('click', () => {
+            state.cfg[key] = opt.id;
+            renderPupilButtons();
+            updateMainPreview();
+            if (state.activeCategory === 'eyes') renderPartGrid();
+          });
+          wrap.appendChild(btn);
+        }
+      }
+    }
+
     function renderSwatches(containerId, items, stateKey, colorExtractor, onExtra, allowSrgb = true) {
       const wrap = document.getElementById(containerId);
       if (!wrap) return;
@@ -6404,6 +6855,7 @@
       renderOutlineModeButtons();
       renderColorFilterButtons();
       renderEyelashButtons();
+      renderPupilButtons();
       if (chkForeheadGoggles) chkForeheadGoggles.checked = Boolean(state.cfg.foreheadGoggles);
     }
 
@@ -6854,6 +7306,7 @@
         if (partId === 'human' || partId === 'fin') drawEars(buf, skin, geo, partId);
         else drawMinkTopEars(buf, tCfg, hair, geo, false);
       } else if (catId === 'earring') drawEarrings(buf, tCfg, geo, false);
+      else if (catId === 'wings') drawBackWings(buf, tCfg);
       return buf.raster.grid.slice();
     }
 

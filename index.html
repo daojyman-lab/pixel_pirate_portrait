@@ -128,6 +128,7 @@
         <button id="btnDownload512" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer transition">
           <span id="downloadLargeLabel">PNG 저장</span>
         </button>
+        <button id="btnBgm" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition" aria-pressed="false">BGM</button>
         <button id="btnToggleMenu" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition">
           메뉴
         </button>
@@ -206,6 +207,19 @@
         <div class="w-full max-w-[360px] sm:max-w-[392px] p-2 rounded-xl bg-slate-950/80 border border-slate-800 shadow-inner">
           <div class="checker-bg rounded-lg overflow-hidden shadow-lg">
             <canvas id="mainCanvas" width="512" height="512" class="pixel-canvas block w-full h-auto"></canvas>
+          </div>
+        </div>
+        <!-- JRPG walking sprite of the same character -->
+        <div id="spriteRow" class="w-full max-w-[360px] sm:max-w-[392px] mt-2 p-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+          <button id="btnSpriteRotL" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold cursor-pointer" aria-label="왼쪽으로 돌리기">&#8630;</button>
+          <div class="checker-bg rounded-lg overflow-hidden border border-slate-700">
+            <canvas id="spriteCanvas" width="96" height="128" class="pixel-canvas block w-[72px] h-[96px]"></canvas>
+          </div>
+          <button id="btnSpriteRotR" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold cursor-pointer" aria-label="오른쪽으로 돌리기">&#8631;</button>
+          <div class="flex flex-col items-stretch gap-1.5 ml-auto">
+            <span class="text-[11px] font-bold text-slate-300">걷기 도트 <span id="spriteDirLabel" class="text-amber-400">앞</span></span>
+            <button id="btnSpriteWalk" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">걷기 멈춤</button>
+            <button id="btnSpriteSheet" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white cursor-pointer">걷기 시트 PNG</button>
           </div>
         </div>
       </div>
@@ -1058,6 +1072,7 @@
       ears: [
         { id: 'human',  name: '인간귀',   gender: 'both' },
         { id: 'rabbit', name: '토끼귀',   gender: 'both' },
+        { id: 'rabbit_fold', name: '접힌토끼귀', gender: 'both' },
         { id: 'cat',    name: '고양이귀', gender: 'both' },
         { id: 'wolf',   name: '늑대귀',   gender: 'both' },
         { id: 'bear',   name: '곰귀',     gender: 'both' },
@@ -2771,6 +2786,18 @@
         b.fillPoly(eL, fur); b.fillPoly(eR, fur);
         b.fillPoly(inL, pink); b.fillPoly(mir(inL), pink);
         b.strokePoly(eL, K, false); b.strokePoly(eR, K, false);
+      } else if (e === 'rabbit_fold') {
+        // Lop-eared bunny: ears rise from the crown, fold over and droop down beside the face
+        const fs = (pts) => pts.map(([x, y]) => [Math.max(3, x + ox), y + (wearingHat ? -1 : (isBald ? 1 : 0))]);
+        const eL = fs([[25,13],[23,8.5],[19,8],[15.5,10.5],[13,15],[11.5,21],[11,26],[12.5,29],[15,29],[16,26],[16.5,20],[18,15],[21,12.5]]);
+        const inL = fs([[19.5,10.5],[16.5,12.5],[14.2,17],[13.2,22],[13.3,26],[14.5,27.2],[15,22],[15.8,17],[18,13]]);
+        b.fillPoly(eL, fur); b.fillPoly(mir(eL), fur);
+        b.fillPoly(inL, pink); b.fillPoly(mir(inL), pink);
+        const crease = fs([[15.6,11.2],[19,9.2]]);
+        b.symThinLine(crease[0][0], crease[0][1], crease[1][0], crease[1][1], furD);
+        const tipHi = fs([[12.2,24],[12.2,27]]);
+        b.symThinLine(tipHi[0][0], tipHi[0][1], tipHi[1][0], tipHi[1][1], furL);
+        b.strokePoly(eL, K, false); b.strokePoly(mir(eL), K, false);
       } else if (e === 'cat') {
         const eL = shift([[16.5,16],[15.5,6],[24.5,11.5]]);
         const eR = mir(eL);
@@ -2824,6 +2851,9 @@
       if (earType === 'fin') {
         ex = geo.earX - 1;
         ey = geo.earY + 7;
+      } else if (earType === 'rabbit_fold') {
+        ex = Math.max(3, 12 + ox);
+        ey = 27.5 + (wearingHat ? -1 : 0);
       } else if (earType === 'rabbit') {
         ex = Math.max(3, 16.5 + ox);
         ey = Math.max(3, 8 + oy);
@@ -5854,6 +5884,382 @@
     }
 
     // =========================================================================
+    // 4.6 JRPG WALKING SPRITE ENGINE (same character as the portrait)
+    // 24x32 chibi, 4 directions (down / left / right / up) x 3 walk frames
+    // Sheet layout matches the common RPG Maker 3x4 character format.
+    // =========================================================================
+    const SPRITE_W = 24;
+    const SPRITE_H = 32;
+    const SPRITE_DIRS = ['down', 'left', 'right', 'up'];
+
+    function spriteHairKind(id) {
+      if (id === 'bald') return 'bald';
+      if (id === 'afro') return 'afro';
+      if (id === 'mohawk') return 'mohawk';
+      if (id === 'f_pony') return 'pony';
+      if (id === 'f_twin') return 'twin';
+      if (id === 'f_lowtwin') return 'lowtwin';
+      if (id === 'f_bun' || id === 'topknot3' || id === 'jinbe') return 'bun';
+      if (id === 'longhair' || id === 'f_hime' || id === 'f_wavy' || id === 'dreads') return 'long';
+      if (id === 'shanks' || id === 'ace_bob' || id === 'f_bob' || id === 'f_short' || id === 'ace') return 'medium';
+      return 'short';
+    }
+
+    function spriteBangs(cfg) {
+      const h = cfg.hair;
+      if (h === 'slick' || h === 'f_pony' || h === 'f_bun' || h === 'jinbe' || h === 'topknot3' || cfg.bangs === 'nobangs') return 'open';
+      if (h === 'f_hime' || h === 'f_lowtwin' || cfg.bangs === 'straight' || cfg.bangs === 'cleopatra') return 'straight';
+      if (h === 'fade' || h === 'cornrow') return 'crop';
+      return 'spiky';
+    }
+
+    function drawSpriteFrame(cfg, dir, frame) {
+      const sb = new PixelBuffer(SPRITE_W, SPRITE_H);
+      const skin = resolveSkin(cfg.skin);
+      const hair = resolveHair(cfg.hairColor);
+      const beard = resolveHair(cfg.beardColor, hair);
+      const eye = resolveEye(cfg.eyeColor);
+      const outfit = resolveOutfit(cfg.outfitColor);
+      const earPal = resolveHair(cfg.earColor, hair);
+      const pants = mixHex(outfit.dark, '#262334', 0.55);
+      const shoe = '#3D211B';
+      const kind = spriteHairKind(cfg.hair);
+      const bangs = spriteBangs(cfg);
+      const hat = cfg.hat && cfg.hat !== 'none' ? cfg.hat : null;
+      const ears = cfg.ears || 'human';
+      const female = state.gender === 'female';
+      const side = dir === 'left' || dir === 'right';
+      const back = dir === 'up';
+      const step = frame === 1 ? 0 : (frame === 0 ? -1 : 1); // -1 = first foot forward, +1 = second
+      const dy = frame === 1 ? 0 : -1; // small walking bob
+      const P = (x, y, c) => sb.px(x, y, c);
+      const R = (x, y, w, h, c) => sb.rect(x, y, w, h, c);
+      const H = (x1, x2, y, c) => sb.hline(x1, x2, y, c);
+      const cx = 11.5, headCy = 10 + dy;
+      const inHead = (x, y) => ((x - cx) / 7.6) ** 2 + ((y - headCy) / 7.2) ** 2 <= 1;
+
+      // ---- Wings behind (front & side views) ----
+      const wingCol = cfg.wings && cfg.wings !== 'none'
+        ? (cfg.wings.startsWith('lunarian') ? ['#262334', '#48445C'] : ['#FFFFFF', '#DCDCE2']) : null;
+      const drawWings = (big) => {
+        if (!wingCol) return;
+        if (side) {
+          for (let y = 15; y <= 26; y++) for (let x = 13; x <= 21 - Math.abs(y - 19) / 2; x++) P(x, y + dy, y > 22 ? wingCol[1] : wingCol[0]);
+          return;
+        }
+        const top = big ? 13 : 16;
+        for (let y = top; y <= 27; y++) {
+          const w = Math.max(1, Math.round((big ? 7 : 5) - Math.abs(y - (top + 5)) / 2));
+          for (let i = 0; i < w; i++) { P(6 - i, y + dy, y > 23 ? wingCol[1] : wingCol[0]); P(17 + i, y + dy, y > 23 ? wingCol[1] : wingCol[0]); }
+        }
+        if (cfg.wings === 'lunarian_flame' && back) {
+          for (let y = 12; y <= 18; y++) for (let x = 8; x <= 15; x++) if ((x + y) % 3 !== 0) P(x, y + dy, y < 15 ? '#FFA442' : '#D9363E');
+        }
+      };
+      if (!back) drawWings(false);
+
+      // ---- Long hair behind body / tails behind ----
+      if (kind === 'long' && !back) {
+        const x0 = side ? 11 : 4, x1 = side ? 18 : 19;
+        R(x0, 9 + dy, x1 - x0 + 1, 13, hair.base);
+        if (!side) { sb.vline(x0, 12 + dy, 21 + dy, hair.dark); sb.vline(x1, 12 + dy, 21 + dy, hair.dark); }
+      }
+      if (kind === 'afro') sb.fillEllipse(side ? 13 : 11.5, 7.5 + dy, 10, 7.5, hair.base);
+      if (kind === 'pony' && side) { R(17, 7 + dy, 3, 9, hair.base); P(18, 16 + dy, hair.base); P(17, 7 + dy, '#D9363E'); }
+
+      // ---- Legs ----
+      const hip = 25 + dy;
+      const leg = (x, lifted, far) => {
+        const bottom = lifted ? 28 : 29;
+        for (let y = hip; y <= bottom; y++) R(x, y, 3, 1, far ? mixHex(pants, '#14101B', 0.25) : pants);
+        R(x, bottom + 1, 3, 1, shoe);
+      };
+      if (side) {
+        if (step === 0) { leg(10, false, true); leg(11, false, false); R(9, 30, 1, 1, shoe); }
+        else {
+          const fwd = 8, bk = 13;
+          for (let y = hip; y <= 29; y++) { R(bk + Math.round((y - hip) / 3), y, 2, 1, mixHex(pants, '#14101B', 0.25)); }
+          R(bk + 2, 29, 2, 1, shoe);
+          for (let y = hip; y <= 29; y++) { R(fwd + 2 - Math.round((y - hip) / 2), y, 3, 1, pants); }
+          R(fwd - 1, 30, 3, 1, shoe);
+        }
+      } else {
+        leg(8, step === -1, false);
+        leg(13, step === 1, false);
+        R(11, hip, 2, 1, pants);
+      }
+
+      // ---- Torso & arms ----
+      const tTop = 18 + dy;
+      if (side) {
+        R(8, tTop, 8, 7, outfit.base);
+        sb.vline(15, tTop, tTop + 6, outfit.dark);
+        H(8, 15, tTop + 6, outfit.dark);
+        H(9, 11, tTop, outfit.inner);
+      } else {
+        R(7, tTop, 10, 7, outfit.base);
+        sb.vline(16, tTop + 1, tTop + 6, outfit.dark);
+        H(7, 16, tTop + 6, outfit.dark);
+        if (!back) { H(10, 13, tTop, outfit.inner); H(11, 12, tTop + 1, outfit.inner); }
+        else H(9, 14, tTop, outfit.dark);
+      }
+      R(10, 17 + dy, 4, 1, skin.mid); // neck
+      const arm = (x, yTop, len, far) => {
+        for (let y = yTop; y < yTop + len; y++) R(x, y, 2, 1, far ? outfit.dark : outfit.base);
+        R(x, yTop + len, 2, 1, skin.base);
+      };
+      if (side) {
+        if (step === 0) arm(11, tTop + 1, 5, false);
+        else {
+          const off = step === -1 ? -2 : 2;
+          for (let i = 0; i < 5; i++) R(11 + Math.round(off * i / 4), tTop + 1 + i, 2, 1, outfit.base);
+          R(11 + off, tTop + 6, 2, 1, skin.base);
+        }
+      } else {
+        arm(5, tTop + 1, step === -1 ? 4 : 5, false);
+        arm(17, tTop + 1, step === 1 ? 4 : 5, false);
+      }
+      if (back) drawWings(true);
+
+      // ---- Human side ears ----
+      if (ears === 'human' && !side) { R(3, 11 + dy, 1, 2, skin.mid); R(20, 11 + dy, 1, 2, skin.mid); }
+
+      // ---- Head ----
+      sb.fillEllipse(cx, headCy, 7.6, 7.2, skin.base);
+      for (let y = 3; y < 18; y++) for (let x = 0; x < SPRITE_W; x++) {
+        if (!inHead(x, y + dy)) continue;
+        if (!inHead(x, y + dy + 1)) P(x, y + dy, skin.mid); // under-chin shade
+      }
+      if (ears === 'fin') { if (side) R(13, 10 + dy, 2, 3, skin.mid); else { R(2, 10 + dy, 2, 3, skin.mid); R(20, 10 + dy, 2, 3, skin.mid); } }
+
+      // ---- Hair cap ----
+      const capRow = (x) => {
+        if (back) return 18;
+        if (side) {
+          if (x >= 14) return kind === 'short' ? 13 : 16;
+          if (x >= 12) return kind === 'short' ? 9 : (kind === 'medium' ? 12 : 16);
+          if (bangs === 'open') return 6;
+          if (bangs === 'straight') return 9;
+          if (bangs === 'crop') return 7;
+          return 8 + (x % 2);
+        }
+        if (bangs === 'open') return x >= 9 && x <= 14 ? 6 : 7;
+        if (bangs === 'straight') return 9;
+        if (bangs === 'crop') return 7;
+        return ((x + 1) % 3 === 0) ? 10 : 8;
+      };
+      if (kind !== 'bald' && kind !== 'mohawk') {
+        for (let y = 0; y < 20; y++) for (let x = 0; x < SPRITE_W; x++) {
+          if (!inHead(x, y + dy) && !(kind === 'afro')) continue;
+          if (kind === 'afro' && !inHead(x, y + dy)) continue;
+          if (y <= capRow(x)) P(x, y + dy, hair.base);
+        }
+        // side locks framing the face
+        if (!back && !side) {
+          const lockEnd = kind === 'short' ? 12 : (kind === 'medium' ? 16 : 18);
+          for (let y = 7; y <= lockEnd; y++) {
+            for (const x of [4, 5, 18, 19]) if (inHead(x, y + dy) || x === 4 || x === 19) P(x, y + dy, hair.base);
+          }
+        }
+        // glossy highlight
+        if (!hat) H(back ? 9 : 7, back ? 14 : 10, 5 + dy, hair.light);
+      } else if (kind === 'mohawk') {
+        R(10, 0 + dy, 4, 7, hair.base); H(11, 12, 1 + dy, hair.light);
+      } else if (!hat) {
+        P(8, 5 + dy, skin.light); P(9, 5 + dy, skin.light);
+      }
+      if (back && kind === 'bald') for (let y = 3; y < 18; y++) for (let x = 0; x < SPRITE_W; x++) if (inHead(x, y + dy)) P(x, y + dy, skin.mid);
+
+      if (side && ears === 'human' && kind !== 'long' && kind !== 'medium') { R(12, 11 + dy, 2, 2, skin.mid); P(12, 13 + dy, skin.mid); }
+      // ---- Tails / buns / long hair over the back ----
+      if (kind === 'long' && back) { R(5, 10 + dy, 14, 13, hair.base); sb.vline(11, 12 + dy, 22 + dy, hair.dark); H(6, 17, 22 + dy, hair.dark); }
+      if (kind === 'pony' && back) { R(10, 8 + dy, 4, 12, hair.base); P(11, 8 + dy, '#D9363E'); P(12, 8 + dy, '#D9363E'); }
+      if (kind === 'bun') { sb.fillEllipse(side ? 14 : 11.5, 1.5 + dy, 2.6, 2, hair.base); P(side ? 13 : 11, 1 + dy, hair.light); }
+      if (kind === 'twin' || kind === 'lowtwin') {
+        const ty = kind === 'twin' ? 6 : 12;
+        if (side) { R(16, ty + dy, 3, 9, hair.base); P(16, ty + dy, '#D9363E'); }
+        else {
+          R(1, ty + dy, 3, 10, hair.base); R(20, ty + dy, 3, 10, hair.base);
+          P(3, ty + dy, '#D9363E'); P(20, ty + dy, '#D9363E');
+        }
+      }
+
+      // ---- Face ----
+      if (!back) {
+        const ey = 11 + dy;
+        const closed = cfg.eyes === 'toto' || cfg.eyes === 'slit' || cfg.eyes === 'px_happyarc';
+        const noPupil = cfg.pupilStyle === 'none';
+        const isBlackEye = eye.id === 'black';
+        const iris = noPupil ? '#FFFFFF' : (cfg.pupilStyle === 'hawk' && isBlackEye ? '#F7D84B' : (isBlackEye ? '#48445C' : eye.hex));
+        const core = noPupil ? '#FFFFFF' : (eye.core || '#2D2235');
+        const lid = '#2D2235';
+        const drawEye = (x, flip) => {
+          if (closed) { H(x, x + 1, ey + 1, lid); return; }
+          H(x, x + 1, ey, lid);
+          P(flip ? x + 1 : x, ey + 1, noPupil ? '#FFFFFF' : (cfg.pupilShine === 'off' ? iris : '#FFFFFF'));
+          P(flip ? x : x + 1, ey + 1, iris);
+          P(x, ey + 2, iris); P(x + 1, ey + 2, core);
+          if (Number(cfg.eyelashes || 0) > 0 || female) P(flip ? x + 2 : x - 1, ey, lid);
+        };
+        if (side) {
+          drawEye(5, false);
+          P(3, 13 + dy, skin.base); // nose tip
+          H(5, 6, 15 + dy, skin.shadow);
+        } else {
+          drawEye(7, false); drawEye(15, false);
+          H(11, 12, 15 + dy, skin.shadow);
+          if (female) { P(6, 14 + dy, mixHex(skin.base, '#F5829C', 0.5)); P(17, 14 + dy, mixHex(skin.base, '#F5829C', 0.5)); }
+        }
+        if (cfg.scar === 'luffy' && !side) P(16, 14 + dy, '#8C3A2B');
+        if (cfg.scar === 'zoro' && !side) sb.vline(16, 10 + dy, 14 + dy, '#8A2B2B');
+
+        // Beard
+        const bd = cfg.beard || 'none';
+        if (bd !== 'none' && !female) {
+          const x0 = side ? 4 : 6, x1 = side ? 10 : 17;
+          if (bd === 'full' || bd === 'cobra' || bd === 'double') {
+            for (let y = 15; y <= 18; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (inHead(x, y + dy) || y === 15) P(x, y + dy, beard.base);
+            if (!side) { sb.vline(5, 12 + dy, 15 + dy, beard.base); sb.vline(18, 12 + dy, 15 + dy, beard.base); }
+            H(side ? 5 : 10, side ? 6 : 13, 15 + dy, skin.shadow);
+          } else if (bd === 'goatee' || bd === 'law' || bd === 'mihawk' || bd === 'mihawk_nochin') {
+            if (bd !== 'mihawk_nochin') R(side ? 5 : 11, 16 + dy, 2, 2, beard.base);
+            if (bd === 'mihawk' || bd === 'mihawk_nochin') H(side ? 4 : 9, side ? 7 : 14, 14 + dy, beard.base);
+          } else if (bd === 'walrus' || bd === 'kizaru' || bd === 'crescent') {
+            H(side ? 3 : (bd === 'crescent' ? 5 : 9), side ? 7 : (bd === 'crescent' ? 18 : 14), 14 + dy, beard.base);
+          } else if (bd === 'stubble') {
+            for (let x = x0; x <= x1; x += 2) P(x, 16 + dy, beard.dark);
+          }
+        }
+
+        // Glasses
+        const gl = cfg.glasses || 'none';
+        if (gl !== 'none') {
+          const dark = gl === 'shades' || gl === 'blackshades';
+          const lens = gl === 'shades' ? '#7E22CE' : '#262334';
+          const box = (x) => {
+            if (dark) { R(x - 1, ey, 4, 3, lens); P(x, ey, '#A8AAB8'); }
+            else { sb.vline(x - 1, ey, ey + 2, lid); sb.vline(x + 2, ey, ey + 2, lid); H(x - 1, x + 2, ey + 2 + (gl === 'rimless' ? 0 : 1), gl === 'rimless' ? '#A8AAB8' : lid); }
+          };
+          if (side) { box(5); H(8, 12, ey, lid); }
+          else { box(7); box(15); H(10, 13, ey, lid); }
+        }
+      }
+
+      // ---- Animal ears ----
+      if (!hat || ears === 'rabbit_fold') {
+        const fur = earPal.base, pink = '#F5829C';
+        const pair = (fn) => { if (side) fn(12, true); else { fn(5, false); fn(17, false); } };
+        if (ears === 'rabbit') pair((x) => { R(x, 0 + dy, 2, 4, fur); P(x + (x > 11 ? 0 : 1), 1 + dy, pink); P(x + (x > 11 ? 0 : 1), 2 + dy, pink); });
+        else if (ears === 'cat' || ears === 'wolf' || ears === 'fox') pair((x) => { R(x, 2 + dy, 3, 2, fur); P(x + 1, 1 + dy, fur); P(x + 1, 3 + dy, ears === 'fox' ? '#FFF7E8' : pink); if (ears === 'fox') P(x + 1, 1 + dy, earPal.dark); });
+        else if (ears === 'bear') pair((x) => { sb.fillEllipse(x + 0.5, 3 + dy, 1.8, 1.8, fur); P(x, 3 + dy, pink); });
+        else if (ears === 'rabbit_fold') {
+          if (side) { R(13, 4 + dy, 2, 10, fur); sb.vline(13, 6 + dy, 12 + dy, pink); }
+          else {
+            R(6, 2 + dy, 3, 2, fur); R(15, 2 + dy, 3, 2, fur);
+            R(2, 4 + dy, 2, 11, fur); R(20, 4 + dy, 2, 11, fur);
+            sb.vline(3, 6 + dy, 13 + dy, pink); sb.vline(20, 6 + dy, 13 + dy, pink);
+            if (!back) { P(4, 3 + dy, fur); P(19, 3 + dy, fur); }
+          }
+        }
+      }
+
+      // ---- Hat ----
+      if (hat) {
+        const y0 = dy;
+        const dome = (cy, rx, ry, col) => sb.fillEllipse(cx, cy + y0, rx, ry, col);
+        const spots = () => { P(8, 4 + y0, '#262334'); P(12, 3 + y0, '#262334'); P(15, 5 + y0, '#262334'); P(10, 6 + y0, '#262334'); };
+        if (hat === 'strawhat') {
+          dome(4.5, 6.2, 3.6, '#F7D84B'); H(6, 9, 3 + y0, '#FFF5A0');
+          H(5, 18, 7 + y0, '#D9363E'); H(5, 18, 6 + y0, '#D9363E');
+          H(0, 23, 8 + y0, '#F7D84B'); H(1, 22, 9 + y0, '#E09A2B');
+        } else if (hat === 'cowboy') {
+          R(7, 1 + y0, 10, 6, '#C47048'); H(8, 10, 2 + y0, '#FFA442'); H(7, 16, 6 + y0, '#D9363E');
+          H(1, 22, 7 + y0, '#E09A2B'); H(2, 21, 8 + y0, '#944C34'); P(1, 6 + y0, '#E09A2B'); P(22, 6 + y0, '#E09A2B');
+        } else if (hat === 'marinecap') {
+          dome(5.5, 7.4, 4.2, '#FFFFFF'); H(5, 18, 8 + y0, '#DCDCE2');
+          if (!back) { H(10, 13, 5 + y0, '#265896'); H(side ? 2 : 6, side ? 9 : 17, 9 + y0, '#1B3664'); }
+        } else if (hat === 'piratehat') {
+          dome(5, 9.5, 4.2, '#262334'); H(3, 20, 2 + y0, '#F7D84B');
+          if (!back && !side) { R(10, 4 + y0, 4, 2, '#FFFFFF'); P(11, 4 + y0, '#262334'); }
+        } else if (hat === 'beanie') {
+          dome(5.5, 7.6, 4.2, '#FFFFFF'); spots(); if (!back) H(side ? 2 : 6, side ? 9 : 17, 9 + y0, '#DCDCE2');
+        } else if (hat === 'kuma_hat') {
+          dome(5, 7.4, 4, '#FFFFFF'); spots(); H(2, 21, 8 + y0, '#262334'); H(3, 20, 9 + y0, '#262334');
+        } else if (hat === 'bucket') {
+          dome(5, 6.8, 3.8, '#3B5C8A'); H(7, 10, 3 + y0, '#6EC8E8'); H(2, 21, 8 + y0, '#3B5C8A'); H(1, 22, 9 + y0, '#263A65');
+        } else if (hat === 'bandana') {
+          for (let y = 2; y <= 8; y++) for (let x = 0; x < SPRITE_W; x++) if (inHead(x, y + y0)) P(x, y + y0, '#265896');
+          H(4, 19, 5 + y0, '#FFFFFF'); H(4, 19, 7 + y0, '#FFFFFF');
+          if (back || side) { R(side ? 17 : 10, 8 + y0, 3, 3, '#265896'); }
+        } else if (hat === 'turban') {
+          dome(5, 8.6, 4.8, '#F5E6C4'); H(4, 19, 5 + y0, '#B8935E'); H(3, 20, 8 + y0, '#B8935E');
+          if (!back && !side) P(11, 4 + y0, '#E09A2B');
+        }
+      }
+
+      // ---- Outline pass ----
+      const classic = (cfg.outlineMode || 'gourmet') === 'classic';
+      const g = sb.grid, out = g.slice();
+      for (let y = 0; y < SPRITE_H; y++) for (let x = 0; x < SPRITE_W; x++) {
+        if (g[y * SPRITE_W + x]) continue;
+        let nb = null;
+        for (const [ox, oy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= SPRITE_W || ny >= SPRITE_H) continue;
+          const c = g[ny * SPRITE_W + nx];
+          if (c) { nb = c; break; }
+        }
+        if (nb) out[y * SPRITE_W + x] = classic ? '#14101B' : mixHex(nb, '#14101B', 0.62);
+      }
+      sb.grid = out;
+
+      // ---- Palette filter (flat, same palette as the portrait) ----
+      const f = COLOR_FILTERS.find(c => c.id === (cfg.colorFilter || 'pastel'));
+      for (let i = 0; i < sb.grid.length; i++) {
+        const c = sb.grid[i];
+        if (!c) continue;
+        if (f && f.swatches) {
+          const r = parseInt(c.slice(1, 3), 16), gg = parseInt(c.slice(3, 5), 16), bb = parseInt(c.slice(5, 7), 16);
+          let best = Infinity, pick = c;
+          for (const sw of f.swatches) {
+            const dr = r - (sw.rgb >> 16), dg = gg - ((sw.rgb >> 8) & 255), db = bb - (sw.rgb & 255);
+            const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+            if (d < best) { best = d; pick = sw.hex; }
+          }
+          sb.grid[i] = pick;
+        } else sb.grid[i] = retroColor(c);
+      }
+      return sb;
+    }
+
+    function renderSpriteFrame(cfg, dir, frame) {
+      if (dir === 'right') {
+        const src = drawSpriteFrame(cfg, 'left', frame);
+        const mir = new PixelBuffer(SPRITE_W, SPRITE_H);
+        for (let y = 0; y < SPRITE_H; y++) for (let x = 0; x < SPRITE_W; x++) mir.grid[y * SPRITE_W + x] = src.grid[y * SPRITE_W + (SPRITE_W - 1 - x)];
+        return mir;
+      }
+      return drawSpriteFrame(cfg, dir, frame);
+    }
+
+    function renderSpriteSheet(cfg, scale = 1) {
+      const out = document.createElement('canvas');
+      out.width = SPRITE_W * 3 * scale;
+      out.height = SPRITE_H * 4 * scale;
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      const tmp = document.createElement('canvas');
+      tmp.width = SPRITE_W; tmp.height = SPRITE_H;
+      SPRITE_DIRS.forEach((dir, row) => {
+        for (let f = 0; f < 3; f++) {
+          renderSpriteFrame(cfg, dir, f).renderToCanvas(tmp, false);
+          ctx.drawImage(tmp, f * SPRITE_W * scale, row * SPRITE_H * scale, SPRITE_W * scale, SPRITE_H * scale);
+        }
+      });
+      return out;
+    }
+
+    // =========================================================================
     // 4.5 PIXEL-ART WANTED POSTER ENGINE
     // =========================================================================
     const PIXEL_FONT_5X7 = {
@@ -7733,6 +8139,178 @@
     syncGlassesOpacityUI();
     updateMainPreview();
     scheduleNextBlink();
+    // =========================================================================
+    // JRPG WALKING SPRITE PREVIEW (same character, animated)
+    // =========================================================================
+    const spriteCanvas = document.getElementById('spriteCanvas');
+    const spriteDirLabel = document.getElementById('spriteDirLabel');
+    const SPRITE_TURN = ['down', 'left', 'up', 'right'];
+    const SPRITE_DIR_NAMES = { down: '앞', left: '왼쪽', up: '뒤', right: '오른쪽' };
+    const SPRITE_WALK_SEQ = [0, 1, 2, 1];
+    const spriteState = { turn: 0, step: 0, walking: true, cacheKey: '', cache: new Map() };
+    const spriteTmp = document.createElement('canvas');
+    spriteTmp.width = SPRITE_W; spriteTmp.height = SPRITE_H;
+
+    function drawSpritePreview() {
+      if (!spriteCanvas) return;
+      const key = JSON.stringify(state.cfg) + state.gender;
+      if (key !== spriteState.cacheKey) { spriteState.cacheKey = key; spriteState.cache.clear(); }
+      const dir = SPRITE_TURN[spriteState.turn];
+      const frame = spriteState.walking ? SPRITE_WALK_SEQ[spriteState.step % 4] : 1;
+      const ck = dir + frame;
+      let buf = spriteState.cache.get(ck);
+      if (!buf) { buf = renderSpriteFrame(state.cfg, dir, frame); spriteState.cache.set(ck, buf); }
+      buf.renderToCanvas(spriteTmp, false);
+      const ctx = spriteCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, spriteCanvas.width, spriteCanvas.height);
+      ctx.drawImage(spriteTmp, 0, 0, spriteCanvas.width, spriteCanvas.height);
+      if (spriteDirLabel) spriteDirLabel.textContent = SPRITE_DIR_NAMES[dir];
+    }
+
+    document.getElementById('btnSpriteRotL').addEventListener('click', () => {
+      spriteState.turn = (spriteState.turn + 3) % 4; drawSpritePreview();
+    });
+    document.getElementById('btnSpriteRotR').addEventListener('click', () => {
+      spriteState.turn = (spriteState.turn + 1) % 4; drawSpritePreview();
+    });
+    document.getElementById('btnSpriteWalk').addEventListener('click', (e) => {
+      spriteState.walking = !spriteState.walking;
+      e.currentTarget.textContent = spriteState.walking ? '걷기 멈춤' : '걷기 재생';
+      drawSpritePreview();
+    });
+    document.getElementById('btnSpriteSheet').addEventListener('click', () => {
+      const sheet = renderSpriteSheet(state.cfg, 1);
+      const a = document.createElement('a');
+      a.download = `onepiece-walk-sheet-${sheet.width}x${sheet.height}.png`;
+      a.href = sheet.toDataURL('image/png');
+      a.click();
+      showToast(`걷기 시트(${sheet.width}×${sheet.height}, 3프레임×4방향) PNG가 저장되었습니다.`);
+    });
+    setInterval(() => {
+      if (state.viewMode !== 'tile') return;
+      if (spriteState.walking) spriteState.step = (spriteState.step + 1) % 4;
+      drawSpritePreview();
+    }, 190);
+
+    // =========================================================================
+    // 8-BIT CHIPTUNE BGM (original composition, WebAudio, plays only after a tap)
+    // =========================================================================
+    const chiptune = (() => {
+      const BPM = 152;
+      const STEP = 60 / BPM / 2; // eighth note
+      const _ = 0;
+      // Lead: bouncy octave "pi-po" hops, original melody in F major
+      const LEAD = [
+        72, 84, 72, 84, 77, _, 81, _,   79, _, 77, 76, 77, _, _, _,
+        70, 82, 70, 82, 74, _, 77, _,   76, _, 74, 72, 74, _, _, _,
+        81, _, 81, 79, 77, 79, 81, 84,  82, _, 79, _, 77, _, 74, _,
+        76, 77, 79, 81, 82, 81, 79, 77, 79, _, 84, _, 77, _, _, _
+      ];
+      const ROOTS = [41, 48, 46, 48, 41, 46, 43, 48];
+      const CHORDS = {
+        41: [65, 69, 72, 77], 48: [64, 67, 72, 76], 46: [62, 65, 70, 74], 43: [62, 67, 70, 74]
+      };
+      const total = LEAD.length;
+      let ctx = null, master = null, pulse25 = null, pulse12 = null, noiseBuf = null;
+      let timer = null, nextTime = 0, stepIdx = 0, playing = false;
+
+      const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      const pulseWave = (duty) => {
+        const n = 64, re = new Float32Array(n), im = new Float32Array(n);
+        for (let k = 1; k < n; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+        return ctx.createPeriodicWave(re, im);
+      };
+      const init = () => {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain(); master.gain.value = 0.13; master.connect(ctx.destination);
+        pulse25 = pulseWave(0.25); pulse12 = pulseWave(0.125);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      };
+      const tone = (t, midi, len, wave, vol) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        if (typeof wave === 'string') o.type = wave; else o.setPeriodicWave(wave);
+        o.frequency.setValueAtTime(hz(midi), t);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.006);
+        g.gain.setValueAtTime(vol * 0.7, t + len * 0.35);
+        g.gain.linearRampToValueAtTime(0, t + len);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + len + 0.02);
+      };
+      const noise = (t, len, vol, filterType, freq) => {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = noiseBuf; f.type = filterType; f.frequency.value = freq;
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        s.connect(f); f.connect(g); g.connect(master);
+        s.start(t); s.stop(t + len + 0.02);
+      };
+      const kick = (t) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+        g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.16);
+      };
+      const scheduleStep = (i, t) => {
+        const bar = Math.floor(i / 8), beat = i % 8;
+        const root = ROOTS[bar % ROOTS.length];
+        // lead (staccato blips)
+        const n = LEAD[i];
+        if (n) tone(t, n, STEP * (LEAD[(i + 1) % total] ? 0.72 : 1.6), pulse25, 0.32);
+        // 16th-note arpeggio, very soft
+        const ch = CHORDS[root];
+        tone(t, ch[(beat * 2) % 4] + 12, STEP * 0.42, pulse12, 0.07);
+        tone(t + STEP / 2, ch[(beat * 2 + 1) % 4] + 12, STEP * 0.42, pulse12, 0.07);
+        // bass: root / octave bounce
+        tone(t, root + (beat % 2 ? 12 : 0), STEP * 0.8, 'triangle', 0.55);
+        // drums
+        if (beat === 0 || beat === 4) kick(t);
+        if (beat === 2 || beat === 6) noise(t, 0.12, 0.35, 'bandpass', 1800);
+        noise(t + STEP / 2, 0.04, 0.16, 'highpass', 7000);
+      };
+      const pump = () => {
+        while (nextTime < ctx.currentTime + 0.15) {
+          scheduleStep(stepIdx, nextTime);
+          stepIdx = (stepIdx + 1) % total;
+          nextTime += STEP;
+        }
+      };
+      return {
+        get playing() { return playing; },
+        start() {
+          if (!ctx) init();
+          ctx.resume();
+          playing = true;
+          stepIdx = 0; nextTime = ctx.currentTime + 0.06;
+          clearInterval(timer); timer = setInterval(pump, 25); pump();
+        },
+        stop() {
+          playing = false;
+          clearInterval(timer); timer = null;
+          if (ctx) ctx.suspend();
+        }
+      };
+    })();
+
+    const btnBgm = document.getElementById('btnBgm');
+    btnBgm.addEventListener('click', () => {
+      if (chiptune.playing) chiptune.stop(); else chiptune.start();
+      const on = chiptune.playing;
+      btnBgm.setAttribute('aria-pressed', String(on));
+      btnBgm.textContent = on ? 'BGM 끄기' : 'BGM';
+      btnBgm.classList.toggle('bg-amber-500', on);
+      btnBgm.classList.toggle('text-slate-950', on);
+      btnBgm.classList.toggle('bg-slate-800', !on);
+      btnBgm.classList.toggle('text-slate-300', !on);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && chiptune.playing) btnBgm.click(); // pause music when the tab/app goes to background
+    });
+    drawSpritePreview();
+
     // Clean dedicated 2-layer background animation loop (~5.5fps retro pixel cadence!)
     setInterval(() => {
       if (state.viewMode !== 'tile') return;

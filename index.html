@@ -79,6 +79,9 @@
       color: #0f172a;
       border-color: #fbbf24;
     }
+    .seg { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .seg + .seg { border-left: 1px solid #334155; padding-left: 8px; }
+    .seg.hidden { display: none; }
     .part-strip-scroll {
       scrollbar-width: thin;
       scrollbar-color: #475569 #0f172a;
@@ -110,33 +113,33 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
+<body class="h-[100dvh] overflow-hidden flex flex-col bg-slate-950 text-slate-100">
   <!-- Minimal Top Header (Clean Slate, Zero Emojis) -->
-  <header class="border-b border-slate-800 bg-slate-900/95 sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">원피스 픽셀 Mii</h1>
+  <header class="relative shrink-0 border-b border-slate-800 bg-slate-900/95 z-30">
+    <div class="max-w-3xl mx-auto px-2 sm:px-4 py-2 flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap">픽셀 Mii</h1>
         <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
-          <button id="genderMale" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition">남성</button>
-          <button id="genderFemale" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition">여성</button>
+          <button id="genderMale" class="whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition">남성</button>
+          <button id="genderFemale" class="whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition">여성</button>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="btnRandom" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] cursor-pointer transition">
+        <button id="btnRandom" class="whitespace-nowrap px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] cursor-pointer transition">
           랜덤
         </button>
-        <button id="btnDownload512" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer transition">
+        <button id="btnDownload512" class="whitespace-nowrap px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer transition">
           <span id="downloadLargeLabel">PNG 저장</span>
         </button>
-        <button id="btnBgm" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition" aria-pressed="false">BGM</button>
-        <button id="btnToggleMenu" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition">
+        <button id="btnBgm" class="whitespace-nowrap px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition" aria-pressed="false">BGM</button>
+        <button id="btnToggleMenu" class="whitespace-nowrap px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer transition">
           메뉴
         </button>
       </div>
     </div>
 
     <!-- Collapsible Utility Menu (Keeps main screen completely clean & uncluttered!) -->
-    <div id="utilityDrawer" class="hidden border-t border-slate-800 bg-slate-900/98 shadow-2xl">
+    <div id="utilityDrawer" class="hidden absolute left-0 right-0 top-full max-h-[70dvh] overflow-y-auto border-t border-slate-800 bg-slate-900 shadow-2xl">
       <div class="max-w-3xl mx-auto px-4 py-3 flex flex-col gap-3">
         <!-- Row 1: Actions & View Mode -->
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -198,232 +201,104 @@
     </div>
   </header>
 
-  <!-- Main Single-Screen Vertical Workspace: 1. Big Hero Portrait -> 2. Horizontal Parts Dock -->
-  <main class="max-w-3xl mx-auto px-3 sm:px-4 py-3 flex flex-col gap-3">
-    <!-- 1번: Biggest Hero Portrait Showcase -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center shadow-xl">
-      <!-- Classic Tile Preview -->
-      <div id="tilePreviewWrap" class="w-full flex flex-col items-center">
-        <div class="w-full max-w-[360px] sm:max-w-[392px] p-2 rounded-xl bg-slate-950/80 border border-slate-800 shadow-inner">
-          <div class="checker-bg rounded-lg overflow-hidden shadow-lg">
-            <canvas id="mainCanvas" width="512" height="512" class="pixel-canvas block w-full h-auto"></canvas>
-          </div>
+  <!-- Single fixed screen: preview stage on top, parts dock below (nothing scrolls the page) -->
+  <main class="flex-1 min-h-0 w-full max-w-3xl mx-auto px-2 sm:px-3 py-2 flex flex-col gap-2">
+    <section id="stage" class="flex-1 min-h-0 bg-slate-900 border border-slate-800 rounded-2xl p-2 flex items-center justify-center overflow-hidden">
+      <div id="tilePreviewWrap" class="h-full w-full flex items-center justify-center gap-2">
+        <div id="portraitBox" class="checker-bg rounded-lg overflow-hidden shadow-lg shrink-0" style="width:240px;height:240px">
+          <canvas id="mainCanvas" width="512" height="512" class="pixel-canvas block w-full h-full"></canvas>
         </div>
         <!-- JRPG walking sprite of the same character -->
-        <div id="spriteRow" class="w-full max-w-[360px] sm:max-w-[392px] mt-2 p-2 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
-          <button id="btnSpriteRotL" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold cursor-pointer" aria-label="왼쪽으로 돌리기">&#8630;</button>
-          <div class="checker-bg rounded-lg overflow-hidden border border-slate-700">
-            <canvas id="spriteCanvas" width="96" height="128" class="pixel-canvas block w-[72px] h-[96px]"></canvas>
+        <div id="spriteRow" class="shrink-0 w-[76px] flex flex-col items-center gap-1">
+          <span class="text-[10px] font-bold text-slate-300">걷기 <span id="spriteDirLabel" class="text-amber-400">앞</span></span>
+          <div class="checker-bg rounded-md overflow-hidden border border-slate-700">
+            <canvas id="spriteCanvas" width="96" height="128" class="pixel-canvas block w-[60px] h-[80px]"></canvas>
           </div>
-          <button id="btnSpriteRotR" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold cursor-pointer" aria-label="오른쪽으로 돌리기">&#8631;</button>
-          <div class="flex flex-col items-stretch gap-1.5 ml-auto">
-            <span class="text-[11px] font-bold text-slate-300">걷기 도트 <span id="spriteDirLabel" class="text-amber-400">앞</span></span>
-            <button id="btnSpriteWalk" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">걷기 멈춤</button>
-            <button id="btnSpriteSheet" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white cursor-pointer">걷기 시트 PNG</button>
+          <div class="flex gap-1">
+            <button id="btnSpriteRotL" class="w-8 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer" aria-label="왼쪽으로 돌리기">&#8630;</button>
+            <button id="btnSpriteRotR" class="w-8 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer" aria-label="오른쪽으로 돌리기">&#8631;</button>
           </div>
+          <button id="btnSpriteWalk" class="w-full py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-200 cursor-pointer">걷기 멈춤</button>
+          <button id="btnSpriteSheet" class="w-full py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold text-white cursor-pointer">시트 PNG</button>
         </div>
       </div>
 
       <!-- Wanted Poster Preview (toggled from Menu) -->
-      <div id="wantedPreviewWrap" class="hidden w-full flex flex-col items-center gap-2.5">
-        <div class="w-full max-w-[260px] p-2 rounded-xl bg-slate-950/80 border border-slate-800 shadow-inner">
-          <canvas id="wantedCanvas" width="128" height="184" class="pixel-canvas block w-full h-auto"></canvas>
+      <div id="wantedPreviewWrap" class="hidden h-full w-full flex items-center justify-center gap-2">
+        <div id="wantedBox" class="shrink-0" style="width:160px;height:230px">
+          <canvas id="wantedCanvas" width="128" height="184" class="pixel-canvas block w-full h-full"></canvas>
         </div>
-        <div class="w-full max-w-xs grid grid-cols-2 gap-2">
+        <div class="shrink-0 w-[110px] flex flex-col gap-2">
           <input id="inputName" type="text" value="MONKEY D. MII" maxlength="16" placeholder="캐릭터 이름"
-            class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
+            class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
           <input id="inputBounty" type="text" value="300,000,000-" maxlength="15" placeholder="현상금"
-            class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
+            class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
         </div>
       </div>
     </section>
 
-    <!-- 2번: Clean 2-Tier Category & Horizontal Side-Scrolling Part Window -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
-      <!-- Tier 1: Major Categories (Clean Text Bar, Zero Emojis) -->
-      <div class="bg-slate-950/80 border-b border-slate-800 px-3 py-2">
-        <div id="majorCategoryTabs" class="flex items-center gap-1.5 overflow-x-auto part-strip-scroll"></div>
+    <!-- Parts dock: category tabs, then exactly one parts row and one palette row -->
+    <section class="shrink-0 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+      <div class="bg-slate-950/80 border-b border-slate-800 px-2 py-1.5">
+        <div id="majorCategoryTabs" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll"></div>
       </div>
-
-      <!-- Tier 2: Sub-Categories + Selected Badge -->
-      <div class="bg-slate-900 border-b border-slate-800/80 px-3 py-2 flex items-center justify-between gap-2">
-        <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto part-strip-scroll"></div>
+      <div class="border-b border-slate-800/80 px-2 py-1.5 flex items-center justify-between gap-2">
+        <div id="categoryTabs" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll"></div>
         <div class="flex items-center gap-1.5 shrink-0">
           <span id="activeCategoryTitle" class="hidden">얼굴형</span>
           <span id="activeCategoryDesc" class="hidden"></span>
-          <span id="activeOptionLabel" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-400 border border-slate-700"></span>
+          <span id="activeOptionLabel" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-400 border border-slate-700 max-w-[96px] truncate"></span>
         </div>
       </div>
-
-      <!-- Color Controls directly under Category > Sub-Category, followed by Horizontal Part Strip -->
-      <div class="p-3 flex flex-col gap-2.5">
-        <div id="colorControlsWrap" class="flex flex-col gap-2.5">
-          <div id="panelColorSkin" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div>
-              <div class="text-[11px] font-semibold text-slate-300 mb-2">피부색</div>
-              <div id="skinSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80">
-              <div class="text-[11px] font-semibold text-slate-300 mb-1.5">수인 피부 무늬</div>
-              <div id="skinPatternButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-          </div>
-
-          <div id="panelColorHair" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div id="femaleBangsWrap" class="hidden">
-              <div class="text-[11px] font-semibold text-slate-300 mb-1.5">앞머리 스타일</div>
-              <div id="bangsButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-semibold text-slate-300">머리색</span>
-                <label id="syncBeardLabel" class="inline-flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer">
-                  <input id="chkSyncBeard" type="checkbox" checked class="accent-amber-500" />
-                  <span>수염색 동기화</span>
-                </label>
-              </div>
-              <div id="hairSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer select-none">
-                <input id="chkForeheadGoggles" type="checkbox" class="accent-amber-500 rounded" />
-                <span>이마 고글 착용</span>
-              </label>
-            </div>
-          </div>
-
-          <div id="panelColorBeard" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-300 mb-2">수염색</div>
-            <div id="beardSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-          </div>
-
-          <div id="panelColorEye" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div id="eyeSwatchesWrap" class="flex flex-col gap-2.5">
-              <div>
-                <div id="eyeColorHeading" class="text-[11px] font-semibold text-slate-300 mb-1.5">눈동자색</div>
-                <div id="eyeSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-              </div>
-              <div id="pupilControlsWrap" class="pt-2 border-t border-slate-800/80 flex flex-col gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">동공 모양</span>
-                  <div id="pupilStyleButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">크기</span>
-                  <div id="pupilSizeButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] font-semibold text-slate-300 shrink-0 w-14">반짝임</span>
-                  <div id="pupilShineButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-                </div>
-              </div>
-            </div>
-            <div id="eyelashControlWrap">
-              <div class="text-[11px] font-semibold text-slate-300 mb-1.5">속눈썹</div>
-              <div id="eyelashButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-          </div>
-
-          <div id="panelGlassesOpacity" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1.5">
-              <span class="font-semibold">안경 렌즈 투명도</span>
-              <span id="glassesOpacityLabel" class="font-mono text-amber-400 font-bold">40%</span>
-            </div>
-            <input id="sliderGlassesOpacity" type="range" min="0" max="100" step="5" value="40"
-              class="w-full accent-amber-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
-          </div>
-
-          <div id="panelColorMouth" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-300 mb-2">수인 입주변(머즐) 색</div>
-            <div id="muzzleSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-          </div>
-
-          <div id="panelColorEars" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-300">수인 귀 색상</span>
-              <label class="inline-flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer">
-                <input id="chkSyncEar" type="checkbox" checked class="accent-amber-500" />
-                <span>머리색 동기화</span>
-              </label>
-            </div>
-            <div id="earSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-          </div>
-
-          <div id="panelColorEarring" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-300 mb-2">귀걸이색</div>
-            <div id="earringSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-          </div>
-
-          <div id="panelColorPreset" class="hidden bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div class="text-[11px] font-semibold text-slate-300 mb-2">의상색</div>
-            <div id="outfitSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-          </div>
-
-          <div id="panelStyleBg" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-semibold text-slate-300">배경</span>
-                <span id="bgNameLabel" class="text-[11px] text-amber-400 font-semibold">그랜드라인 하늘</span>
-              </div>
-              <div id="bgSwatches" class="flex flex-nowrap items-center gap-2 overflow-x-auto part-strip-scroll py-1"></div>
-              <!-- Custom Solid Color Picker (visible when '단색 배경' is active) -->
-              <div id="solidBgControls" class="hidden mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                <span class="font-semibold">단색 선택</span>
-                <input id="inputSolidBgColor" type="color" value="#FFFFFF" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
-                <div id="solidQuickSwatches" class="flex flex-wrap gap-1.5"></div>
-              </div>
-              <!-- Custom Gradient Color Pickers (visible when '그라데이션' is active) -->
-              <div id="gradBgControls" class="hidden mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                <span class="font-semibold">위</span>
-                <input id="inputGradTop" type="color" value="#7EC8EC" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
-                <span class="font-semibold">아래</span>
-                <input id="inputGradBot" type="color" value="#FFD0DC" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
-                <div id="gradQuickPresets" class="flex flex-wrap gap-1"></div>
-              </div>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80">
-              <div class="text-[11px] font-semibold text-slate-300 mb-1.5">그림자 빛 방향</div>
-              <div id="shadowModeButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-          </div>
-
-          <div id="panelStyleFilter" class="hidden flex flex-col gap-3 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-semibold text-slate-300">윤곽선</span>
-                <span id="outlineModeDesc" class="text-[11px] text-amber-400 font-medium">파츠 색에 맞춘 부드러운 컬러 윤곽선</span>
-              </div>
-              <div id="outlineModeButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-semibold text-slate-300">디더링</span>
-                <span id="ditherModeDesc" class="text-[11px] text-amber-400 font-medium">16비트 2×2 바이어 체크</span>
-              </div>
-              <div id="ditherModeButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-            <div class="pt-2 border-t border-slate-800/80">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-semibold text-slate-300">컬러 팔레트</span>
-                <span id="colorFilterDesc" class="text-[11px] text-amber-400 font-medium">부드럽고 화사한 밀키 파스텔 도트</span>
-              </div>
-              <div id="colorFilterButtons" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto part-strip-scroll py-0.5"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Horizontal Side-Scrolling Part Strip (with Left/Right scroll buttons) -->
-        <div id="partStripWrap" class="relative flex items-center gap-1.5">
-          <button id="btnScrollLeft" class="shrink-0 w-7 h-24 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-sm cursor-pointer transition" aria-label="이전 파츠">&lsaquo;</button>
-          <div id="partGrid" class="flex-1 flex items-stretch gap-2.5 overflow-x-auto part-strip-scroll py-1.5 px-1"></div>
-          <button id="btnScrollRight" class="shrink-0 w-7 h-24 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-sm cursor-pointer transition" aria-label="다음 파츠">&rsaquo;</button>
-        </div>
+      <!-- Row 1: parts (one line, swipe sideways) -->
+      <div id="partStripWrap" class="h-[100px] flex items-stretch gap-1 px-1 py-1">
+        <button id="btnScrollLeft" class="shrink-0 w-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-sm cursor-pointer transition" aria-label="이전 파츠">&lsaquo;</button>
+        <div id="partGrid" class="flex-1 min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden part-strip-scroll px-1"></div>
+        <button id="btnScrollRight" class="shrink-0 w-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-sm cursor-pointer transition" aria-label="다음 파츠">&rsaquo;</button>
       </div>
+      <!-- Row 2: colour palette & options (one line, swipe sideways) -->
+      <div id="optionRow" class="h-11 border-t border-slate-800 flex flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden part-strip-scroll px-3"></div>
     </section>
   </main>
 
+  <!-- Option segments live here and get moved into the dock rows for the active tab -->
+  <div id="segParking" class="hidden">
+    <div id="seg-skin" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">피부</span><div id="skinSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-skinpat" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">수인 무늬</span><div id="skinPatternButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-hair" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">머리색</span><div id="hairSwatches" class="flex flex-nowrap items-center gap-2"></div>
+      <label id="syncBeardLabel" class="shrink-0 inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer"><input id="chkSyncBeard" type="checkbox" checked class="accent-amber-500" /><span>수염 동기화</span></label></div>
+    <div id="seg-bangs" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">앞머리</span><div id="bangsButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-goggles" class="seg"><label class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer select-none"><input id="chkForeheadGoggles" type="checkbox" class="accent-amber-500" /><span>이마 고글</span></label></div>
+    <div id="seg-beard" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">수염색</span><div id="beardSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-eye" class="seg"><span id="eyeColorHeading" class="text-[10px] font-bold text-slate-400 shrink-0">눈동자색</span><div id="eyeSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-pupilsize" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">크기</span><div id="pupilSizeButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-pupilshine" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">반짝임</span><div id="pupilShineButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-lash" class="seg"><div id="eyelashButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-glassop" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">렌즈 투명도</span>
+      <input id="sliderGlassesOpacity" type="range" min="0" max="100" step="5" value="40" class="w-24 accent-amber-500 cursor-pointer" />
+      <span id="glassesOpacityLabel" class="font-mono text-[11px] text-amber-400 font-bold w-9">40%</span></div>
+    <div id="seg-muzzle" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">머즐</span><div id="muzzleSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-ear" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">귀색</span><div id="earSwatches" class="flex flex-nowrap items-center gap-2"></div>
+      <label class="shrink-0 inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer"><input id="chkSyncEar" type="checkbox" checked class="accent-amber-500" /><span>머리색 동기화</span></label></div>
+    <div id="seg-earring" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">귀걸이색</span><div id="earringSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-outfit" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">의상색</span><div id="outfitSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-bg" class="seg"><div id="bgSwatches" class="flex flex-nowrap items-center gap-2"></div><span id="bgNameLabel" class="text-[10px] text-amber-400 font-semibold shrink-0">그랜드라인 바다</span></div>
+    <div id="solidBgControls" class="seg hidden"><span class="text-[10px] font-bold text-slate-400 shrink-0">단색</span>
+      <input id="inputSolidBgColor" type="color" value="#FFFFFF" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
+      <div id="solidQuickSwatches" class="flex flex-nowrap gap-1.5"></div></div>
+    <div id="gradBgControls" class="seg hidden"><span class="text-[10px] font-bold text-slate-400 shrink-0">위</span>
+      <input id="inputGradTop" type="color" value="#7EC8EC" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
+      <span class="text-[10px] font-bold text-slate-400 shrink-0">아래</span>
+      <input id="inputGradBot" type="color" value="#FFD0DC" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
+      <div id="gradQuickPresets" class="flex flex-nowrap gap-1"></div></div>
+    <div id="seg-shadow" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">그림자 빛</span><div id="shadowModeButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-outline" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">윤곽선</span><div id="outlineModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="outlineModeDesc" class="hidden"></span></div>
+    <div id="seg-dither" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">디더링</span><div id="ditherModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="ditherModeDesc" class="hidden"></span></div>
+    <div id="seg-filter" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">팔레트</span><div id="colorFilterButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="colorFilterDesc" class="hidden"></span></div>
+  </div>
+
   <!-- Toast Container -->
-  <div id="toastRoot" class="fixed bottom-6 left-1/2 z-50 pointer-events-none"></div>
+  <div id="toastRoot" class="fixed top-14 left-1/2 z-50 pointer-events-none"></div>
 
 
   <!-- Custom Pixel Part Studio Modal (Draw New / Edit Existing Parts + localStorage Auto-Save) -->
@@ -4052,10 +3927,10 @@
     }
 
     function applyCustomPupil(b, cfg, eyeCol, skin) {
-      const pStyle = cfg.pupilStyle || 'auto';
+      // Mihawk's eye shape keeps its signature hawk pupil unless another style is picked
+      const pStyle = (cfg.pupilStyle || 'auto') === 'auto' && cfg.eyes === 'mihawk' ? 'hawk' : (cfg.pupilStyle || 'auto');
       const pSize  = cfg.pupilSize  || 'normal';
       const pShine = cfg.pupilShine || 'auto';
-      if (pStyle === 'auto' && pSize === 'normal' && pShine === 'auto') return false;
 
       const g = b.raster.grid;
       const W = b.raster.w, H = b.raster.h;
@@ -4067,7 +3942,8 @@
       // Eye-colour ramp (매의눈 + black eyes defaults to Mihawk's gold)
       const isBlack = eyeCol.id === 'black';
       const goldHawk = pStyle === 'hawk' && isBlack;
-      const irisHex = goldHawk ? '#F7D84B' : (isBlack ? '#48445C' : eyeCol.hex);
+      const namiBrown = isBlack && cfg.eyes === 'nami';
+      const irisHex = goldHawk ? '#F7D84B' : (namiBrown ? '#944C34' : (isBlack ? '#48445C' : eyeCol.hex));
       const rimHex  = goldHawk ? '#B46818' : (eyeCol.rim || '#2D2235');
       const coreHex = goldHawk ? '#3D211B' : (eyeCol.core || '#2D2235');
       const glowHex = mixHex(irisHex, '#FFFFFF', 0.42);
@@ -6718,44 +6594,6 @@
 
     const COLOR_ONLY_SUBS = new Set(['skin_sub', 'eye_color', 'eyelashes', 'hair_color', 'outfit_color', 'style_bg', 'style_filter']);
 
-    function updateVisibleColorPanels() {
-      const wrap = document.getElementById('colorControlsWrap');
-      const ac = state.activeCategory;
-      const panels = {
-        panelColorSkin:      ac === 'skin_sub',
-        panelColorMouth:     ac === 'mouth',
-        panelColorHair:      ac === 'hair_color' || ac === 'hair',
-        panelColorBeard:     ac === 'beard',
-        panelColorEye:       ac === 'eye_color' || ac === 'eyelashes' || ac === 'glasses' || ac === 'eyes',
-        panelGlassesOpacity: ac === 'glasses',
-        panelColorEars:      ac === 'ears',
-        panelColorEarring:   ac === 'earring',
-        panelColorPreset:    ac === 'outfit_color' || ac === 'preset',
-        panelStyleBg:        ac === 'style_bg',
-        panelStyleFilter:    ac === 'style_filter'
-      };
-      let anyVisible = false;
-      for (const [id, show] of Object.entries(panels)) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        el.classList.toggle('hidden', !show);
-        if (show) anyVisible = true;
-      }
-      const eyeSwatchesWrap = document.getElementById('eyeSwatchesWrap');
-      if (eyeSwatchesWrap) eyeSwatchesWrap.classList.toggle('hidden', ac === 'eyelashes');
-      const pupilWrap = document.getElementById('pupilControlsWrap');
-      if (pupilWrap) pupilWrap.classList.toggle('hidden', ac === 'glasses');
-      const eyeHeading = document.getElementById('eyeColorHeading');
-      if (eyeHeading) eyeHeading.textContent = ac === 'glasses' ? '렌즈 포인트색' : '눈동자색';
-      const lashWrap = document.getElementById('eyelashControlWrap');
-      if (lashWrap) lashWrap.classList.toggle('hidden', ac !== 'eyelashes');
-      const fBangsWrap = document.getElementById('femaleBangsWrap');
-      const syncBeardLabel = document.getElementById('syncBeardLabel');
-      if (fBangsWrap) fBangsWrap.classList.toggle('hidden', state.gender !== 'female');
-      if (syncBeardLabel) syncBeardLabel.classList.toggle('hidden', state.gender === 'female');
-      wrap.classList.toggle('hidden', !anyVisible);
-    }
-
     function renderBangsButtons() {
       const container = document.getElementById('bangsButtons');
       if (!container) return;
@@ -6941,129 +6779,191 @@
       }
     }
 
+    // Which option segments go in the dock for each tab.
+    // partsSegs: chip segments shown in the parts row; palette: segments shown in the palette row;
+    // custom: thumbnails generated for option values (pupil shapes, lash counts, ...)
+    function getDockLayout(ac) {
+      const female = state.gender === 'female';
+      const L = {
+        face: { palette: ['seg-skin'] },
+        skin_sub: { custom: 'skinpat', palette: ['seg-skin'] },
+        ears: { palette: ['seg-ear'] },
+        scar: { palette: [] },
+        eyes: { palette: ['seg-eye'] },
+        eye_color: { custom: 'pupil', palette: ['seg-eye', 'seg-pupilsize', 'seg-pupilshine'] },
+        eyebrows: { palette: ['seg-hair'] },
+        eyelashes: { custom: 'lash', palette: [] },
+        nose: { palette: ['seg-skin'] },
+        mouth: { palette: ['seg-muzzle'] },
+        beard: { palette: ['seg-beard'] },
+        hair: { palette: ['seg-hair'] },
+        hair_color: { custom: female ? 'bangs' : null, partsSegs: ['seg-goggles'], palette: ['seg-hair'] },
+        hat: { palette: [] },
+        glasses: { palette: ['seg-eye', 'seg-glassop'] },
+        earring: { palette: ['seg-earring'] },
+        wings: { palette: [] },
+        outfit_color: { custom: 'outfit', palette: ['seg-outfit'] },
+        style_bg: { partsSegs: ['seg-bg'], palette: ['seg-shadow', 'solidBgControls', 'gradBgControls'] },
+        style_filter: { partsSegs: ['seg-filter'], palette: ['seg-outline', 'seg-dither'] },
+        adjust: { custom: 'adjust', palette: [] },
+        preset: { custom: 'preset', palette: [] }
+      };
+      return L[ac] || { palette: [] };
+    }
+
+    const segParking = document.getElementById('segParking');
+    const optionRow = document.getElementById('optionRow');
+    function parkAllSegments() {
+      for (const el of [...partGrid.querySelectorAll('.seg'), ...optionRow.querySelectorAll('.seg')]) segParking.appendChild(el);
+    }
+
+    function updateVisibleColorPanels() {
+      const ac = state.activeCategory;
+      const layout = getDockLayout(ac);
+      optionRow.innerHTML = '';
+      for (const id of layout.palette) {
+        const el = document.getElementById(id);
+        if (el) optionRow.appendChild(el);
+      }
+      const eyeHeading = document.getElementById('eyeColorHeading');
+      if (eyeHeading) eyeHeading.textContent = ac === 'glasses' ? '렌즈색' : '눈동자색';
+      const syncBeardLabel = document.getElementById('syncBeardLabel');
+      if (syncBeardLabel) syncBeardLabel.classList.toggle('hidden', state.gender === 'female');
+      if (ac === 'adjust') {
+        const resetBtn = document.createElement('button');
+        resetBtn.className = 'shrink-0 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 cursor-pointer';
+        resetBtn.textContent = '미세 조정 초기화';
+        resetBtn.addEventListener('click', () => {
+          for (const k of ['jawSize', 'eyeY', 'eyeGap', 'eyeScale', 'browY', 'browGap', 'noseY', 'noseScale', 'mouthY', 'mouthScale', 'glassesY']) state.cfg[k] = 0;
+          updateMainPreview();
+          renderPartGrid();
+          showToast('미세 조정 값을 기본으로 되돌렸습니다.');
+        });
+        optionRow.appendChild(resetBtn);
+      } else if (!optionRow.children.length) {
+        const hint = document.createElement('span');
+        hint.className = 'text-[11px] text-slate-500 whitespace-nowrap';
+        hint.textContent = ac === 'preset' ? '프리셋을 고르면 바로 적용돼요' : '이 탭은 따로 고를 색이 없어요';
+        optionRow.appendChild(hint);
+      }
+      if (typeof syncCustomBgControls === 'function') syncCustomBgControls();
+    }
+
+    // Whole-head thumbnail (used where a single part alone would not show the difference)
+    function drawHeadThumb(cv, cfg) {
+      const pb = new PortraitBuffer();
+      renderCharacter(pb, { ...cfg, bg: 'white' }, false, false, '#FFFFFF');
+      const tmp = document.createElement('canvas'); tmp.width = PORTRAIT_SIZE; tmp.height = PORTRAIT_SIZE;
+      pb.renderToCanvas(tmp, false);
+      const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tmp, 20, 8, 88, 88, 0, 0, cv.width, cv.height);
+    }
+
+    // One thumbnail card in the parts row
+    function makePartCard(label, isActive, drawThumb, onClick, extraTitle) {
+      const btn = document.createElement('button');
+      btn.className = `part-btn shrink-0 w-[74px] flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 cursor-pointer ${
+        isActive ? 'active' : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
+      }`;
+      if (extraTitle) btn.title = extraTitle;
+      if (isActive) {
+        const chk = document.createElement('span');
+        chk.className = 'part-check-badge';
+        chk.textContent = 'V';
+        btn.appendChild(chk);
+      }
+      const thumb = document.createElement('canvas');
+      thumb.width = 64; thumb.height = 64;
+      thumb.className = 'pixel-canvas w-14 h-14 rounded-lg border border-slate-700/70 shadow-sm bg-white';
+      drawThumb(thumb);
+      const lab = document.createElement('span');
+      lab.className = `text-[10px] font-semibold leading-tight text-center truncate w-full ${isActive ? 'text-amber-300' : 'text-slate-300'}`;
+      lab.textContent = label;
+      btn.appendChild(thumb);
+      btn.appendChild(lab);
+      btn.addEventListener('click', onClick);
+      return btn;
+    }
+
     function renderPartGrid() {
-      const cat = CATEGORIES.find(c => c.id === state.activeCategory);
+      const ac = state.activeCategory;
+      const cat = CATEGORIES.find(c => c.id === ac);
       activeCategoryTitle.textContent = cat.label;
       activeCategoryDesc.textContent = cat.desc;
+      // keep the horizontal scroll position while re-rendering the same tab
+      const sameTab = renderPartGrid.lastTab === ac;
+      const keepParts = sameTab ? partGrid.scrollLeft : 0;
+      const keepOpts = sameTab ? optionRow.scrollLeft : 0;
+      renderPartGrid.lastTab = ac;
+
+      parkAllSegments();
       partGrid.innerHTML = '';
       updateVisibleColorPanels();
-      const canDraw = DRAWABLE_CATS.has(state.activeCategory);
+      const canDraw = DRAWABLE_CATS.has(ac);
       const btnNewP = document.getElementById('btnNewPart');
       const btnEditP = document.getElementById('btnEditPart');
       if (btnNewP) btnNewP.classList.toggle('hidden', !canDraw);
       if (btnEditP) btnEditP.classList.toggle('hidden', !canDraw);
 
-      const stripWrap = document.getElementById('partStripWrap');
-      const btnSL = document.getElementById('btnScrollLeft');
-      const btnSR = document.getElementById('btnScrollRight');
-      if (COLOR_ONLY_SUBS.has(state.activeCategory)) {
-        if (stripWrap) stripWrap.classList.add('hidden');
-        activeOptionLabel.textContent = cat.label;
-        return;
-      }
-      if (stripWrap) stripWrap.classList.remove('hidden');
-      const isAdjust = state.activeCategory === 'adjust';
-      if (btnSL) btnSL.classList.toggle('hidden', isAdjust);
-      if (btnSR) btnSR.classList.toggle('hidden', isAdjust);
+      const layout = getDockLayout(ac);
+      const rerender = () => { updateMainPreview(); renderPartGrid(); };
+      const restoreScroll = () => { partGrid.scrollLeft = keepParts; optionRow.scrollLeft = keepOpts; };
 
-      // Position sliders step one pixel in the native raster.
-      if (state.activeCategory === 'adjust') {
+      if (layout.custom === 'adjust') {
         activeOptionLabel.textContent = '미세 조정';
-        const wrap = document.createElement('div');
-        wrap.className = 'col-span-full grid grid-cols-1 sm:grid-cols-2 gap-3 p-1';
-
         const sliders = [
-          { key: 'jawSize',    label: '턱 크기',        min: -2, max: 3, step: 1, unit: 'px' },
-          { key: 'eyeY',       label: '눈 상하 위치',   min: -3, max: 3, step: 0.5, unit: 'px' },
-          { key: 'eyeGap',     label: '눈 좌우 간격',   min: -2, max: 3, step: 0.5, unit: 'px' },
-          { key: 'eyeScale',   label: '눈 크기',        min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
-          { key: 'browY',      label: '눈썹 상하 위치', min: -3, max: 2, step: 0.5, unit: 'px' },
-          { key: 'browGap',    label: '눈썹 좌우 간격', min: -2, max: 3, step: 0.5, unit: 'px' },
-          { key: 'noseY',      label: '코 상하 위치',   min: -3, max: 3, step: 0.5, unit: 'px' },
-          { key: 'noseScale',  label: '코 크기',        min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
-          { key: 'mouthY',     label: '입 상하 위치',   min: -3, max: 3, step: 0.5, unit: 'px' },
-          { key: 'mouthScale', label: '입 크기',        min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
-          { key: 'glassesY',   label: '안경 상하 위치', min: -3, max: 3, step: 0.5, unit: 'px' }
+          { key: 'jawSize',    label: '턱 크기',      min: -2, max: 3, step: 1, unit: 'px' },
+          { key: 'eyeY',       label: '눈 위아래',    min: -3, max: 3, step: 0.5, unit: 'px' },
+          { key: 'eyeGap',     label: '눈 간격',      min: -2, max: 3, step: 0.5, unit: 'px' },
+          { key: 'eyeScale',   label: '눈 크기',      min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
+          { key: 'browY',      label: '눈썹 위아래',  min: -3, max: 2, step: 0.5, unit: 'px' },
+          { key: 'browGap',    label: '눈썹 간격',    min: -2, max: 3, step: 0.5, unit: 'px' },
+          { key: 'noseY',      label: '코 위아래',    min: -3, max: 3, step: 0.5, unit: 'px' },
+          { key: 'noseScale',  label: '코 크기',      min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
+          { key: 'mouthY',     label: '입 위아래',    min: -3, max: 3, step: 0.5, unit: 'px' },
+          { key: 'mouthScale', label: '입 크기',      min: -1, max: 1, step: 1, labels: { '-1':'작게', '0':'기본', '1':'크게' } },
+          { key: 'glassesY',   label: '안경 위아래',  min: -3, max: 3, step: 0.5, unit: 'px' }
         ];
-
         for (const sl of sliders) {
           const val = state.cfg[sl.key] || 0;
           const valueLabel = v => sl.labels ? sl.labels[String(v)] : `${v > 0 ? '+' : ''}${v * PORTRAIT_DENSITY}${sl.unit}`;
           const card = document.createElement('div');
-          card.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5';
-
-          const topRow = document.createElement('div');
-          topRow.className = 'flex items-center justify-between text-xs';
+          card.className = 'shrink-0 w-36 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-2 flex flex-col gap-1.5';
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between text-[11px]';
           const title = document.createElement('span');
           title.className = 'font-semibold text-slate-200';
           title.textContent = sl.label;
           const badge = document.createElement('span');
           badge.className = 'font-mono text-amber-400 font-bold';
           badge.textContent = valueLabel(val);
-          topRow.appendChild(title);
-          topRow.appendChild(badge);
-
+          top.append(title, badge);
           const inp = document.createElement('input');
-          inp.type = 'range';
-          inp.min = String(sl.min);
-          inp.max = String(sl.max);
-          inp.step = String(sl.step);
-          inp.value = String(val);
+          inp.type = 'range'; inp.min = String(sl.min); inp.max = String(sl.max); inp.step = String(sl.step); inp.value = String(val);
           inp.setAttribute('aria-label', sl.label);
-          inp.className = 'w-full accent-amber-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg';
+          inp.className = 'w-full accent-amber-500 cursor-pointer';
           inp.addEventListener('input', (e) => {
             const v = Number(e.target.value);
             state.cfg[sl.key] = v;
             badge.textContent = valueLabel(v);
             updateMainPreview();
           });
-
-          card.appendChild(topRow);
-          card.appendChild(inp);
-          wrap.appendChild(card);
+          card.append(top, inp);
+          partGrid.appendChild(card);
         }
-
-        // Reset Adjustments button
-        const resetCard = document.createElement('div');
-        resetCard.className = 'flex items-center justify-end sm:col-span-2 pt-1';
-        const resetBtn = document.createElement('button');
-        resetBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 cursor-pointer';
-        resetBtn.textContent = '미세 조정 초기화';
-        resetBtn.addEventListener('click', () => {
-          for (const sl of sliders) state.cfg[sl.key] = 0;
-          updateMainPreview();
-          renderPartGrid();
-          showToast('미세 조정 값을 기본으로 되돌렸습니다.');
-        });
-        resetCard.appendChild(resetBtn);
-        wrap.appendChild(resetCard);
-
-        partGrid.appendChild(wrap);
+        restoreScroll();
         return;
       }
 
-      // Unified Preset Tab inside the same part grid (no separate preset card)
-      if (state.activeCategory === 'preset') {
+      if (layout.custom === 'preset') {
         const activePresets = state.gender === 'female' ? FEMALE_PRESETS : PRESETS;
         activeOptionLabel.textContent = `${activePresets.length}종`;
         for (const p of activePresets) {
-          const btn = document.createElement('button');
-          btn.className = 'part-btn flex flex-col items-center gap-1.5 p-2 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-amber-500/70 cursor-pointer';
-
-          const thumb = document.createElement('canvas');
-          thumb.width = 64; thumb.height = 64;
-          thumb.className = 'pixel-canvas w-16 h-16 rounded bg-white shadow-sm';
-          const pb = new PortraitBuffer();
-          renderCharacter(pb, p.cfg, true, false);
-          pb.renderToCanvas(thumb, false);
-
-          const label = document.createElement('span');
-          label.className = 'text-[11px] font-semibold leading-tight text-center text-slate-200';
-          label.textContent = p.name;
-
-          btn.appendChild(thumb);
-          btn.appendChild(label);
-          btn.addEventListener('click', () => {
+          partGrid.appendChild(makePartCard(p.name, false, (cv) => {
+            const pb = new PortraitBuffer();
+            renderCharacter(pb, p.cfg, true, false);
+            pb.renderToCanvas(cv, false);
+          }, () => {
             state.cfg = { ...DEFAULT_STATE, hat: 'none', ...p.cfg, earColor: p.cfg.earColor || p.cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
             state.syncBeard = p.cfg.hairColor === p.cfg.beardColor;
             document.getElementById('chkSyncBeard').checked = state.syncBeard;
@@ -7074,68 +6974,80 @@
             updateMainPreview();
             renderAllSwatches();
             showToast(`'${p.name}' 프리셋을 불러왔습니다.`);
-          });
-          partGrid.appendChild(btn);
+          }));
         }
+        restoreScroll();
         return;
       }
 
-      const list = getVisibleParts(state.activeCategory);
-      for (const item of list) {
-        const isActive = state.cfg[state.activeCategory] === item.id;
-        const btn = document.createElement('button');
-        btn.className = `part-btn shrink-0 w-[92px] flex flex-col items-center gap-1.5 p-2 rounded-xl border-2 cursor-pointer ${
-          isActive ? 'active' : 'border-slate-800 bg-slate-950/70 hover:border-slate-600'
-        }`;
-        if (isActive) {
-          const chk = document.createElement('span');
-          chk.className = 'part-check-badge';
-          chk.textContent = 'V';
-          btn.appendChild(chk);
+      // Option-value thumbnails (pupil shapes, lash counts, skin patterns, bangs, outfit colours)
+      const optionThumbs = {
+        pupil:   { list: PUPIL_STYLES, key: 'pupilStyle', def: 'auto', cat: 'eyes', part: () => state.cfg.eyes },
+        lash:    { list: [0, 1, 2, 3].map(n => ({ id: n, name: n ? `${n}개` : '없음' })), key: 'eyelashes', def: 0, cat: 'eyes', part: () => state.cfg.eyes },
+        skinpat: { list: SKIN_PATTERNS, key: 'skinPattern', def: 'none', cat: 'face', part: () => state.cfg.face },
+        bangs:   { list: FEMALE_BANGS, key: 'bangs', def: 'auto', cat: 'head' }
+      };
+      if (optionThumbs[layout.custom]) {
+        const o = optionThumbs[layout.custom];
+        const cur = state.cfg[o.key] ?? o.def;
+        for (const opt of o.list) {
+          partGrid.appendChild(makePartCard(opt.name, cur === opt.id,
+            (cv) => o.cat === 'head' ? drawHeadThumb(cv, { ...state.cfg, [o.key]: opt.id }) : renderIsolatedPartToCanvas(cv, o.cat, o.part(), { ...state.cfg, [o.key]: opt.id }),
+            () => { state.cfg[o.key] = opt.id; renderAllSwatches(); rerender(); }));
         }
-
-        const thumb = document.createElement('canvas');
-        thumb.width = 64;
-        thumb.height = 64;
-        thumb.className = 'pixel-canvas w-16 h-16 rounded-lg border border-slate-700/70 shadow-sm';
-        renderIsolatedPartToCanvas(thumb, state.activeCategory, item.id, state.cfg);
-
-        const label = document.createElement('span');
-        label.className = `text-[11px] font-semibold leading-tight text-center ${
-          isActive ? 'text-amber-300' : 'text-slate-300'
-        }`;
-        const isSavedMod = isCustomAddedPart(state.activeCategory, item.id) || isOverriddenBuiltIn(state.activeCategory, item.id);
-        label.textContent = isSavedMod ? `[저장] ${item.name}` : item.name;
-
-        btn.appendChild(thumb);
-        btn.appendChild(label);
-        btn.addEventListener('click', () => {
-          const prev = state.cfg[state.activeCategory];
-          state.cfg[state.activeCategory] = item.id;
-          // Helpful smart default opacity when first putting on glasses vs sunglasses
-          if (state.activeCategory === 'glasses' && prev === 'none') {
-            if (item.id === 'shades' || item.id === 'blackshades') {
-              state.cfg.glassesOpacity = 85;
-            } else if (item.id === 'hornrim' || item.id === 'rimless' || item.id === 'round') {
-              state.cfg.glassesOpacity = 25;
-            } else if (item.id === 'goggles') {
-              state.cfg.glassesOpacity = 45;
-            }
-            syncGlassesOpacityUI();
-          }
-          updateMainPreview();
-          renderPartGrid();
-        });
-        partGrid.appendChild(btn);
+        const curOpt = o.list.find(x => x.id === cur);
+        activeOptionLabel.textContent = curOpt ? curOpt.name : cat.label;
+      } else if (layout.custom === 'outfit') {
+        for (const oc of OUTFIT_COLORS) {
+          partGrid.appendChild(makePartCard(oc.name, state.cfg.outfitColor === oc.id, (cv) => {
+            const pb = new PortraitBuffer();
+            renderCharacter(pb, { ...state.cfg, outfitColor: oc.id, bg: 'white' }, false, false, '#FFFFFF');
+            const tmp = document.createElement('canvas'); tmp.width = PORTRAIT_SIZE; tmp.height = PORTRAIT_SIZE;
+            pb.renderToCanvas(tmp, false);
+            const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tmp, 16, 64, 96, 96, 0, 0, cv.width, cv.height);
+          }, () => { state.cfg.outfitColor = oc.id; renderAllSwatches(); rerender(); }));
+        }
+        const curO = OUTFIT_COLORS.find(o => o.id === state.cfg.outfitColor);
+        activeOptionLabel.textContent = curO ? curO.name : '직접 지정';
       }
 
-      const current = list.find(p => p.id === state.cfg[state.activeCategory]);
+      // Chip segments that live in the parts row (background list, palette presets, goggles)
+      for (const id of layout.partsSegs || []) {
+        const el = document.getElementById(id);
+        if (el) partGrid.appendChild(el);
+      }
+      if (layout.custom || layout.partsSegs) {
+        if (!layout.custom) activeOptionLabel.textContent = cat.label;
+        restoreScroll();
+        return;
+      }
+
+      const list = getVisibleParts(ac);
+      for (const item of list) {
+        const isSavedMod = isCustomAddedPart(ac, item.id) || isOverriddenBuiltIn(ac, item.id);
+        partGrid.appendChild(makePartCard(isSavedMod ? `[저장] ${item.name}` : item.name, state.cfg[ac] === item.id,
+          (cv) => renderIsolatedPartToCanvas(cv, ac, item.id, state.cfg),
+          () => {
+            const prev = state.cfg[ac];
+            state.cfg[ac] = item.id;
+            // Helpful default lens opacity when first putting on glasses vs sunglasses
+            if (ac === 'glasses' && prev === 'none') {
+              if (item.id === 'shades' || item.id === 'blackshades') state.cfg.glassesOpacity = 85;
+              else if (item.id === 'hornrim' || item.id === 'rimless' || item.id === 'round') state.cfg.glassesOpacity = 25;
+              else if (item.id === 'goggles') state.cfg.glassesOpacity = 45;
+              syncGlassesOpacityUI();
+            }
+            rerender();
+          }, item.name));
+      }
+      const current = list.find(p => p.id === state.cfg[ac]);
       activeOptionLabel.textContent = current ? current.name : '';
+      restoreScroll();
     }
 
     function renderPupilButtons() {
       const rows = [
-        ['pupilStyleButtons', PUPIL_STYLES, 'pupilStyle', 'auto'],
         ['pupilSizeButtons',  PUPIL_SIZES,  'pupilSize',  'normal'],
         ['pupilShineButtons', PUPIL_SHINES, 'pupilShine', 'auto']
       ];
@@ -7517,7 +7429,8 @@
       const height = wanted ? WANTED_HEIGHT : PORTRAIT_SIZE;
       document.getElementById('previewSizeLabel').textContent = `${width} × ${height} px`;
       document.getElementById('downloadNativeLabel').textContent = `원본 PNG (${width}×${height})`;
-      document.getElementById('downloadLargeLabel').textContent = `확대 PNG (${width * EXPORT_SCALE}×${height * EXPORT_SCALE})`;
+      document.getElementById('downloadLargeLabel').textContent = 'PNG 저장';
+      fitStage();
       updateMainPreview();
     }
 
@@ -7593,14 +7506,14 @@
       if (state.gender === g) return;
       state.gender = g;
       if (g === 'male') {
-        btnGenderMale.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition';
-        btnGenderFemale.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
+        btnGenderMale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 cursor-pointer transition';
+        btnGenderFemale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
         state.cfg = { ...DEFAULT_STATE };
         state.name = 'MONKEY D. MII';
         state.bounty = '300,000,000-';
       } else {
-        btnGenderFemale.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-pink-500 text-white cursor-pointer transition';
-        btnGenderMale.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
+        btnGenderFemale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-bold bg-pink-500 text-white cursor-pointer transition';
+        btnGenderMale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
         if (state.activeCategory === 'beard') state.activeCategory = 'face';
         state.cfg = { ...DEFAULT_STATE, hat: 'none', ...FEMALE_PRESETS[0].cfg, earColor: FEMALE_PRESETS[0].cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
         state.name = 'NAMI MII';
@@ -8128,6 +8041,27 @@
     if (inputSolidBg) inputSolidBg.addEventListener('input', (e) => { state.cfg.solidBgColor = e.target.value; updateMainPreview(); });
     if (inputGradTop) inputGradTop.addEventListener('input', (e) => { state.cfg.gradTopColor = e.target.value; updateMainPreview(); });
     if (inputGradBot) inputGradBot.addEventListener('input', (e) => { state.cfg.gradBotColor = e.target.value; updateMainPreview(); });
+
+    // Fit the portrait (or wanted poster) into whatever space the stage has, so the page never scrolls
+    const stageEl = document.getElementById('stage');
+    function fitStage() {
+      const W = stageEl.clientWidth - 16, H = stageEl.clientHeight - 16;
+      if (W <= 0 || H <= 0) return;
+      if (state.viewMode === 'wanted') {
+        const box = document.getElementById('wantedBox');
+        let h = Math.min(H, (W - 118) * WANTED_HEIGHT / WANTED_WIDTH);
+        h = Math.max(80, Math.floor(h));
+        box.style.height = h + 'px';
+        box.style.width = Math.floor(h * WANTED_WIDTH / WANTED_HEIGHT) + 'px';
+      } else {
+        const size = Math.max(80, Math.floor(Math.min(H, W - 84)));
+        const box = document.getElementById('portraitBox');
+        box.style.width = size + 'px';
+        box.style.height = size + 'px';
+      }
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitStage).observe(stageEl);
+    window.addEventListener('resize', fitStage);
 
     // Initial boot
     loadCustomPartsFromStorage();

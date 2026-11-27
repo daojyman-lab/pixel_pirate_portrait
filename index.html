@@ -747,8 +747,10 @@
       { id: 'skin_sub',     label: '피부·무늬',    desc: '피부 톤과 수인 피부 무늬 선택' },
       { id: 'eye_color',    label: '눈동자',       desc: '눈동자 색상·동공 모양(매의눈/동공없음)·크기(삼백안/미소녀)' },
       { id: 'eyelashes',    label: '속눈썹',       desc: '모든 눈매에 적용되는 속눈썹 가닥 수' },
+      { id: 'makeup',       label: '눈화장',       desc: '와노쿠니풍 붉은 눈화장·가부키·오이란·스모키' },
       { id: 'hair_color',   label: '머리색·앞머리', desc: '머리색, 여성 앞머리 스타일, 이마 고글' },
       { id: 'wings',        label: '날개',         desc: '스카이피아·비르카·루나리아족 날개 (등 뒤 장식)' },
+      { id: 'outfit',       label: '의상',         desc: '티셔츠·열린조끼·정장·기모노·해군코트·후드·줄무늬·민소매' },
       { id: 'outfit_color', label: '의상색',       desc: '상의 및 라운드 넥라인 색상 선택' },
       { id: 'style_bg',     label: '배경·빛',      desc: '테마 배경과 그림자 빛 방향 설정' },
       { id: 'style_filter', label: '팔레트·디더링', desc: '윤곽선 스타일, 디더링, 컬러 팔레트 프리셋' }
@@ -756,10 +758,10 @@
 
     const MAJOR_CATEGORIES = [
       { id: 'grp_face',   label: '얼굴',  subs: ['face', 'skin_sub', 'ears', 'scar'] },
-      { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes'] },
+      { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes', 'makeup'] },
       { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard'] },
       { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'hair_color', 'hat'] },
-      { id: 'grp_acc',    label: '장식',  subs: ['glasses', 'earring', 'wings', 'outfit_color'] },
+      { id: 'grp_acc',    label: '장식',  subs: ['outfit', 'outfit_color', 'glasses', 'earring', 'wings'] },
       { id: 'grp_style',  label: '스타일', subs: ['style_bg', 'style_filter', 'adjust'] },
       { id: 'grp_preset', label: '프리셋', subs: ['preset'] }
     ];
@@ -911,7 +913,10 @@
         { id: 'f_lowtwin',    name: '로우양갈래', gender: 'female' },
         { id: 'f_bun',        name: '올림머리',   gender: 'female' },
         { id: 'topknot3',     name: '고리상투',   gender: 'male' },
-        { id: 'jinbe',        name: '어인상투',   gender: 'male' }
+        { id: 'jinbe',        name: '어인상투',   gender: 'male' },
+        { id: 'oden',         name: '오뎅상투',   gender: 'male' },
+        { id: 'chonmage',     name: '촌마게',     gender: 'male' },
+        { id: 'shimada',      name: '시마다머리', gender: 'female' }
       ],
       hat: [
         { id: 'none',      name: '없음',     gender: 'both' },
@@ -986,6 +991,23 @@
         { id: 'cross',    name: '십자가' },
         { id: 'double',   name: '더블링' }
       ],
+      makeup: [
+        { id: 'none',   name: '없음' },
+        { id: 'oden',   name: '오뎅 눈화장' },
+        { id: 'kabuki', name: '가부키' },
+        { id: 'oiran',  name: '오이란' },
+        { id: 'smoky',  name: '스모키' }
+      ],
+      outfit: [
+        { id: 'tee',    name: '티셔츠' },
+        { id: 'stripe', name: '줄무늬' },
+        { id: 'vest',   name: '열린조끼' },
+        { id: 'tank',   name: '민소매' },
+        { id: 'suit',   name: '정장' },
+        { id: 'coat',   name: '해군코트' },
+        { id: 'kimono', name: '기모노' },
+        { id: 'hoodie', name: '후드' }
+      ],
       wings: [
         { id: 'none',           name: '없음',         gender: 'both' },
         { id: 'skypiean',       name: '스카이피아',   gender: 'both' },
@@ -999,17 +1021,17 @@
       {
         name: '루피풍',
         bounty: '3,000,000,000-',
-        cfg: { face:'luffy', eyes:'luffy', nose:'standard', mouth:'grin', hair:'spiky', hat:'strawhat', beard:'none', scar:'luffy', skin:'oda', hairColor:'black', beardColor:'black', eyeColor:'black', outfitColor:'red', bg:'white' }
+        cfg: { outfit:'vest', face:'luffy', eyes:'luffy', nose:'standard', mouth:'grin', hair:'spiky', hat:'strawhat', beard:'none', scar:'luffy', skin:'oda', hairColor:'black', beardColor:'black', eyeColor:'black', outfitColor:'red', bg:'white' }
       },
       {
         name: '조로풍',
         bounty: '1,111,000,000-',
-        cfg: { face:'zoro', eyes:'zoro', nose:'sharp', mouth:'stern', hair:'marimo', beard:'none', scar:'zoro', earring:'pendulum', skin:'oda', hairColor:'green', beardColor:'green', eyeColor:'black', outfitColor:'green', bg:'white' }
+        cfg: { outfit:'kimono', face:'zoro', eyes:'zoro', nose:'sharp', mouth:'stern', hair:'marimo', beard:'none', scar:'zoro', earring:'pendulum', skin:'oda', hairColor:'green', beardColor:'green', eyeColor:'black', outfitColor:'green', bg:'white' }
       },
       {
         name: '상디풍',
         bounty: '1,032,000,000-',
-        cfg: { face:'sanji', eyes:'sanji', nose:'sharp', mouth:'cig', hair:'sidebang', beard:'goatee', scar:'none', skin:'fair', hairColor:'blonde', beardColor:'black', eyeColor:'black', outfitColor:'black', bg:'white' }
+        cfg: { outfit:'suit', face:'sanji', eyes:'sanji', nose:'sharp', mouth:'cig', hair:'sidebang', beard:'goatee', scar:'none', skin:'fair', hairColor:'blonde', beardColor:'black', eyeColor:'black', outfitColor:'black', bg:'white' }
       },
       {
         name: '샹크스풍',
@@ -1060,6 +1082,16 @@
         name: '밍크족풍',
         bounty: '382,000,000-',
         cfg: { face:'zoro', eyes:'zoro', nose:'mink_dog', mouth:'mink_fang', muzzleColor:'cream', hair:'spiky', beard:'none', scar:'zoro', ears:'cat', earColor:'blonde', earring:'ring', earringColor:'gold', skin:'fur_gold', skinPattern:'leopard', hairColor:'blonde', beardColor:'blonde', eyeColor:'amber', outfitColor:'black', bg:'sky' }
+      },
+      {
+        name: '오뎅풍',
+        bounty: 'WANO DAIMYO',
+        cfg: { face:'zoro', eyes:'shanks', nose:'standard', mouth:'grin', hair:'oden', makeup:'oden', beard:'stubble', scar:'none', skin:'oda', hairColor:'black', beardColor:'black', eyeColor:'black', outfit:'kimono', outfitColor:'navy', bg:'white' }
+      },
+      {
+        name: '사무라이풍',
+        bounty: 'WANO RONIN',
+        cfg: { face:'zoro', eyes:'smoker', nose:'standard', mouth:'stern', hair:'chonmage', makeup:'none', beard:'none', scar:'none', skin:'tan', hairColor:'black', beardColor:'black', eyeColor:'black', outfit:'kimono', outfitColor:'black', bg:'white' }
       }
     ];
 
@@ -1101,6 +1133,11 @@
         name: '토끼밍크풍',
         bounty: 'ZOU MINK',
         cfg: { face:'f_round', eyes:'nami', eyelashes:2, nose:'mink_bunny', mouth:'mink_w', muzzleColor:'white', hair:'f_bob', bangs:'leaf', beard:'none', scar:'none', ears:'rabbit', earColor:'white', earring:'none', skin:'fur_white', skinPattern:'fur', hairColor:'blonde', beardColor:'blonde', eyeColor:'amber', outfitColor:'red', bg:'sky' }
+      },
+      {
+        name: '오이란풍',
+        bounty: 'WANO OIRAN',
+        cfg: { face:'f_oval', eyes:'f_almond', eyelashes:2, nose:'perky_short', mouth:'f_lip', hair:'shimada', makeup:'oiran', beard:'none', scar:'none', skin:'fair', hairColor:'black', beardColor:'black', eyeColor:'black', outfit:'kimono', outfitColor:'red', pupilSize:'large', pupilShine:'two', bg:'white' }
       }
     ];
 
@@ -2195,6 +2232,32 @@
 
     // --- Layer: Back Hair & Hat Brims (behind head/neck) ---
     function drawBackHair(b, cfg, hair, geo) {
+      if (cfg.hair === 'oden') {
+        // wild long hair falling behind the shoulders
+        const back = [[13,16],[9,30],[6,50],[10,48],[8,58],[14,54],[16,60],[21,52],[42,52],[47,60],[49,54],[55,58],[53,48],[57,50],[54,30],[50,16]];
+        b.fillPoly(back, hair.base);
+        b.fillPoly([[16,34],[15,52],[48,52],[47,34]], hair.dark);
+        for (const x of [10, 13, 50, 53]) b.thinLine(x, 30, x - (x < 31 ? 2 : -2), 54, hair.dark);
+        b.strokePoly(back, K, true);
+        return;
+      }
+      if (cfg.hair === 'chonmage') {
+        // hair kept only around the back and sides of the head
+        const ring = [[14,17],[13,30],[17,35],[46,35],[50,30],[49,17],[44,14],[19,14]];
+        b.fillPoly(ring, hair.base);
+        b.fillPoly([[17,26],[17,34],[46,34],[46,26]], hair.dark);
+        b.strokePoly(ring, K, true);
+        return;
+      }
+      if (cfg.hair === 'shimada') {
+        // smooth lacquered hair wrapped behind the head with a nape loop
+        const back = [[14,17],[13,34],[17,41],[46,41],[50,34],[49,17]];
+        b.fillPoly(back, hair.base);
+        b.fillEllipse(31.5, 41, 8, 3.5, hair.base);
+        b.fillPoly([[17,30],[17,40],[46,40],[46,30]], hair.dark);
+        b.strokePoly(back, K, true);
+        return;
+      }
       if (cfg.hair === 'shanks') {
         // Unified seamless medium-long straight back hair (no temple hole or neck split!)
         const full = [[15,10],[12,18],[10,36],[9,54],[18,56],[45,56],[54,54],[53,36],[51,18],[48,10],[40,8],[23,8]];
@@ -2572,6 +2635,17 @@
         b.thinLine(nxR - 2, 52, nxR - 4, 57, nS2);
       }
 
+      const outfitStyle = cfg.outfit || 'tee';
+      if (outfitStyle !== 'tee' && outfitStyle !== 'stripe') {
+        // shirt fills under the neck, then the style draws its own neckline
+        const rimTop = b.inkY(startY - 1);
+        for (let ry = rimTop + 2; ry < PORTRAIT_SIZE; ry++) for (let rx = rNxL; rx <= rNxR; rx++) r.px(rx, ry, outfit.base);
+        r.vline(rNxL, rNeckTop, rimTop + 1, K);
+        r.vline(rNxR, rNeckTop, rimTop + 1, K);
+        drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop });
+        return;
+      }
+
       // 3. TOP LAYER: Smooth 128x128 native rounded crew-neck collar wrapping naturally behind the neck!
       // Anchors right at the outer neck edges (rNxL - 2 .. rNxR + 2) and curves smoothly upward behind the neck sides.
       const rColL = Math.max(24, rNxL - 2);
@@ -2616,7 +2690,184 @@
       const sideEdgeTopY = rimTopBase;
       r.vline(rNxL, rNeckTop, sideEdgeTopY + 1, K);
       r.vline(rNxR, rNeckTop, sideEdgeTopY + 1, K);
+      if (outfitStyle === 'stripe') drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop: rimTopBase });
     }
+
+    // --- Outfit styles drawn over the shoulders (raster 128px coordinates) ---
+    function drawOutfitStyle(b, cfg, skin, outfit, ctx) {
+      const style = cfg.outfit || 'tee';
+      const r = b.raster;
+      const { rNxL, rNxR, rimTop } = ctx;
+      const mid = (rNxL + rNxR) / 2;
+      const nHalf = (rNxR - rNxL) / 2;
+      const BOT = PORTRAIT_SIZE - 1;
+      const outfitL = mixHex(outfit.base, '#FFFFFF', 0.22);
+      const clothSet = new Set([outfit.base, outfit.dark, outfitL, outfit.inner, mixHex(outfit.inner, '#747088', 0.28)]);
+      const isCloth = (x, y) => clothSet.has(r.get(x, y));
+      const isBody = (x, y) => isCloth(x, y) || r.get(x, y) === K;
+      const s1 = skin.s1 || skin.mid, s2 = skin.s2 || skin.mid;
+      // skin chest/neck down to the bottom between two edge functions
+      const openFront = (halfAt, fill = true) => {
+        for (let y = rimTop - 2; y <= BOT; y++) {
+          const hw = halfAt(y);
+          if (hw <= 0) continue;
+          for (let x = Math.ceil(mid - hw); x <= Math.floor(mid + hw); x++) {
+            const edge = x - (mid - hw) < 1.5 || (mid + hw) - x < 1.5;
+            if (fill) r.px(x, y, edge ? s1 : skin.base);
+          }
+        }
+      };
+      const edgeLines = (halfAt, col, y0 = rimTop - 2) => {
+        let pl = null, pr = null;
+        for (let y = y0; y <= BOT; y++) {
+          const hw = halfAt(y);
+          if (hw <= 0) { pl = pr = null; continue; }
+          const xl = Math.round(mid - hw - 1), xr = Math.round(mid + hw + 1);
+          if (pl !== null) { r.hline(Math.min(pl, xl), Math.max(pl, xl), y, col); r.hline(Math.min(pr, xr), Math.max(pr, xr), y, col); }
+          else { r.px(xl, y, col); r.px(xr, y, col); }
+          pl = xl; pr = xr;
+        }
+      };
+
+      if (style === 'stripe') {
+        // 줄무늬: horizontal stripes on the shirt (sailor style)
+        for (let y = rimTop + 8; y <= BOT; y++) {
+          if (y % 6 > 1) continue;
+          for (let x = 0; x < PORTRAIT_SIZE; x++) if (r.get(x, y) === outfit.base || r.get(x, y) === outfitL) r.px(x, y, outfit.inner);
+          for (let x = 0; x < PORTRAIT_SIZE; x++) if (r.get(x, y) === outfit.dark) r.px(x, y, mixHex(outfit.inner, outfit.dark, 0.5));
+        }
+        return;
+      }
+      if (style === 'vest') {
+        // 열린조끼: open vest, bare chest with collarbones
+        const half = (y) => nHalf * 0.75 + (y - rimTop) * 0.3;
+        openFront(half);
+        for (let x = Math.round(mid - nHalf - 4); x <= Math.round(mid + nHalf + 4); x++) {
+          const t = Math.abs(x - mid) / (nHalf + 4);
+          r.px(x, Math.round(rimTop + 3 + t * 2), s2); // collarbones
+        }
+        r.vline(Math.round(mid), rimTop + 9, BOT, s1); // sternum
+        for (const sgn of [-1, 1]) for (let x = 0; x <= 7; x++) r.px(Math.round(mid + sgn * (3 + x)), Math.round(rimTop + 16 + x * 0.3), s2); // pec line
+        for (let y = rimTop; y <= BOT; y++) {
+          const hw = half(y);
+          r.px(Math.round(mid - hw - 2), y, outfit.dark); r.px(Math.round(mid + hw + 2), y, outfit.dark);
+          r.px(Math.round(mid - hw - 3), y, outfitL); r.px(Math.round(mid + hw + 3), y, outfitL);
+        }
+        edgeLines(half, K, rimTop);
+        return;
+      }
+      if (style === 'tank') {
+        // 민소매: bare shoulders and arms, scoop-neck tank with shoulder straps
+        const outerX = nHalf + 13;   // tank body edge
+        const strapIn = nHalf + 8;   // straps run between strapIn..outerX
+        for (let y = rimTop - 10; y <= BOT; y++) for (let x = 0; x < PORTRAIT_SIZE; x++) {
+          const c = r.get(x, y);
+          if (!isCloth(x, y)) continue;
+          const dxm = Math.abs(x - mid);
+          const scoop = rimTop + 7 + Math.round(Math.max(0, 1 - (dxm / strapIn) ** 2) * 7);
+          const inTank = dxm <= outerX && (dxm >= strapIn || y >= scoop);
+          if (!inTank) r.px(x, y, dxm > outerX + 14 ? s1 : (dxm > outerX + 2 ? skin.base : s1));
+          else if (c === outfit.inner) r.px(x, y, outfit.base);
+        }
+        // neck skin down to the scoop, and outlines
+        for (let x = Math.round(mid - strapIn); x <= Math.round(mid + strapIn); x++) {
+          const dxm = Math.abs(x - mid);
+          const scoop = rimTop + 7 + Math.round(Math.max(0, 1 - (dxm / strapIn) ** 2) * 7);
+          for (let y = rimTop - 2; y < scoop; y++) r.px(x, y, y >= scoop - 2 ? s1 : skin.base);
+          r.px(x, scoop, K); r.px(x, scoop + 1, outfit.dark);
+        }
+        for (const sgn of [-1, 1]) {
+          for (let y = rimTop - 4; y <= BOT; y++) {
+            const xo = Math.round(mid + sgn * outerX);
+            if (isCloth(xo, y) || r.get(xo, y) === K) r.px(xo + sgn, y, K);
+          }
+          r.vline(Math.round(mid + sgn * strapIn), rimTop - 4, rimTop + 7, K);
+        }
+        return;
+      }
+      if (style === 'suit' || style === 'coat') {
+        // 정장 / 해군코트: jacket with lapels, white shirt V and a tie
+        const vHalf = (y) => y < rimTop - 1 ? 0 : Math.max(0, (nHalf + 2) * (1 - (y - rimTop) / 26));
+        for (let y = rimTop - 1; y <= BOT; y++) {
+          const hw = vHalf(y);
+          if (hw <= 0) continue;
+          for (let x = Math.ceil(mid - hw); x <= Math.floor(mid + hw); x++) r.px(x, y, '#FFFFFF');
+          r.px(Math.round(mid - hw), y, '#DCDCE2'); r.px(Math.round(mid + hw), y, '#DCDCE2');
+        }
+        // collar points
+        for (const sgn of [-1, 1]) for (let k = 0; k < 6; k++) r.px(Math.round(mid + sgn * (nHalf + 1 - k * 0.6)), rimTop + k, '#FFFFFF');
+        // tie
+        const tie = style === 'coat' ? '#265896' : '#D9363E';
+        r.rect(Math.round(mid) - 2, rimTop + 1, 4, 3, tie);
+        for (let y = rimTop + 4; y <= BOT; y++) { const w = y < rimTop + 18 ? 1 + Math.floor((y - rimTop - 4) / 7) : 2; r.hline(Math.round(mid) - w, Math.round(mid) + w - 1, y, tie); }
+        r.vline(Math.round(mid) - 1, rimTop + 5, BOT, mixHex(tie, '#14101B', 0.35));
+        // lapels
+        for (const sgn of [-1, 1]) {
+          for (let y = rimTop; y <= BOT; y++) {
+            const hw = vHalf(y);
+            const x0 = Math.round(mid + sgn * (hw + 1));
+            r.px(x0, y, K);
+            for (let k = 1; k <= 3; k++) r.px(x0 + sgn * k, y, k === 1 ? mixHex(outfit.dark, '#14101B', 0.2) : outfit.dark);
+          }
+        }
+        if (style === 'coat') {
+          // white marine coat draped over the shoulders
+          const capeEdge = nHalf + 13;
+          for (let y = rimTop - 10; y <= BOT; y++) for (let x = 0; x < PORTRAIT_SIZE; x++) {
+            if (!isBody(x, y) && r.get(x, y) !== '#FFFFFF') continue;
+            const dxm = Math.abs(x - mid);
+            if (dxm >= capeEdge && r.get(x, y) !== K) r.px(x, y, dxm > capeEdge + 18 ? '#DCDCE2' : (dxm < capeEdge + 3 ? '#A8AAB8' : '#F8FAFC'));
+          }
+          for (let y = rimTop + 2; y <= BOT; y++) { r.px(Math.round(mid - capeEdge), y, K); r.px(Math.round(mid + capeEdge), y, K); }
+          // gold epaulette fringe sitting on the shoulder
+          for (const sgn of [-1, 1]) for (let k = 4; k <= 14; k++) {
+            const x = Math.round(mid + sgn * (capeEdge + k));
+            for (let y = rimTop - 12; y <= rimTop + 6; y++) {
+              const c = r.get(x, y);
+              if (c === '#F8FAFC' || c === '#DCDCE2' || c === '#A8AAB8') { r.px(x, y, '#F7D84B'); r.px(x, y + 1, k % 2 ? '#E09A2B' : '#F7D84B'); break; }
+            }
+          }
+        }
+        return;
+      }
+      if (style === 'kimono') {
+        // 기모노: left-over-right wrap collar band with a white under-collar
+        const band = 6;
+        const collar = mixHex(outfit.dark, '#14101B', 0.15);
+        const lineX = (y, sgn) => mid + sgn * Math.max(-3, (nHalf + 2) - (y - rimTop) * 0.62);
+        // skin V
+        openFront((y) => Math.max(0, (nHalf + 1) - (y - rimTop) * 0.62));
+        for (const sgn of [1, -1]) { // right panel first, left panel crosses over it
+          for (let y = rimTop - 4; y <= BOT; y++) {
+            const x0 = lineX(y, sgn);
+            for (let k = 0; k < band + 2; k++) {
+              const x = Math.round(x0 + sgn * k);
+              r.px(x, y, k < 2 ? '#FFFFFF' : (k === 2 ? '#DCDCE2' : collar));
+            }
+            r.px(Math.round(x0 - sgn), y, K);
+            r.px(Math.round(x0 + sgn * (band + 2)), y, K);
+          }
+        }
+        return;
+      }
+      if (style === 'hoodie') {
+        // 후드: thick hood fold around the neck with drawstrings
+        const hood = mixHex(outfit.base, outfit.dark, 0.45);
+        for (let x = Math.round(mid - nHalf - 12); x <= Math.round(mid + nHalf + 12); x++) {
+          const t = (x - mid) / (nHalf + 12);
+          const top = Math.round(rimTop - 2 + (1 - t * t) * 9);
+          for (let y = top; y <= top + 7; y++) r.px(x, y, y === top + 7 ? K : (y < top + 2 ? outfitL : hood));
+          r.px(x, top - 1, K);
+        }
+        for (const sgn of [-1, 1]) {
+          const x = Math.round(mid + sgn * 5);
+          r.vline(x, rimTop + 12, BOT - 2, '#F8FAFC');
+          r.px(x, BOT - 1, '#A8AAB8'); r.px(x, BOT, '#A8AAB8');
+        }
+        return;
+      }
+    }
+
 
     // --- Layer: Side Ears (Human or Fish-Man Fin Ears; hidden cleanly when Mink top ears are used) ---
     function drawEars(b, skin, geo, earType = 'human') {
@@ -4188,6 +4439,53 @@
       for (let i = 0; i < src.length; i++) if (src[i]) dst[i] = src[i];
     }
 
+    // --- 와노쿠니풍 eye makeup (drawn under the eyes) ---
+    function drawEyeMakeup(b, cfg, skin) {
+      const m = cfg.makeup;
+      const red = '#D9363E', redD = '#9E2236';
+      // tapered brush stroke along a polyline, mirrored for both eyes
+      const stroke = (pts, w0, w1, col) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+          const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4);
+          for (let k = 0; k <= steps; k++) {
+            const t = k / steps, u = (i + t) / (pts.length - 1);
+            const w = w0 + (w1 - w0) * u;
+            const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+            for (let dx = -w / 2; dx <= w / 2; dx += 0.5) for (let dyy = -w / 2; dyy <= w / 2; dyy += 0.5) b.symDot(x + dx, y + dyy, col);
+          }
+        }
+      };
+      if (m === 'oden' || m === 'kabuki') {
+        // bold red sweep from the outer eye corner up towards the temple + short under-eye flick
+        stroke([[22.5, 31], [20.5, 29.5], [19, 27], [18.4, 23.5]], 1.6, 0.4, red);
+        stroke([[22, 32.5], [20.5, 34]], 1, 0.4, red);
+        stroke([[22.5, 31], [20.5, 29.6]], 0.6, 0.4, redD);
+      }
+      if (m === 'kabuki') {
+        // 쿠마도리: flame strokes rising over the brows and down the cheeks
+        stroke([[25.5, 25.5], [24, 22], [24.8, 19], [23.8, 16.5]], 1.4, 0.4, red);
+        stroke([[21.5, 35], [20, 38], [20.8, 40.5]], 1.4, 0.4, red);
+        stroke([[28, 25.2], [27.8, 22.5]], 0.9, 0.4, red);
+      }
+      if (m === 'oiran') {
+        // 오이란: red wash on the outer upper lid, fine red lower liner
+        b.blendPoly([[20.5, 27], [25.5, 26.5], [24, 29.5], [20, 30.5]], '#E85478', 0.6);
+        b.blendPoly(([[20.5, 27], [25.5, 26.5], [24, 29.5], [20, 30.5]]).map(([x, y]) => [63 - x, y]), '#E85478', 0.6);
+        stroke([[25, 33], [22, 32.6], [20, 31.6]], 0.6, 0.6, red);
+        stroke([[20.4, 29.5], [19, 28.2]], 0.9, 0.4, red);
+      }
+      if (m === 'smoky') {
+        // soft charcoal on the upper lid, fading out at the outer corner, faint under-eye smudge
+        const lid = [[20, 28.5], [21.5, 26.2], [25, 25.6], [28.6, 26.4], [28.4, 28.2], [24, 27.6]];
+        const under = [[21, 32.4], [24.5, 33.2], [28, 32.6], [27.5, 33.6], [24.5, 34], [21.5, 33.4]];
+        for (const [q, a] of [[lid, 0.55], [under, 0.22]]) {
+          b.blendPoly(q, '#48445C', a);
+          b.blendPoly(q.map(([x, y]) => [63 - x, y]), '#48445C', a);
+        }
+      }
+    }
+
     // Pretty eyes drawn pixel-by-pixel on the native 128px raster (left eye; mirrored for the right)
     // K lash/lid ink, W sclera (iris is added by the pupil renderer), L soft lower lash
     const RASTER_EYES = {
@@ -4687,64 +4985,111 @@
     }
 
     // --- Layer: Front Hair / Bangs & Hats ---
-    // --- Layer: Back Wings (Skypiean / Birkan / Lunarian / Lunarian + Back Flame) ---
+    // --- Layer: Back Wings, built from layered feathers ---
+    // Leading edge (root -> wrist -> tip) carries a row of flight feathers (long primaries at the tip,
+    // secondaries towards the body), a row of short coverts on top and a soft marginal band.
+    function drawFeatherWing(b, def, pal, mirror) {
+      const M = (pts) => mirror ? pts.map(([x, y]) => [63 - x, y]) : pts;
+      const edge = def.edge;
+      const lerp = (a, c, t) => a + (c - a) * t;
+      const along = (t) => {
+        const seg = t < 0.5 ? 0 : 1, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+        return [lerp(edge[seg][0], edge[seg + 1][0], u), lerp(edge[seg][1], edge[seg + 1][1], u)];
+      };
+      const feather = (ax, ay, ang, len, w, fill, shade, line) => {
+        const dx = Math.cos(ang), dy = Math.sin(ang);
+        const px = -dy, py = dx;
+        const tip = [ax + dx * len, ay + dy * len];
+        const poly = [
+          [ax + px * w / 2, ay + py * w / 2],
+          [tip[0] - dx * w * 0.6 + px * w * 0.45, tip[1] - dy * w * 0.6 + py * w * 0.45],
+          tip,
+          [tip[0] - dx * w * 0.6 - px * w * 0.45, tip[1] - dy * w * 0.6 - py * w * 0.45],
+          [ax - px * w / 2, ay - py * w / 2]
+        ];
+        b.fillPoly(M(poly), fill);
+        // one side of each feather a step darker so overlapping feathers read separately
+        b.fillPoly(M([poly[0], poly[1], tip, [ax + dx * len * 0.85, ay + dy * len * 0.85], [ax, ay]]), shade);
+        const shaft = M([[ax + dx * len * 0.25, ay + dy * len * 0.25], [ax + dx * len * 0.78, ay + dy * len * 0.78]]);
+        b.thinLine(shaft[0][0], shaft[0][1], shaft[1][0], shaft[1][1], pal.mid);
+        // only the rounded tip and the trailing side get a line, so the wing stays light and readable
+        b.strokePoly(M([poly[4], poly[3], tip, poly[1]]), line, false);
+      };
+      // flight feathers: tip -> root so feathers nearer the body overlap the outer ones
+      for (let i = def.n - 1; i >= 0; i--) {
+        const t = i / (def.n - 1);
+        const [ax, ay] = along(1 - t * 0.92);
+        const ang = lerp(def.angTip, def.angRoot, t);
+        const len = lerp(def.lenTip, def.lenRoot, Math.pow(t, 0.9));
+        feather(ax, ay, ang, len, def.w, i % 2 ? pal.base : pal.alt, pal.mid, pal.line);
+      }
+      // coverts: short rounded feathers along the leading edge
+      for (let i = def.nc - 1; i >= 0; i--) {
+        const t = i / (def.nc - 1);
+        const [ax, ay] = along(1 - t * 0.9);
+        const ang = lerp(def.angTip, def.angRoot, t) - 0.15;
+        feather(ax, ay, ang, lerp(def.lenTip, def.lenRoot, t) * 0.42, def.w * 0.95, pal.light, pal.base, pal.line);
+      }
+      // marginal band hugging the arm of the wing
+      const band = M(edge.flatMap(([x, y], i) => [[x, y - 1.2], [x, y + 1.6]]).filter((_, i) => i % 2 === 0)
+        .concat(edge.slice().reverse().map(([x, y]) => [x, y + 1.6])));
+      b.fillPoly(band, pal.light);
+      for (let i = 0; i < edge.length - 1; i++) {
+        const e0 = M([edge[i], edge[i + 1]]);
+        b.thinLine(e0[0][0], e0[0][1] - 1.2, e0[1][0], e0[1][1] - 1.2, pal.line);
+        b.thinLine(e0[0][0], e0[0][1] - 0.4, e0[1][0], e0[1][1] - 0.4, pal.hi);
+      }
+    }
+
     function drawBackWings(b, cfg) {
       const wType = cfg.wings || 'none';
       if (wType === 'none') return;
-      const mir = (pts) => pts.map(([x, y]) => [63 - x, y]);
-
+      const white = { base: '#FFFFFF', alt: '#F7F7FA', light: '#FFFFFF', hi: '#FFFFFF', mid: '#E2E2EA', line: '#9E9CB2' };
+      const black = { base: '#262334', alt: '#2E2A40', light: '#48445C', hi: '#747088', mid: '#14101B', line: '#0C0A12' };
+      let def, pal;
       if (wType === 'skypiean') {
-        // Classic compact white feathered Skypiean angel wings peeking cleanly behind both shoulders!
-        const wL = [
-          [18,48],[10,41],[4,33],[2,39],[5,44],[3,48],[7,51],[6,55],[11,56],[16,55],[20,53]
-        ];
-        const shL = [[16,55],[11,56],[6,55],[7,51],[12,50],[18,52]];
-        b.fillPoly(wL, '#FFFFFF'); b.fillPoly(mir(wL), '#FFFFFF');
-        b.fillPoly(shL, '#DCDCE2'); b.fillPoly(mir(shL), '#DCDCE2');
-        b.symThinLine(13, 45, 6, 42, '#A8AAB8');
-        b.symThinLine(14, 49, 7, 48, '#A8AAB8');
-        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
+        // small raised angel wings peeking above the shoulders
+        pal = white;
+        def = { edge: [[20, 47], [11, 37], [4, 29]], n: 6, nc: 4, angTip: Math.PI * 0.62, angRoot: Math.PI * 0.5, lenTip: 15, lenRoot: 9, w: 4.4 };
       } else if (wType === 'skypiean_down') {
-        // Birkan / Urouge sleek downward-sweeping white angel wings
-        const wL = [
-          [19,44],[11,39],[5,41],[3,47],[4,54],[7,61],[12,59],[15,55],[19,53]
-        ];
-        const shL = [[4,54],[7,61],[12,59],[14,54],[8,52]];
-        b.fillPoly(wL, '#FFFFFF'); b.fillPoly(mir(wL), '#FFFFFF');
-        b.fillPoly(shL, '#DCDCE2'); b.fillPoly(mir(shL), '#DCDCE2');
-        b.symThinLine(12, 46, 7, 54, '#A8AAB8');
-        b.symThinLine(14, 49, 10, 57, '#A8AAB8');
-        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
-      } else if (wType === 'lunarian' || wType === 'lunarian_flame') {
-        // Majestic wide jet-black feathered Lunarian wings (King / Seraphim style!)
-        const wL = [
-          [19,49],[11,38],[5,27],[1.5,31],[4,38],[1.5,43],[5,48],[2.5,53],[7,56],[6,60],[12,59],[18,56]
-        ];
-        const hiL = [[14,42],[7,32],[5,36],[11,45]];
-        const darkL = [[7,56],[6,60],[12,59],[18,56],[15,52],[9,52]];
-        b.fillPoly(wL, '#262334'); b.fillPoly(mir(wL), '#262334');
-        b.fillPoly(hiL, '#48445C'); b.fillPoly(mir(hiL), '#48445C');
-        b.fillPoly(darkL, '#14101B'); b.fillPoly(mir(darkL), '#14101B');
-        b.symThinLine(14, 45, 5, 42, '#48445C');
-        b.symThinLine(15, 50, 6, 51, '#48445C');
-        b.strokePoly(wL, K, true); b.strokePoly(mir(wL), K, true);
+        // Birkan-style drooping wings that sweep down past the arms
+        pal = white;
+        def = { edge: [[20, 45], [11, 40], [5, 44]], n: 7, nc: 5, angTip: Math.PI * 0.58, angRoot: Math.PI * 0.5, lenTip: 19, lenRoot: 15, w: 4.4 };
+      } else {
+        // Lunarian: wide black wings
+        pal = black;
+        def = { edge: [[20, 46], [9, 33], [1.5, 26]], n: 8, nc: 6, angTip: Math.PI * 0.64, angRoot: Math.PI * 0.5, lenTip: 22, lenRoot: 14, w: 4.6 };
+      }
+      // draw both wings on their own layer, then give the whole silhouette one clean outline
+      const wb = new PortraitBuffer();
+      drawFeatherWing(wb, def, pal, false);
+      drawFeatherWing(wb, def, pal, true);
+      const g = wb.raster.grid, W = PORTRAIT_SIZE;
+      const out = g.slice();
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (g[i]) continue;
+        if ((x > 0 && g[i - 1]) || (x < W - 1 && g[i + 1]) || (y > 0 && g[i - W]) || (y < W - 1 && g[i + W])) out[i] = pal.line;
+      }
+      const dst = b.raster.grid;
+      for (let i = 0; i < out.length; i++) if (out[i]) dst[i] = out[i];
 
-        if (wType === 'lunarian_flame') {
-          // Iconic blazing Lunarian flame burning behind the upper back/shoulders!
-          const flOuter = [
-            [17,53],[14,44],[18,38],[22,42],[24,35],[28,41],[31.5,33],[35,41],[39,35],[41,42],[45,38],[49,44],[46,53]
-          ];
-          const flMid = [
-            [19,53],[18,45],[22,42],[25,39],[29,43],[31.5,38],[34,43],[38,39],[41,42],[45,45],[44,53]
-          ];
-          const flCore = [
-            [22,53],[24,46],[28,45],[31.5,42],[35,45],[39,46],[41,53]
-          ];
-          b.fillPoly(flOuter, '#D9363E');
-          b.fillPoly(flMid, '#FFA442');
-          b.fillPoly(flCore, '#FFF5A0');
-          b.strokePoly(flOuter, K, false);
-        }
+      if (wType === 'lunarian_flame') {
+        // Lunarian back flame: layered tongues with a hot core
+        const tongues = (scale, col) => {
+          // tall flame rising behind the head and shoulders
+          const pts = [[10, 56]];
+          const peaks = [[8, 36], [14, 44], [15, 24], [20, 36], [23, 16], [27, 30], [31.5, 18], [36, 30], [40, 16], [43, 36], [48, 24], [49, 44], [55, 36]];
+          for (const [x, y] of peaks) pts.push([31.5 + (x - 31.5) * scale, 56 - (56 - y) * scale]);
+          pts.push([53, 56]);
+          b.fillPoly(pts, col);
+          return pts;
+        };
+        const outer = tongues(1, '#D9363E');
+        tongues(0.8, '#F26C24');
+        tongues(0.55, '#FFA442');
+        tongues(0.32, '#FFF5A0');
+        b.strokePoly(outer, '#661A30', false);
       }
     }
 
@@ -4931,6 +5276,58 @@
     }
 
     function drawFrontHair(b, cfg, hair, geo) {
+      if (cfg.hair === 'oden') {
+        // 오뎅상투: hair swept back off the forehead and tied into a tall spraying topknot
+        const crown = [[15,22],[14,14],[18,9],[24,7],[39,7],[45,9],[49,14],[48,22],[44,17],[38,14],[31.5,13],[25,14],[19,17]];
+        b.fillPoly(crown, hair.base);
+        for (const x of [21, 26, 37, 42]) b.thinLine(x, 15, x + (x < 31.5 ? 3 : -3), 8, hair.light);
+        b.symThinLine(17, 18, 20, 11, hair.dark);
+        b.strokePoly(crown, K, false);
+        const fountain = [[28.5,7],[21,5],[13,2.5],[19,1.5],[16,0],[24,0.6],[27,0],[31.5,0.2],[36,0],[39,0.6],[47,0],[44,1.5],[50,2.5],[42,5],[34.5,7]];
+        b.fillPoly(fountain, hair.base);
+        b.thinLine(29, 5.5, 20, 2.5, hair.light); b.thinLine(34, 5.5, 43, 2.5, hair.light); b.thinVline(31.5, 1, 5, hair.light);
+        b.strokePoly(fountain, K, true);
+        const tie = [[28.5,5.5],[34.5,5.5],[34.5,8.5],[28.5,8.5]];
+        b.fillPoly(tie, '#F5E6C4'); b.thinHline(29, 34, 7, '#DFC390'); b.strokePoly(tie, K, true);
+        return;
+      }
+      if (cfg.hair === 'chonmage') {
+        // 촌마게: shaved crown (sakayaki), side hair, small topknot folded forward over the top
+        // shaved scalp dome in skin tone with the faint blue of a fresh shave
+        const sk = resolveSkin(cfg.skin);
+        const dome = [[16,19],[17,12],[21,8.5],[27,7],[36,7],[42,8.5],[46,12],[47,19]];
+        b.fillPoly(dome, sk.base);
+        b.blendPoly([[19,10],[44,10],[46,15],[44,18],[19,18],[17,15]], '#7C8CB8', 0.2);
+        b.thinLine(23, 9.5, 27, 8.6, sk.light);
+        b.strokePoly([[16,19],[17,12],[21,8.5],[27,7],[36,7],[42,8.5],[46,12],[47,19]], K, false);
+        const sideL = [[14,15],[18,13],[19,16],[18,30],[16,31],[14,26]];
+        b.fillPoly(sideL, hair.base); b.fillPoly(sideL.map(([x, y]) => [63 - x, y]), hair.base);
+        b.symThinLine(16, 17, 16.5, 28, hair.dark);
+        b.strokePoly(sideL, K, false); b.strokePoly(sideL.map(([x, y]) => [63 - x, y]), K, false);
+        const knot = [[30,6],[33,6],[33.6,14],[31.5,15.5],[29.4,14]];
+        b.fillPoly(knot, hair.base); b.thinVline(31.2, 7, 13, hair.light);
+        b.fillPoly([[29.6,8],[33.4,8],[33.4,9.6],[29.6,9.6]], '#F5E6C4');
+        b.strokePoly(knot, K, true);
+        return;
+      }
+      if (cfg.hair === 'shimada') {
+        // 시마다머리: swept-back front, puffed side wings, big top bun with kanzashi pins and a flower
+        const front = [[13,24],[13,14],[17,9],[24,7],[39,7],[46,9],[50,14],[50,24],[46,18],[39,15],[31.5,14],[24,15],[17,18]];
+        b.fillEllipse(31.5, 5, 9.5, 4.5, hair.base);
+        b.fillEllipse(23, 5.5, 4.2, 3.5, hair.base); b.fillEllipse(40, 5.5, 4.2, 3.5, hair.base);
+        b.fillPoly(front, hair.base);
+        b.fillEllipse(13.5, 20, 3.8, 5.5, hair.base); b.fillEllipse(49.5, 20, 3.8, 5.5, hair.base);
+        b.thinHline(25, 38, 3, hair.light); b.symThinLine(13, 17, 13, 22, hair.light);
+        b.symThinLine(20, 11, 27, 9, hair.light);
+        b.thinHline(22, 41, 8.5, hair.dark);
+        b.strokePoly([[13,24],[10,22],[10,16],[13,14],[17,9],[19,4],[24,2],[31.5,0.5],[39,2],[44,4],[46,9],[50,14],[53,16],[53,22],[50,24]], K, false);
+        b.strokePoly([[46,18],[39,15],[31.5,14],[24,15],[17,18]], K, false);
+        // kanzashi pins
+        b.thinLine(22, 6, 13, 1.5, '#D9363E'); b.dot(13, 1.5, '#F7D84B'); b.dot(12.5, 1, '#F7D84B');
+        b.thinLine(41, 6, 50, 1.5, '#F7D84B'); b.dot(50, 1.5, '#D9363E');
+        b.fillEllipse(39.5, 3, 1.6, 1.6, '#F5829C'); b.dot(39.5, 3, '#F7D84B');
+        return;
+      }
       if (cfg.hair === 'spiky') {
         // Luffy-style messy spiky bangs
         const pts = [
@@ -5644,6 +6041,7 @@
       }
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'nose', cfg.nose)) drawNose(b, cfg, skin); }, { dy: noseY, scale: noseScale, pivotY: 34, splitHalf: false });
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'mouth', cfg.mouth)) drawMouth(b, cfg, skin); }, { dy: mouthY, scale: mouthScale, pivotY: 43, splitHalf: false });
+      if (cfg.makeup && cfg.makeup !== 'none') stampLayer(target, (b) => drawEyeMakeup(b, cfg, skin), { dy: eyeY, symDx: eyeGap, splitHalf: true });
       // Render eyes onto a temporary layer so we can add crisp GBA/DS upper-sclera shading under the upper eyelid
       stampLayer(target, (b) => {
         if (hasCustomLayer('eyes', cfg.eyes) && !isBlinking) stampCustomLayer(b, 'eyes', cfg.eyes); else drawEyes(b, cfg, skin, eyeCol, isBlinking);
@@ -5926,6 +6324,10 @@
           drawMinkTopEars(src, testCfg, hair, geo, false);
           crop = [6, 0, 52];
         }
+      } else if (catId === 'outfit') {
+        src.clear('#F8FAFC');
+        drawBodyAndNeck(src, testCfg, skin, resolveOutfit(cfg.outfitColor), geo);
+        crop = [6, 40, 52];
       } else if (catId === 'wings') {
         src.clear('#F8FAFC');
         if (partId === 'none') {
@@ -6046,14 +6448,16 @@
       if (id === 'f_pony') return 'pony';
       if (id === 'f_twin') return 'twin';
       if (id === 'f_lowtwin') return 'lowtwin';
-      if (id === 'f_bun' || id === 'topknot3' || id === 'jinbe') return 'bun';
+      if (id === 'f_bun' || id === 'topknot3' || id === 'jinbe' || id === 'shimada') return 'bun';
+      if (id === 'oden') return 'oden';
+      if (id === 'chonmage') return 'chonmage';
       if (id === 'longhair' || id === 'f_hime' || id === 'f_wavy' || id === 'dreads') return 'long';
       if (id === 'shanks' || id === 'ace_bob' || id === 'f_bob' || id === 'f_short' || id === 'ace') return 'medium';
       return 'short';
     }
     function spriteBangs(cfg) {
       const h = cfg.hair;
-      if (h === 'slick' || h === 'f_pony' || h === 'f_bun' || h === 'jinbe' || h === 'topknot3' || cfg.bangs === 'nobangs') return 'open';
+      if (h === 'slick' || h === 'f_pony' || h === 'f_bun' || h === 'jinbe' || h === 'topknot3' || h === 'oden' || h === 'chonmage' || h === 'shimada' || cfg.bangs === 'nobangs') return 'open';
       if (h === 'f_hime' || h === 'f_lowtwin' || cfg.bangs === 'straight' || cfg.bangs === 'cleopatra') return 'straight';
       if (h === 'fade' || h === 'cornrow') return 'crop';
       if (h === 'sidebang' || cfg.bangs === 'leaf') return 'side';
@@ -6110,14 +6514,24 @@
           const root = dirX < 0 ? tL + 2 : tR - 2;
           const pts = [[root, tTop + 2], [root + dirX * 12, tTop - 6], [root + dirX * 15, tTop - 2], [root + dirX * 13, tTop + 6], [root + dirX * 14, tTop + 11], [root + dirX * 8, tTop + 14], [root, tTop + 10]];
           S.poly(pts, wingCol[0], 'wing', z);
-          for (let k = 0; k < 3; k++) S.tint(root + dirX * (6 + k * 3), tTop + 6 + k * 2, wingCol[2]);
+          // feather lines fanning out from the root, scalloped feather tips along the lower edge
+          for (let k = 0; k < 4; k++) {
+            const ex = root + dirX * (5 + k * 3), ey = tTop + 13 - k;
+            for (let t = 0.35; t <= 1; t += 0.08) S.tint(Math.round(root + (ex - root) * t), Math.round(tTop + 4 + (ey - tTop - 4) * t), wingCol[1]);
+          }
+          for (let x = 0; x < SPRITE_W; x++) for (let y = SPRITE_H - 2; y > 0; y--) {
+            const i = y * SPRITE_W + x;
+            if (S.m[i] !== 'wing') continue;
+            if ((x + (dirX < 0 ? 0 : 1)) % 3 === 0) { S.c[i] = null; S.m[i] = null; S.z[i] = -1; }
+            break;
+          }
           for (let y = tTop + 9; y <= tTop + 13; y++) for (let x = 0; x < SPRITE_W; x++) if (S.m[y * SPRITE_W + x] === 'wing' && (dirX < 0 ? x < root - 3 : x > root + 3)) S.tint(x, y, wingCol[1]);
         };
         if (side) wing(1); else { wing(-1); wing(1); }
         if (cfg.wings === 'lunarian_flame' && back) S.poly([[cx - 7, tTop + 4], [cx - 4, tTop - 6], [cx, tTop - 2], [cx + 4, tTop - 7], [cx + 7, tTop + 4]], '#FFA442', 'flame', z + 1);
       };
       if (!back) drawWings(0);
-      if (kind === 'long' && !back) {
+      if ((kind === 'long' || kind === 'oden') && !back) {
         if (side) S.poly([[26, 6 + dy], [36, 10 + dy], [37, 34 + dy], [24, 34 + dy]], hair.base, 'hairback', 1);
         else S.rect(12, 10 + dy, 24, 25, hair.base, 'hairback', 1);
       }
@@ -6216,6 +6630,53 @@
         drawArm(sL - B.arm, step, 6);
         drawArm(sR + 1, -step, 6);
       }
+      // ---- outfit style details (same choice as the portrait) ----
+      {
+        const os = cfg.outfit || 'tee';
+        const icx = Math.round(cx);
+        const isCloth = (x, y) => { const m = S.m[y * SPRITE_W + x]; return m === 'cloth' || m === 'arm'; };
+        const eachCloth = (fn) => { for (let y = tTop; y <= tBot; y++) for (let x = 0; x < SPRITE_W; x++) if (isCloth(x, y)) fn(x, y, S.m[y * SPRITE_W + x]); };
+        if (os === 'stripe') eachCloth((x, y) => { if ((y - tTop) % 3 === 1) S.tint(x, y, outfit.inner); });
+        else if (os === 'tank') eachCloth((x, y, m) => { if (m === 'arm') S.tint(x, y, y < tTop + 2 ? skin.s1 : skin.base); });
+        else if (os === 'coat') {
+          eachCloth((x, y, m) => { if (m === 'arm' || Math.abs(x - cx) > B.tw / 2 - 3 || back) S.tint(x, y, Math.abs(x - cx) > B.tw / 2 + 2 ? '#DCDCE2' : '#F8FAFC'); });
+          if (!side) for (const ex of [sL - B.arm, sR + 1]) for (let k = 0; k < B.arm; k++) S.tint(ex + k, tTop + 1, '#F7D84B');
+        }
+        if (!back) {
+          if (os === 'vest') {
+            for (let y = tTop; y <= tBot - 1; y++) {
+              const w = side ? 1 : Math.round(1.5 + (y - tTop) * 0.15);
+              const x0 = side ? sL : icx - w, x1 = side ? sL + 1 : icx + w - 1;
+              for (let x = x0; x <= x1; x++) S.tint(x, y, x === x0 || x === x1 ? skin.s1 : skin.base);
+              if (!side) { S.tint(x0 - 1, y, outfit.dark); S.tint(x1 + 1, y, outfit.dark); }
+            }
+          } else if (os === 'suit' || os === 'coat') {
+            if (!side) {
+              for (let y = tTop; y <= tTop + 6; y++) { const w = Math.max(0, 3 - Math.floor((y - tTop) / 2)); for (let x = icx - w; x <= icx + w - 1; x++) S.tint(x, y, '#FFFFFF'); }
+              S.tintV(icx - 1, tTop + 1, tBot - 2, os === 'coat' ? '#265896' : '#D9363E');
+              S.tint(icx, tTop + 1, os === 'coat' ? '#265896' : '#D9363E');
+            } else { S.tintH(sL, sL + 1, tTop, '#FFFFFF'); S.tintV(sL, tTop + 1, tTop + 8, '#D9363E'); }
+          } else if (os === 'kimono') {
+            if (!side) {
+              for (let k = 0; k <= 7; k++) {
+                S.tint(icx - 4 + k / 1.4, tTop + k, '#FFFFFF'); S.tint(icx + 3 - k / 1.4, tTop + k, '#FFFFFF');
+                for (let x = Math.round(icx - 3 + k / 1.4); x <= Math.round(icx + 2 - k / 1.4); x++) S.tint(x, tTop + k, skin.base);
+              }
+            } else S.tintV(sL + 1, tTop, tTop + 6, '#FFFFFF');
+          } else if (os === 'hoodie') {
+            S.tintH(sL + 2, sR - 2, tTop, mixHex(outfit.base, outfit.dark, 0.5));
+            if (!side) { S.tintV(icx - 2, tTop + 1, tTop + 6, '#F8FAFC'); S.tintV(icx + 1, tTop + 1, tTop + 6, '#F8FAFC'); }
+          }
+        } else if (os === 'hoodie') {
+          // hood resting on the upper back
+          S.ellipse(cx, tTop + 3, 6, 4, mixHex(outfit.base, outfit.dark, 0.45), 'hood', 6.5);
+          S.ellipse(cx, tTop + 2, 4, 2.5, outfit.dark, 'hood', 6.5);
+        }
+        if (os === 'kimono' && !female) {
+          // obi sash instead of a belt
+          for (let y = tBot - 3; y <= tBot; y++) for (let x = 0; x < SPRITE_W; x++) if (S.m[y * SPRITE_W + x] === 'cloth') S.tint(x, y, y === tBot - 3 ? '#DFC390' : '#F5E6C4');
+        }
+      }
       if (back) drawWings(9);
 
       // ---- head ----
@@ -6263,6 +6724,7 @@
         for (let y = 0; y < SPRITE_H; y++) for (let x = 0; x < SPRITE_W; x++) {
           const inside = ((x - cx) / (headRx + 1)) ** 2 + ((y - headCy + 0.5) / (headRy + 1)) ** 2 <= 1;
           if (!inside) continue;
+          if (kind === 'chonmage' && Math.abs(x - cx) < 7 && y - dy < 10 && !back) continue; // shaved crown
           if (y - dy <= capRow(x) || (back && y - dy <= (kind === 'short' ? 19 : 22))) S.px(x, y, hair.base, 'hair', 8);
         }
         if (!back && !side) {
@@ -6283,6 +6745,16 @@
         if (kind === 'medium' && back) { S.rect(13, 14 + dy, 22, 9, hair.base, 'hair', 8); S.tintH(13, 34, 22 + dy, hair.dark); }
       }
       if (kind === 'pony' && back) { S.rect(21, 8 + dy, 6, 22, hair.base, 'hair', 9); S.tintV(24, 10 + dy, 28 + dy, hair.dark); S.rect(21, 8 + dy, 6, 2, '#D9363E', 'ribbon', 10); }
+      if (kind === 'oden') {
+        S.poly([[cx - 2, 4 + dy], [cx - 10, 1 + dy], [cx - 6, 0 + dy], [cx - 2, -1 + dy], [cx + 2, -1 + dy], [cx + 6, 0 + dy], [cx + 10, 1 + dy], [cx + 2, 4 + dy]], hair.base, 'hair', 9);
+        S.rect(Math.round(cx) - 2, 3 + dy, 4, 2, '#F5E6C4', 'ribbon', 10);
+        if (back) { S.rect(12, 10 + dy, 24, 25, hair.base, 'hair', 8); for (const x of [16, 23, 30]) S.tintV(x, 14 + dy, 33 + dy, hair.dark); }
+      }
+      if (kind === 'chonmage') {
+        if (!back) for (let y = 3; y < 10; y++) for (let x = 0; x < SPRITE_W; x++) if (S.m[(y + dy) * SPRITE_W + x] === 'skin') S.tint(x, y + dy, mixHex(skin.base, '#7C8CB8', 0.18));
+        S.rect(Math.round(cx) - 1, -1 + dy, 3, 7, hair.base, 'hair', 9);
+        S.tintH(Math.round(cx) - 1, Math.round(cx) + 1, 1 + dy, '#F5E6C4');
+      }
       if (kind === 'bun') { S.ellipse(side ? 27 : cx, 1.5 + dy, 4, 3, hair.base, 'hair', 9); S.tint(side ? 26 : 22, 0 + dy, hair.light); }
       if (kind === 'twin' || kind === 'lowtwin') {
         const ty = kind === 'twin' ? 5 : 15;
@@ -6747,6 +7219,8 @@
       skinPattern: 'none',
       earring: 'none',
       wings: 'none',
+      outfit: 'tee',
+      makeup: 'none',
       earringColor: 'gold',
       jawSize: 0,
       eyeY: 0,
@@ -7171,6 +7645,7 @@
         eye_color: { custom: 'pupil', palette: ['seg-eye', 'seg-pupilsize', 'seg-pupilshine'] },
         eyebrows: { palette: ['seg-hair'] },
         eyelashes: { custom: 'lash', palette: [] },
+        makeup: { palette: [] },
         nose: { palette: ['seg-skin'] },
         mouth: { palette: ['seg-muzzle'] },
         beard: { palette: ['seg-beard'] },
@@ -7180,6 +7655,7 @@
         glasses: { palette: ['seg-eye', 'seg-glassop'] },
         earring: { palette: ['seg-earring'] },
         wings: { palette: [] },
+        outfit: { palette: ['seg-outfit'] },
         outfit_color: { custom: 'outfit', palette: ['seg-outfit'] },
         style_bg: { partsSegs: ['seg-bg'], palette: ['seg-shadow', 'solidBgControls', 'gradBgControls'] },
         style_filter: { partsSegs: ['seg-filter'], palette: ['seg-outline', 'seg-dither'] },
@@ -7719,6 +8195,13 @@
         outlineMode: state.cfg.outlineMode,
         colorFilter: state.cfg.colorFilter
       };
+      // Pupil attributes are part of every roll (size weighted towards readable shapes)
+      {
+        const roll = (pairs) => { let r = Math.random(), acc = 0; for (const [v, w] of pairs) { acc += w; if (r < acc) return v; } return pairs[pairs.length - 1][0]; };
+        state.cfg.pupilSize = roll([['normal', 0.4], ['large', 0.25], ['sanpaku', 0.18], ['tall', 0.17]]);
+        state.cfg.pupilStyle = roll([['auto', 0.72], ['solid', 0.06], ['hawk', 0.06], ['cat', 0.05], ['star', 0.04], ['heart', 0.03], ['spiral', 0.02], ['none', 0.02]]);
+        state.cfg.pupilShine = roll([['auto', 0.4], ['one', 0.2], ['two', 0.2], ['sparkle', 0.12], ['off', 0.08]]);
+      }
       // Female rolls lean strongly towards the pretty (미형) asset pool
       if (state.gender === 'female' && Math.random() < 0.9) {
         const any = (arr) => arr[Math.floor(Math.random() * arr.length)];

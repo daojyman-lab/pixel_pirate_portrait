@@ -6058,26 +6058,33 @@
     // Idle scratch: forearm + hand rising from the bottom edge, fingertips scratching the viewer-left cheek
     function drawIdleScratchHand(target, cfg, skin, outfit, geo, frame) {
       const tmp = new PortraitBuffer();
-      const cx = geo.pts[2][0] + 4.5, cy = 38.5;
+      const cx = geo.pts[2][0] + 4.5, cy = 37.5;
       const lift = frame % 2 ? 1 : 0;
       const sleeve = (cfg.outfit === 'tank' || cfg.outfit === 'vest') ? null : outfit.base;
-      // forearm
-      const arm = [[cx - 4, cy + 7], [cx + 2.5, cy + 8.5], [cx - 1.5, 64], [cx - 11, 64]];
-      tmp.fillPoly(arm, skin.base);
-      tmp.fillPoly([[cx - 1, cy + 8], [cx + 2.5, cy + 8.5], [cx - 1.5, 64], [cx - 4.5, 64]], skin.s1 || skin.mid);
-      if (sleeve) tmp.fillPoly([[cx - 6.6, cy + 16], [cx + 0.4, cy + 17], [cx - 1.5, 64], [cx - 11.5, 64]], sleeve);
-      if (sleeve) tmp.fillPoly([[cx - 2.2, cy + 17], [cx + 0.4, cy + 17], [cx - 1.5, 64], [cx - 4.5, 64]], outfit.dark);
-      // palm + thumb
-      tmp.fillEllipse(cx - 0.5, cy + 5.2, 3.6, 3.1, skin.base);
-      tmp.fillEllipse(cx + 0.8, cy + 6, 2, 2, skin.s1 || skin.mid);
-      tmp.fillEllipse(cx + 3, cy + 4.6, 1.3, 1.9, skin.base);
-      // curled fingers (scratching: they rise and fall)
-      for (let f = 0; f < 3; f++) {
-        const fx = cx - 2.4 + f * 1.7, top = cy - 0.2 - lift - (f === 1 ? 0.6 : 0);
-        tmp.fillPoly([[fx - 0.8, cy + 3.5], [fx + 0.8, cy + 3.5], [fx + 0.9, top + 0.8], [fx, top], [fx - 0.9, top + 0.8]], skin.base);
-        tmp.thinLine(fx + 0.6, top + 1.2, fx + 0.6, cy + 3, skin.s1 || skin.mid);
+      const k = 1.55; // hand scale (fingertips stay on the cheek)
+      const P = (x, y) => [cx + x * k, cy + y * k];
+      const poly = (pts, col) => tmp.fillPoly(pts.map(([x, y]) => P(x, y)), col);
+      const shade = skin.s1 || skin.mid;
+      // forearm (runs off the bottom edge)
+      tmp.fillPoly([P(-4, 7), P(2.5, 8.5), [cx - 1.5 * k + 4, 64], [cx - 11 * k + 2, 64]], skin.base);
+      tmp.fillPoly([P(-0.5, 8), P(2.5, 8.5), [cx - 1.5 * k + 4, 64], [cx - 3 * k + 2, 64]], shade);
+      if (sleeve) {
+        tmp.fillPoly([P(-5.6, 11.5), P(1.9, 12.3), [cx - 1.5 * k + 5, 64], [cx - 11.5 * k + 1, 64]], sleeve);
+        tmp.fillPoly([P(-1.2, 12.2), P(1.9, 12.3), [cx - 1.5 * k + 5, 64], [cx - 3.5 * k + 2, 64]], outfit.dark);
       }
-      tmp.thinLine(cx - 3, cy + 3.6, cx + 1.8, cy + 3.6, skin.s1 || skin.mid); // knuckle crease
+      // palm, thumb
+      tmp.fillEllipse(...P(-0.5, 5.2), 3.6 * k, 3.1 * k, skin.base);
+      tmp.fillEllipse(...P(1, 6), 2 * k, 2 * k, shade);
+      tmp.fillEllipse(...P(3.1, 4.4), 1.3 * k, 2 * k, skin.base);
+      tmp.thinLine(...P(2.4, 5.6), ...P(3.6, 3.2), shade);
+      // four curled fingers, scratching (rise/fall)
+      for (let f = 0; f < 4; f++) {
+        const fx = -3 + f * 1.55, top = -0.3 - (lift ? 0.7 : 0) - (f === 1 || f === 2 ? 0.5 : 0);
+        poly([[fx - 0.72, 3.4], [fx + 0.72, 3.4], [fx + 0.78, top + 0.7], [fx, top], [fx - 0.78, top + 0.7]], skin.base);
+        tmp.thinLine(...P(fx + 0.55, top + 1.1), ...P(fx + 0.55, 3), shade);
+        if (f < 3) tmp.thinLine(...P(fx + 0.78, top + 0.9), ...P(fx + 0.78, 3.2), K);
+      }
+      tmp.thinLine(...P(-3.4, 3.5), ...P(2.4, 3.5), shade); // knuckle crease
       // 1px ink outline around the whole hand/arm shape, then stamp onto the portrait
       const g = tmp.raster.grid, W = PORTRAIT_SIZE, out = g.slice();
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
@@ -6088,7 +6095,7 @@
       const tg = target.raster.grid;
       for (let i = 0; i < out.length; i++) if (out[i]) tg[i] = out[i];
       // little scratch marks next to the fingertips
-      if (lift) { target.raster.px(Math.round((cx + 3.2) * 2), Math.round((cy - 2.4) * 2), K); target.raster.px(Math.round((cx + 3.8) * 2), Math.round((cy - 1.4) * 2), K); }
+      if (lift) for (const [u, v] of [[3.4, -2.6], [4.2, -1.8], [4.6, -3.4], [5.4, -2.6]]) target.raster.px(Math.round((cx + u * 1.4) * 2), Math.round((cy + v * 1.4) * 2), K);
     }
 
     function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0) {
@@ -6286,8 +6293,12 @@
       if (cfg.makeup && cfg.makeup !== 'none') stampLayer(target, (b) => drawEyeMakeup(b, cfg, skin), { dy: eyeY, symDx: eyeGap, splitHalf: true });
       // Render eyes onto a temporary layer so we can add crisp GBA/DS upper-sclera shading under the upper eyelid
       stampLayer(target, (b) => {
-        if (hasCustomLayer('eyes', cfg.eyes) && !isBlinking) stampCustomLayer(b, 'eyes', cfg.eyes); else drawEyes(b, cfg, skin, eyeCol, isBlinking);
-        if (!isBlinking && cfg._idle && cfg._idle.kind === 'look') shiftIrisInSclera(b, cfg._idle.dir * 3);
+        // eyes always go onto their own buffer first: when the layer isn't offset, b is the whole portrait,
+        // and the idle glance must only move pixels that belong to the eyes (not side hair on the same rows)
+        const eyeBuf = new PortraitBuffer();
+        if (hasCustomLayer('eyes', cfg.eyes) && !isBlinking) stampCustomLayer(eyeBuf, 'eyes', cfg.eyes); else drawEyes(eyeBuf, cfg, skin, eyeCol, isBlinking);
+        if (!isBlinking && cfg._idle && cfg._idle.kind === 'look') shiftIrisInSclera(eyeBuf, cfg._idle.dir * 3);
+        { const eg = eyeBuf.raster.grid, bg2 = b.raster.grid; for (let i = 0; i < eg.length; i++) if (eg[i]) bg2[i] = eg[i]; }
         if (!isBlinking) {
           const g = b.raster.grid;
           const w = b.raster.w;

@@ -359,6 +359,37 @@
             <div id="editorSwatches" class="flex flex-wrap gap-1.5"></div>
           </div>
 
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-300">레이어 <span class="text-slate-500 font-normal">· 순서 고정</span></span>
+              <label class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+                <input id="chkEditorAbove" type="checkbox" checked class="accent-amber-500" />위 레이어 겹쳐보기
+              </label>
+            </div>
+            <ol id="editorLayerList" class="max-h-40 overflow-y-auto scrollbar-thin rounded-lg border border-slate-800 bg-slate-950/60 divide-y divide-slate-800/70 text-[11px]"></ol>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-300">이미지 → 픽셀</span>
+              <button id="btnEditorImportImg" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">이미지 불러오기</button>
+              <input id="editorImgFile" type="file" accept="image/*" class="hidden" />
+            </div>
+            <div id="editorImportPanel" class="hidden flex flex-col gap-1.5 p-2 rounded-lg border border-amber-500/30 bg-amber-500/5 text-[11px] text-slate-300">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpBg" type="checkbox" checked class="accent-amber-500" />배경 제거</label>
+              <label class="flex items-center gap-2"><span class="w-14 shrink-0">허용오차</span><input id="impTol" type="range" min="4" max="120" value="40" class="flex-1 accent-amber-500" /></label>
+              <label class="flex items-center gap-2"><span class="w-14 shrink-0">크기</span><input id="impSize" type="range" min="8" max="128" value="48" class="flex-1 accent-amber-500" /></label>
+              <label class="flex items-center gap-2"><span class="w-14 shrink-0">가로 위치</span><input id="impX" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
+              <label class="flex items-center gap-2"><span class="w-14 shrink-0">세로 위치</span><input id="impY" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
+              <label class="flex items-center gap-2"><span class="w-14 shrink-0">색 수</span><input id="impColors" type="range" min="3" max="24" value="10" class="flex-1 accent-amber-500" /></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpOutline" type="checkbox" checked class="accent-amber-500" />윤곽선 넣기 (자동 컬러윤곽선)</label>
+              <div class="flex gap-1.5 pt-0.5">
+                <button id="btnImpApply" class="flex-1 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer">이 레이어에 배치</button>
+                <button id="btnImpCancel" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold cursor-pointer">취소</button>
+              </div>
+            </div>
+          </div>
+
           <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
             <div>
               <label class="block text-[11px] font-semibold text-slate-300 mb-1">파츠 이름</label>
@@ -8586,12 +8617,38 @@
     const chkEdMirror = document.getElementById('chkEditorMirror');
     const chkEdGhost = document.getElementById('chkEditorGhost');
     const chkEdGrid = document.getElementById('chkEditorGrid');
+    const chkEdAbove = document.getElementById('chkEditorAbove');
     const btnEdOverwrite = document.getElementById('btnEditorSaveOverwrite');
     const btnEdResetBuiltIn = document.getElementById('btnEditorResetBuiltIn');
     const btnEdDeleteCustom = document.getElementById('btnEditorDeleteCustom');
 
+    // Fixed drawing order of the portrait (back → front), mirrored from renderCharacter. Shown read-only in the studio.
+    const EDITOR_LAYERS = [
+      { key: 'wings',    label: '날개',      cat: 'wings',    hide: { wings: 'none' } },
+      { key: 'hatback',  label: '모자 (뒤)', cat: null },
+      { key: 'hairback', label: '뒷머리',    cat: null },
+      { key: 'body',     label: '몸 · 의상', cat: null },
+      { key: 'ears',     label: '귀',        cat: 'ears',     hide: { ears: 'human' } },
+      { key: 'face',     label: '얼굴',      cat: null },
+      { key: 'scar',     label: '흉터',      cat: 'scar',     hide: { scar: 'none' } },
+      { key: 'beard',    label: '수염',      cat: 'beard',    hide: { beard: 'none' } },
+      { key: 'nose',     label: '코',        cat: 'nose' },
+      { key: 'mouth',    label: '입',        cat: 'mouth' },
+      { key: 'eyes',     label: '눈',        cat: 'eyes' },
+      { key: 'eyebrows', label: '눈썹',      cat: 'eyebrows', hide: { eyebrows: 'none' } },
+      { key: 'glasses',  label: '안경',      cat: 'glasses',  hide: { glasses: 'none' } },
+      { key: 'earring',  label: '귀걸이',    cat: 'earring',  hide: { earring: 'none' } },
+      { key: 'mustache', label: '콧수염',    cat: null },
+      { key: 'hair',     label: '앞머리',    cat: 'hair',     hide: { hair: 'bald' } },
+      { key: 'hat',      label: '모자',      cat: 'hat',      hide: { hat: 'none' } }
+    ];
+    const editorLayerIndex = (catId) => EDITOR_LAYERS.findIndex(l => l.cat === catId);
+
     const edState = {
       catId: 'eyes',
+      aboveGrid: null,
+      importImg: null,
+      importPreview: null,
       editingPartId: null,
       grid: new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null),
       ghostGrid: null,
@@ -8626,6 +8683,40 @@
     function pushEditorUndo() {
       edState.undoStack.push(edState.grid.slice());
       if (edState.undoStack.length > 25) edState.undoStack.shift();
+    }
+
+    // below: the character without this layer and without anything stacked above it; above: only the layers above it
+    function renderLayerGhosts(catId) {
+      const idx = editorLayerIndex(catId);
+      const base = { ...state.cfg, bg: 'white', shadowMode: 'none', ditherMode: 'none', colorFilter: 'none' };
+      const self = EDITOR_LAYERS[idx] && EDITOR_LAYERS[idx].hide ? EDITOR_LAYERS[idx].hide : (catId === 'hair' ? { hair: 'bald' } : {});
+      const withSelfHidden = { ...base, ...self };
+      const allHidden = { ...withSelfHidden };
+      EDITOR_LAYERS.forEach((l, i) => { if (i > idx && l.hide) Object.assign(allHidden, l.hide); });
+      const render = (cfg) => { const g = new PortraitBuffer(); renderCharacter(g, cfg, false, false, '#FFFFFF'); return g.raster.grid; };
+      const below = render(allHidden);
+      const full = render(withSelfHidden);
+      const above = full.map((c, i) => (c && c !== below[i] && c !== '#FFFFFF' ? c : null));
+      return { below, above };
+    }
+
+    function renderEditorLayerList() {
+      const list = document.getElementById('editorLayerList');
+      if (!list) return;
+      const cur = editorLayerIndex(edState.catId);
+      list.innerHTML = '';
+      for (let i = EDITOR_LAYERS.length - 1; i >= 0; i--) {
+        const l = EDITOR_LAYERS[i];
+        const li = document.createElement('li');
+        const isCur = i === cur;
+        li.className = `flex items-center gap-2 px-2 py-1 select-none ${isCur ? 'bg-amber-500/20 text-amber-200 font-bold' : (i > cur ? 'text-slate-300' : 'text-slate-500')}`;
+        li.innerHTML = `<span class="w-4 text-right tabular-nums text-[10px] opacity-60">${i + 1}</span><span class="flex-1">${l.label}</span>` +
+          `<span class="text-[10px] ${isCur ? 'text-amber-300' : 'opacity-60'}">${isCur ? '✎ 편집 중' : (i > cur ? '위' : '아래')}</span><span class="text-[10px] opacity-50" title="레이어 순서는 바꿀 수 없어요">🔒</span>`;
+        li.title = '레이어 순서는 고정되어 있어요';
+        list.appendChild(li);
+      }
+      const curEl = list.children[EDITOR_LAYERS.length - 1 - cur];
+      if (curEl) curEl.scrollIntoView({ block: 'nearest' });
     }
 
     function renderGhostUnderlay(catId) {
@@ -8709,6 +8800,24 @@
           edCtx.fillRect(Math.floor(px * cell), Math.floor(py * cell), Math.ceil(cell), Math.ceil(cell));
         }
       }
+
+      const drawOverlay = (grid, alpha) => {
+        edCtx.save();
+        edCtx.globalAlpha = alpha;
+        for (let py = 0; py < vSize; py++) {
+          const gy = vy + py;
+          for (let px = 0; px < vSize; px++) {
+            const gx = vx + px;
+            const col = grid[gy * PORTRAIT_SIZE + gx];
+            if (!col) continue;
+            edCtx.fillStyle = col;
+            edCtx.fillRect(Math.floor(px * cell), Math.floor(py * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+        edCtx.restore();
+      };
+      if (edState.importPreview) drawOverlay(edState.importPreview, 0.9);
+      if (chkEdAbove.checked && edState.aboveGrid) drawOverlay(edState.aboveGrid, 0.55);
 
       if (chkEdGrid.checked && cell >= 4) {
         edCtx.strokeStyle = 'rgba(255,255,255,0.08)';
@@ -8803,7 +8912,11 @@
       edState.undoStack = [];
       edState.zoomed = Boolean(EDITOR_ZOOM_BOX[catId] && EDITOR_ZOOM_BOX[catId][2] < 128);
       chkEdMirror.checked = ['eyes', 'eyebrows', 'glasses', 'ears', 'earring'].includes(catId);
-      edState.ghostGrid = renderGhostUnderlay(catId);
+      const ghosts = renderLayerGhosts(catId);
+      edState.ghostGrid = ghosts.below;
+      edState.aboveGrid = ghosts.above;
+      closeImageImport();
+      renderEditorLayerList();
       edState.grid = mode === 'edit'
         ? captureExistingPartPixels(catId, curPartId)
         : new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
@@ -8934,6 +9047,172 @@
     chkEdMirror.addEventListener('change', renderEditorCanvas);
     chkEdGhost.addEventListener('change', renderEditorCanvas);
     chkEdGrid.addEventListener('change', renderEditorCanvas);
+    chkEdAbove.addEventListener('change', renderEditorCanvas);
+
+    // ---------- image → pixel import (background removal, resample, palette reduction, auto outline) ----------
+    const impEls = {
+      panel: document.getElementById('editorImportPanel'), file: document.getElementById('editorImgFile'),
+      bg: document.getElementById('chkImpBg'), tol: document.getElementById('impTol'), size: document.getElementById('impSize'),
+      x: document.getElementById('impX'), y: document.getElementById('impY'), colors: document.getElementById('impColors'),
+      outline: document.getElementById('chkImpOutline')
+    };
+    function closeImageImport() {
+      edState.importImg = null; edState.importPreview = null;
+      impEls.panel.classList.add('hidden');
+      impEls.file.value = '';
+    }
+    // foreground mask: flood the background in from the borders (colours close to the dominant border colours)
+    function importForegroundMask(img) {
+      const { w, h, data } = img;
+      const fg = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) fg[i] = data[i * 4 + 3] >= 128 ? 1 : 0;
+      if (!impEls.bg.checked) return fg;
+      const tol = Number(impEls.tol.value);
+      const counts = new Map();
+      const border = [];
+      for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+      for (let y = 0; y < h; y++) border.push(y * w, y * w + w - 1);
+      for (const i of border) {
+        if (!fg[i]) continue;
+        const k = ((data[i * 4] >> 4) << 8) | ((data[i * 4 + 1] >> 4) << 4) | (data[i * 4 + 2] >> 4);
+        counts.set(k, (counts.get(k) || 0) + 1);
+      }
+      const refs = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)
+        .filter(([, c], i) => i === 0 || c >= border.length * 0.06)
+        .map(([k]) => [((k >> 8) & 15) * 16 + 8, ((k >> 4) & 15) * 16 + 8, (k & 15) * 16 + 8]);
+      if (!refs.length) return fg;
+      const near = (i) => {
+        const r = data[i * 4], g = data[i * 4 + 1], b2 = data[i * 4 + 2];
+        for (const [rr, gg, bb] of refs) if (Math.abs(r - rr) + Math.abs(g - gg) + Math.abs(b2 - bb) <= tol * 1.6) return true;
+        return false;
+      };
+      const seen = new Uint8Array(w * h);
+      const stack = [];
+      for (const i of border) if (!seen[i] && (!fg[i] || near(i))) { seen[i] = 1; stack.push(i); }
+      while (stack.length) {
+        const i = stack.pop();
+        fg[i] = 0;
+        const x = i % w, y = (i - x) / w;
+        const nb = [];
+        if (x > 0) nb.push(i - 1); if (x < w - 1) nb.push(i + 1); if (y > 0) nb.push(i - w); if (y < h - 1) nb.push(i + w);
+        for (const j of nb) if (!seen[j] && (!fg[j] || near(j))) { seen[j] = 1; stack.push(j); }
+      }
+      return fg;
+    }
+    function kmeansPalette(pixels, k) {
+      if (pixels.length === 0) return [];
+      k = Math.min(k, pixels.length);
+      const cents = [pixels[0].slice()];
+      const d2 = new Float64Array(pixels.length).fill(Infinity);
+      while (cents.length < k) {
+        const c = cents[cents.length - 1];
+        let best = -1, bi = 0;
+        for (let i = 0; i < pixels.length; i++) {
+          const p = pixels[i];
+          const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2;
+          if (d < d2[i]) d2[i] = d;
+          if (d2[i] > best) { best = d2[i]; bi = i; }
+        }
+        cents.push(pixels[bi].slice());
+      }
+      const asg = new Int32Array(pixels.length);
+      for (let it = 0; it < 10; it++) {
+        const sum = cents.map(() => [0, 0, 0, 0]);
+        for (let i = 0; i < pixels.length; i++) {
+          const p = pixels[i];
+          let bd = Infinity, bj = 0;
+          for (let j = 0; j < cents.length; j++) { const c = cents[j]; const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (d < bd) { bd = d; bj = j; } }
+          asg[i] = bj; const s2 = sum[bj]; s2[0] += p[0]; s2[1] += p[1]; s2[2] += p[2]; s2[3]++;
+        }
+        sum.forEach((s2, j) => { if (s2[3]) cents[j] = [s2[0] / s2[3], s2[1] / s2[3], s2[2] / s2[3]]; });
+      }
+      return { cents, asg };
+    }
+    function buildImportPreview() {
+      const img = edState.importImg;
+      if (!img) return;
+      const fg = importForegroundMask(img);
+      // crop to the foreground
+      let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
+      for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (fg[y * img.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const out = new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
+      if (x1 < 0) { edState.importPreview = out; renderEditorCanvas(); return; }
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+      const size = Number(impEls.size.value);
+      const sc = size / Math.max(cw, ch);
+      const tw = Math.max(1, Math.round(cw * sc)), th = Math.max(1, Math.round(ch * sc));
+      // area-average resample, foreground only
+      const cellPx = [];
+      const cov = new Float32Array(tw * th);
+      for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
+        const sx0 = x0 + tx / sc, sx1 = x0 + (tx + 1) / sc, sy0 = y0 + ty / sc, sy1 = y0 + (ty + 1) / sc;
+        let r = 0, g = 0, b2 = 0, n = 0, tot = 0;
+        for (let sy = Math.floor(sy0); sy < Math.max(Math.floor(sy0) + 1, Math.ceil(sy1)); sy++) for (let sx = Math.floor(sx0); sx < Math.max(Math.floor(sx0) + 1, Math.ceil(sx1)); sx++) {
+          if (sx < 0 || sy < 0 || sx >= img.w || sy >= img.h) continue;
+          tot++;
+          const i = sy * img.w + sx;
+          if (!fg[i]) continue;
+          r += img.data[i * 4]; g += img.data[i * 4 + 1]; b2 += img.data[i * 4 + 2]; n++;
+        }
+        cov[ty * tw + tx] = tot ? n / tot : 0;
+        cellPx.push(n ? [r / n, g / n, b2 / n] : null);
+      }
+      const opaque = [];
+      cellPx.forEach((c, i) => { if (c && cov[i] >= 0.5) opaque.push(i); });
+      const { cents, asg } = kmeansPalette(opaque.map(i => cellPx[i]), Number(impEls.colors.value));
+      const hex = (c) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+      const local = new Array(tw * th).fill(null);
+      opaque.forEach((ci, k) => { let h2 = hex(cents[asg[k]]); if (h2 === K) h2 = '#0A0A0A'; local[ci] = h2; });
+      const ox = Number(impEls.x.value), oy = Number(impEls.y.value);
+      const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < PORTRAIT_SIZE && y < PORTRAIT_SIZE) out[y * PORTRAIT_SIZE + x] = c; };
+      for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) if (local[ty * tw + tx]) put(ox + tx, oy + ty, local[ty * tw + tx]);
+      if (impEls.outline.checked) {
+        const has = (x, y) => x >= 0 && y >= 0 && x < tw && y < th && local[y * tw + x];
+        for (let ty = -1; ty <= th; ty++) for (let tx = -1; tx <= tw; tx++) {
+          if (has(tx, ty)) continue;
+          if (has(tx - 1, ty) || has(tx + 1, ty) || has(tx, ty - 1) || has(tx, ty + 1)) put(ox + tx, oy + ty, K);
+        }
+      }
+      edState.importPreview = out;
+      renderEditorCanvas();
+    }
+    document.getElementById('btnEditorImportImg').addEventListener('click', () => impEls.file.click());
+    impEls.file.addEventListener('change', () => {
+      const f = impEls.file.files && impEls.file.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        const maxD = 320, k = Math.min(1, maxD / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+        const cx2 = c.getContext('2d');
+        cx2.drawImage(im, 0, 0, c.width, c.height);
+        const d = cx2.getImageData(0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        edState.importImg = { w: c.width, h: c.height, data: d.data };
+        // default placement: fill the current layer's zoom box
+        const [bx, by, bs] = EDITOR_ZOOM_BOX[edState.catId] || [0, 0, PORTRAIT_SIZE];
+        const size = Math.max(8, Math.min(128, Math.round(bs * 0.8)));
+        impEls.size.value = size;
+        impEls.x.value = Math.round(bx + (bs - size) / 2);
+        impEls.y.value = Math.round(by + (bs - size) / 2);
+        impEls.panel.classList.remove('hidden');
+        buildImportPreview();
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); showToast('이미지를 읽을 수 없어요.'); };
+      im.src = url;
+    });
+    for (const el of [impEls.bg, impEls.tol, impEls.size, impEls.x, impEls.y, impEls.colors, impEls.outline]) el.addEventListener('input', buildImportPreview);
+    document.getElementById('btnImpApply').addEventListener('click', () => {
+      if (!edState.importPreview) return;
+      pushEditorUndo();
+      edState.importPreview.forEach((c, i) => { if (c) edState.grid[i] = c; });
+      closeImageImport();
+      renderEditorCanvas();
+      showToast('이미지를 픽셀로 변환해 이 레이어에 배치했어요.');
+    });
+    document.getElementById('btnImpCancel').addEventListener('click', () => { closeImageImport(); renderEditorCanvas(); });
     document.getElementById('btnEditorZoom').addEventListener('click', () => { edState.zoomed = !edState.zoomed; renderEditorCanvas(); });
     document.getElementById('btnEditorUndo').addEventListener('click', () => {
       if (edState.undoStack.length) { edState.grid = edState.undoStack.pop(); renderEditorCanvas(); }

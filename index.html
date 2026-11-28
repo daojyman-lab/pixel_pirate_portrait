@@ -212,7 +212,7 @@
         <div id="spriteRow" class="shrink-0 w-[100px] flex flex-col items-center gap-1">
           <span class="text-[10px] font-bold text-slate-300">걷기 <span id="spriteDirLabel" class="text-amber-400">앞</span></span>
           <div class="checker-bg rounded-md overflow-hidden border border-slate-700">
-            <canvas id="spriteCanvas" width="96" height="144" class="pixel-canvas block w-[96px] h-[144px]"></canvas>
+            <canvas id="spriteCanvas" width="96" height="156" class="pixel-canvas block w-[96px] h-[156px]"></canvas>
           </div>
           <div class="flex gap-1">
             <button id="btnSpriteRotL" class="w-8 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer" aria-label="왼쪽으로 돌리기">&#8630;</button>
@@ -6440,28 +6440,26 @@
     }
 
     // =========================================================================
-    // 4.6 WALKING SPRITE ENGINE — Stardew-style
-    // 32x48 per frame, 4 directions x 3 walk frames (RPG Maker 3x4 sheet layout).
-    // Every body part is a simple shape shaded by a top-left light (sphere / cylinder normals)
-    // into a 5-step hue-shifted ramp (warm lights, purple shadows). Faces get cast shadows under
-    // hair and hat brims; outlines are tinted dark lines on the silhouette plus inner lines where
-    // a part overlaps another part.
+    // 4.6 WALKING SPRITE ENGINE — handheld-monster-RPG overworld style
+    // 16x24 per frame, ~2 heads tall, 4 directions x 3 walk frames (RPG Maker 3x4 sheet layout).
+    // Simple lit shapes (top-left light, 5-step hue-shifted ramps), dark tinted 1px outlines.
+    // Hats always win over hair: hair, tufts and hair add-ons never poke out above a hat.
     // =========================================================================
-    const SPRITE_W = 32;
-    const SPRITE_H = 48;
+    const SPRITE_W = 16;
+    const SPRITE_H = 26;
     const SPRITE_DIRS = ['down', 'left', 'right', 'up'];
     const SP_L = (() => { const v = [-0.52, -0.62, 0.58]; const n = Math.hypot(...v); return v.map(c => c / n); })();
 
     function spRamp(base, k = {}) {
       return [
-        mixHex(base, '#FFF3D2', k.hi ?? 0.55),
-        mixHex(base, '#FFF3D2', k.lt ?? 0.24),
+        mixHex(base, '#FFF3D2', k.hi ?? 0.5),
+        mixHex(base, '#FFF3D2', k.lt ?? 0.22),
         base,
         mixHex(base, '#3A2352', k.sh ?? 0.3),
         mixHex(base, '#2A1838', k.dp ?? 0.55)
       ];
     }
-    function spLevel(I) { return I > 0.9 ? 0 : I > 0.7 ? 1 : I > 0.3 ? 2 : I > -0.12 ? 3 : 4; }
+    function spLevel(I) { return I > 0.92 ? 0 : I > 0.68 ? 1 : I > 0.2 ? 2 : I > -0.2 ? 3 : 4; }
     function spLit(nx, ny) {
       const d = nx * nx + ny * ny;
       if (d > 1) { const s = 1 / Math.sqrt(d); nx *= s; ny *= s; }
@@ -6496,26 +6494,6 @@
       return { fringe, len: S[1], addon: S[2] || null };
     }
 
-    // Fringe bottom row per column (front view x = 6..25, side view local x = 7..16), for head centre y = 11
-    const SP_FRINGE = {
-      spiky:    [14, 13, 11, 10, 9, 10, 11, 9, 8, 10, 11, 9, 8, 9, 11, 10, 9, 11, 13, 14],
-      femme:    [16, 15, 12, 11, 10, 10, 11, 10, 9, 9, 9, 9, 10, 11, 10, 10, 11, 12, 15, 16],
-      straight: [17, 16, 11, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 16, 17],
-      side:     [13, 12, 10, 9, 8, 8, 8, 9, 9, 10, 10, 11, 12, 13, 14, 15, 15, 15, 14, 13],
-      open:     [12, 11, 8, 7, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 7, 8, 11, 12],
-      crop:     [11, 10, 8, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 8, 10, 11],
-      part:     [17, 16, 12, 10, 9, 8, 7, 6, 5, 4, 4, 5, 6, 7, 8, 9, 10, 12, 16, 17]
-    };
-    const SP_FRINGE_SIDE = {
-      spiky:    [11, 10, 9, 10, 11, 9, 8, 9, 8, 8],
-      femme:    [12, 12, 11, 10, 10, 9, 9, 9, 8, 8],
-      straight: [11, 11, 10, 10, 10, 10, 10, 9, 9, 9],
-      side:     [12, 11, 10, 9, 9, 8, 8, 8, 7, 7],
-      open:     [7, 6, 5, 5, 5, 5, 5, 5, 5, 5],
-      crop:     [8, 7, 6, 6, 6, 6, 6, 6, 6, 6],
-      part:     [12, 11, 10, 9, 8, 7, 6, 6, 6, 6]
-    };
-
     function drawSpriteFrame(cfg, dir, frame) {
       const W = SPRITE_W, H = SPRITE_H;
       const flip = dir === 'right';
@@ -6525,10 +6503,11 @@
       const X = (x) => flip ? W - 1 - x : x;
 
       // ---------- raster with depth / group / ramp per pixel ----------
-      const col = new Array(W * H).fill(null), lvA = new Int8Array(W * H).fill(-1), zA = new Float32Array(W * H).fill(-1e9);
-      const grpA = new Array(W * H).fill(null), rampA = new Array(W * H).fill(null);
+      const N = W * H;
+      const col = new Array(N).fill(null), lvA = new Int8Array(N).fill(-1), zA = new Float32Array(N).fill(-1e9);
+      const grpA = new Array(N).fill(null), rampA = new Array(N).fill(null);
       const at = (lx, y) => {
-        const sx = X(Math.round(lx)), sy = Math.round(y) + 2; // 2px headroom for buns / topknots
+        const sx = X(Math.round(lx)), sy = Math.round(y) + 2; // 2px headroom for ears / buns
         return (sx < 0 || sy < 0 || sx >= W || sy >= H) ? -1 : sy * W + sx;
       };
       const plot = (lx, y, P) => {
@@ -6540,9 +6519,9 @@
         l = Math.max(P.min ?? 0, Math.min(P.max ?? 4, l));
         col[i] = P.ramp[l]; lvA[i] = l; zA[i] = P.z; grpA[i] = P.grp; rampA[i] = P.ramp;
       };
-      // light models take LOCAL coordinates, evaluate in screen space so light always comes from the top-left
       const sphere = (cx, cy, rx, ry) => (x, y) => spLit((x - X(cx)) / rx, (y - cy) / ry);
       const cylV = (cx, r, ny = () => 0) => (x, y) => spLit(spClamp((x - X(cx)) / r) * 0.95, ny(y));
+      const flatLit = (ny = -0.2) => () => spLit(0, ny);
       const ell = (cx, cy, rx, ry, P, keep) => {
         for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
           for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
@@ -6567,15 +6546,6 @@
       const rect = (x0, y0, x1, y1, P) => {
         for (let y = Math.ceil(y0); y <= Math.floor(y1); y++) for (let x = Math.ceil(x0); x <= Math.floor(x1); x++) plot(x, y, P);
       };
-      const capsule = (x0, y0, x1, y1, r, Pf) => {
-        const dx = x1 - x0, dy2 = y1 - y0, L2 = dx * dx + dy2 * dy2 || 1;
-        for (let y = Math.floor(Math.min(y0, y1) - r); y <= Math.ceil(Math.max(y0, y1) + r); y++)
-          for (let x = Math.floor(Math.min(x0, x1) - r); x <= Math.ceil(Math.max(x0, x1) + r); x++) {
-            const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy2) / L2));
-            const ex = x - (x0 + dx * t), ey = y - (y0 + dy2 * t);
-            if (ex * ex + ey * ey < r * r) plot(x, y, Pf(t));
-          }
-      };
       const tint = (lx, y, c, grpOnly) => { const i = at(lx, y); if (i >= 0 && col[i] && (!grpOnly || grpA[i] === grpOnly)) col[i] = c; };
       const setLv = (lx, y, l, grpOnly) => {
         const i = at(lx, y);
@@ -6583,27 +6553,28 @@
         const nl = Math.max(0, Math.min(4, l)); lvA[i] = nl; col[i] = rampA[i][nl];
       };
       const nudge = (lx, y, d, grpOnly) => { const i = at(lx, y); if (i >= 0 && col[i] && (!grpOnly || grpA[i] === grpOnly)) setLv(lx, y, lvA[i] + d); };
-      const reramp = (lx, y, ramp, grpOnly, dl = 0) => {
+      const reramp = (lx, y, ramp, grpOnly, lv) => {
         const i = at(lx, y);
         if (i < 0 || !col[i] || (grpOnly && grpA[i] !== grpOnly)) return;
-        rampA[i] = ramp; lvA[i] = Math.max(0, Math.min(4, lvA[i] + dl)); col[i] = ramp[lvA[i]];
+        rampA[i] = ramp; if (lv != null) lvA[i] = lv; col[i] = ramp[lvA[i]];
       };
       const grpAt = (lx, y) => { const i = at(lx, y); return i < 0 ? null : grpA[i]; };
       const forEachGrp = (g, fn) => { for (let y = 0; y < H; y++) for (let lx = 0; lx < W; lx++) if (grpAt(lx, y) === g) fn(lx, y); };
+      const erase = (i) => { col[i] = null; lvA[i] = -1; zA[i] = -1e9; grpA[i] = null; rampA[i] = null; };
 
       // ---------- colours ----------
       const skinP = resolveSkin(cfg.skin);
       const SK = [skinP.light, mixHex(skinP.base, skinP.light, 0.45), skinP.base, skinP.s2 || mixHex(skinP.base, skinP.mid, 0.68), mixHex(skinP.mid, skinP.shadow, 0.35)];
       const hairP = resolveHair(cfg.hairColor);
-      const HR = spRamp(hairP.base, { hi: 0.5, lt: 0.22, sh: 0.32, dp: 0.58 });
-      const BR = spRamp(resolveHair(cfg.beardColor, hairP).base, { sh: 0.32, dp: 0.58 });
+      const HR = spRamp(hairP.base, { hi: 0.45, lt: 0.2, sh: 0.32, dp: 0.58 });
+      const BR = spRamp(resolveHair(cfg.beardColor, hairP).base);
       const eyeP = resolveEye(cfg.eyeColor);
       const outfit = resolveOutfit(cfg.outfitColor);
-      const CL = spRamp(outfit.base, { hi: 0.45, lt: 0.2 });
+      const CL = spRamp(outfit.base, { hi: 0.42, lt: 0.2 });
       const female = state.gender === 'female';
       const PT = spRamp(mixHex(outfit.dark, '#2E4470', 0.55));
       const SKIRT = spRamp(mixHex(outfit.base, outfit.dark, 0.45));
-      const SH = spRamp(female ? '#8C2B3A' : '#7A4A30');
+      const SH = spRamp(female ? '#8C2B3A' : '#4A4E6A');
       const WHITE = spRamp('#F4F2F8', { hi: 0.6, lt: 0.45, sh: 0.2, dp: 0.4 });
       const INNER = spRamp(outfit.inner);
       const GOLD = spRamp('#F2C94C');
@@ -6614,14 +6585,13 @@
 
       // ---------- proportions ----------
       const body = spriteBodyType(cfg);
-      const BP = { normal: { tw: 11, aw: 3, lw: 4, belly: 0, hrx: 8 }, fat: { tw: 15, aw: 4, lw: 5, belly: 1.5, hrx: 9 }, thin: { tw: 10, aw: 2, lw: 4, belly: 0, hrx: 7.5 } }[body];
-      const tw = BP.tw - (female && body !== 'fat' ? 1 : 0);
-      const cx = 15.5;
-      const dy = frame === 1 ? 0 : 1;                       // lower on the contact frames
+      const tw = { normal: 8, fat: 10, thin: 7 }[body] - (female && body === 'normal' ? 1 : 0);
+      const cx = 7.5;
+      const dy = frame === 1 ? 0 : 1;                       // knees bend on the step frames
       const step = frame === 1 ? 0 : (frame === 0 ? -1 : 1);
-      const hcy = 10 + dy, hrx = side ? 7.5 : BP.hrx, hry = 7.5;
-      const hcx = side ? 16 : cx;
-      const top = 19 + dy, waist = 28 + dy, hipB = 31 + dy, footTop = 42, ground = 44;
+      const hrx = side ? 6 : (body === 'fat' ? 7 : 6.5), hry = 6;
+      const hcx = side ? 8 : cx, hcy = 7 + dy;
+      const top = 13 + dy, waist = 17 + dy, footTop = 20, ground = 22;
       const os = cfg.outfit || 'tee';
       const longSleeve = ['suit', 'coat', 'hoodie', 'kimono'].includes(os);
       const bareArm = os === 'vest' || os === 'tank';
@@ -6629,641 +6599,409 @@
       const hat = cfg.hat && cfg.hat !== 'none' ? cfg.hat : null;
       const spec = spHairSpec(cfg);
       const ears = cfg.ears || 'human';
-      const oddAxis = (w) => (w % 2 ? 15 : 15.5);
+      const armRamp = os === 'coat' ? WHITE : CL;
 
       // ---------- wings (behind) ----------
       if (cfg.wings && cfg.wings !== 'none') {
         const lunar = cfg.wings.startsWith('lunarian');
         const WR = lunar ? spRamp('#2E2A3E', { hi: 0.4, lt: 0.2 }) : WHITE;
         const droop = cfg.wings === 'skypiean_down';
-        const k = lunar ? 1.2 : 1;
-        const shape = droop
-          ? [[0, -1], [4, -3], [8, -3], [11, -1], [12, 3], [12, 8], [10, 12], [7, 14], [4, 11], [1, 6]]
-          : [[0, -1], [3, -5], [7, -9], [10, -11], [11, -8], [11, -3], [10, 1], [11, 5], [8, 8], [5, 10], [2, 7], [0, 4]];
-        const wingZ = back ? 5 : 0.5;
-        const wing = (s) => {
-          const rx = side ? cx + 2 : cx + s * (tw / 2 - 2), ry0 = top + 2;
-          const pts = shape.map(([u, v]) => [rx + s * u * k, ry0 + v * k]);
-          const P = { ramp: WR, z: wingZ, grp: 'wing' + s, I: sphere(rx + s * 4, ry0 - 4, 11, 11) };
-          poly(pts, P);
-          // feather lines fanning from the root and darker feather tips on the lower edge
-          for (let f = 0; f < 3; f++) {
-            const [u1, v1] = droop ? [8 + f, 4 + f * 3] : [9, -4 + f * 4];
-            for (let t = 0.3; t <= 1; t += 0.1) nudge(Math.round(rx + s * u1 * k * t), Math.round(ry0 + 1 + (v1 * k - 1) * t), 1, 'wing' + s);
-          }
-          for (let x = 0; x < W; x++) for (let y = H - 2; y > 0; y--) {
-            if (grpAt(x, y) !== 'wing' + s) continue;
-            if (x % 3 === 0) nudge(x, y, 1);
-            break;
-          }
+        const shape = droop ? [[0, 0], [3, -1], [5, 1], [5, 5], [3, 7], [1, 4]] : [[0, 1], [2, -2], [4, -4], [5, -2], [5, 2], [3, 5], [1, 4]];
+        const wz = back ? 6 : 0.5;
+        const wing = (s, rx) => {
+          const ry = top - 1;
+          poly(shape.map(([u, v]) => [rx + s * u, ry + v]), { ramp: WR, z: wz, grp: 'wing', I: sphere(rx + s * 2, ry - 2, 5, 5) });
+          for (let v = -1; v <= 4; v += 2) nudge(rx + s * 3, ry + v, 1, 'wing');
         };
-        if (side) wing(1); else { wing(-1); wing(1); }
+        if (side) wing(1, cx + 1); else { wing(-1, cx - tw / 2 + 1.5); wing(1, cx + tw / 2 - 1.5); }
         if (cfg.wings === 'lunarian_flame' && !front) {
           const FL = ['#FFF5A0', '#FFD54A', '#FFA442', '#F26C24', '#D9363E'];
-          const fz = back ? 5.5 : 0.6;
-          const fx = side ? cx + 3 : cx;
-          poly([[fx - 6, top + 6], [fx - 8, top - 5], [fx - 4, top - 1], [fx - 2, top - 9], [fx, top - 3], [fx + 2, top - 10], [fx + 4, top - 2], [fx + 8, top - 6], [fx + 6, top + 6]],
-            { ramp: FL, z: fz, grp: 'flame', I: () => 0, mod: (x, y) => Math.max(0, Math.min(4, Math.round((top + 6 - y) / 3.2) + (Math.abs(x - fx) > 4 ? 1 : 0))) });
+          const fx = side ? cx + 2 : cx;
+          poly([[fx - 3, top + 2], [fx - 3, top - 3], [fx - 1, top - 1], [fx, top - 5], [fx + 1, top - 1], [fx + 3, top - 3], [fx + 3, top + 2]],
+            { ramp: FL, z: back ? 6.2 : 0.6, grp: 'flame', I: () => 0, mod: (x, y) => Math.max(0, Math.min(4, Math.round((top + 2 - y) / 1.6))) });
         }
       }
 
       // ---------- body ----------
-      const torsoNy = (y) => (y < top + 2 ? -0.55 : (y > waist - 2 ? 0.35 : 0));
-      let L, R; // torso edges (local)
+      const torsoNy = (y) => (y <= top ? -0.5 : (y >= waist ? 0.3 : 0));
+      let L, R;
       if (!side) {
-        L = cx - tw / 2 + 0.5; R = cx + tw / 2 - 0.5;
-        const b = BP.belly, wc = female ? 1 : 0;
-        poly([[L + 1.5, top - 0.5], [R - 1.5, top - 0.5], [R + 0.5, top + 1.5], [R + 0.5 + b - wc, waist - 3], [R + 0.5, waist + 0.5], [L - 0.5, waist + 0.5], [L - 0.5 - b + wc, waist - 3], [L - 0.5, top + 1.5]],
-          { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tw / 2 + 1.5, torsoNy) });
-        rect(cx - 1.5, 17 + dy, cx + 1.5, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
-        if (!female) rect(L, waist + 1, R, hipB, { ramp: PT, z: 2.8, grp: 'pants', I: cylV(cx, tw / 2 + 1.5, () => 0.1) });
-
+        L = Math.round(cx - tw / 2 + 0.5); R = L + tw - 1;
+        poly([[L + 0.5, top - 0.5], [R - 0.5, top - 0.5], [R + 0.5, top + 0.5], [R + 0.5, waist + 0.5], [L - 0.5, waist + 0.5], [L - 0.5, top + 0.5]],
+          { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tw / 2 + 1, torsoNy) });
         // legs + shoes
         for (const s of [-1, 1]) {
-          const x0 = s < 0 ? Math.round(cx - 1 - BP.lw + 0.5) : Math.round(cx + 1 + 0.5), x1 = x0 + BP.lw - 1;
-          const lift = (step === -1 && s < 0) || (step === 1 && s > 0) ? 2 : 0;
+          const x0 = s < 0 ? L + (body === 'fat' ? 1 : 0) : Math.round(cx + 1), x1 = s < 0 ? Math.round(cx - 1) : R - (body === 'fat' ? 1 : 0);
+          const lift = (step === -1 && s < 0) || (step === 1 && s > 0) ? 1 : 0;
           const lc = (x0 + x1) / 2;
           if (!longRobe) {
-            if (!female) rect(x0, hipB, x1, footTop - 1 - lift, { ramp: PT, z: 2.5, grp: 'leg' + s, I: cylV(lc, BP.lw / 2 + 0.8) });
-            else rect(x0 + (s < 0 ? 1 : 0), waist + 6, x1 - (s > 0 ? 1 : 0), footTop - 1 - lift, { ramp: SK, z: 2.5, grp: 'leg' + s, I: cylV(lc, BP.lw / 2 + 0.6) });
+            const legRamp = female ? SK : PT;
+            rect(x0 + (female ? (s < 0 ? 1 : 0) : 0), waist + 1, x1 - (female ? (s > 0 ? 1 : 0) : 0), footTop - lift, { ramp: legRamp, z: 2.5, grp: 'leg' + s, I: cylV(lc, 2) });
           }
-          const ft = footTop - lift;
-          const shoe = { ramp: SH, z: 2.6, grp: 'shoe' + s, I: cylV(lc, BP.lw / 2 + 1.2, (y) => (y <= ft ? -0.6 : (y >= ft + 3 ? 0.6 : 0))) };
-          for (let y = ft; y <= ground - lift; y++) {
-            const r = y - ft;
-            let a = s < 0 ? x0 - 1 : x0, b2 = s < 0 ? x1 : x1 + 1;
-            if (r === 0) { a = x0; b2 = x1; }
-            if (r === 3) { if (s < 0) a += 1; else b2 -= 1; }
-            for (let x = a; x <= b2; x++) plot(x, y, shoe);
-          }
-          if (front) setLv(s < 0 ? x0 : x0 + 1, ft + 1, 0, 'shoe' + s); // toe-cap shine
+          const sy0 = footTop + 1 - lift;
+          for (let y = sy0; y <= ground - lift; y++) for (let x = x0 - (s < 0 ? 1 : 0) * (y > sy0 ? 1 : 0); x <= x1 + (s > 0 ? 1 : 0) * (y > sy0 ? 1 : 0); x++)
+            plot(x, y, { ramp: SH, z: 2.6, grp: 'shoe' + s, I: cylV(lc, 2.5, (yy) => (yy === sy0 ? -0.6 : 0.4)) });
         }
-
+        if (!female) rect(Math.round(cx - 1), waist + 1, Math.round(cx), waist + 1, { ramp: PT, z: 2.55, grp: 'crotch', I: cylV(cx, 3) });
         // arms
         for (const s of [-1, 1]) {
-          const ax0 = s < 0 ? L - BP.aw : R + 1, ax1 = ax0 + BP.aw - 1, acx = (ax0 + ax1) / 2;
+          const ax0 = s < 0 ? L - 2 : R + 1, ax1 = ax0 + 1, acx = ax0 + 0.5;
           const fwd = (step === 1 && s < 0) || (step === -1 && s > 0);
-          const len = hipB - 1 - (fwd ? 1 : 0), grp = 'arm' + s;
-          const aI = cylV(acx, BP.aw / 2 + 0.7, (y) => (y <= top + 1 ? -0.5 : 0));
-          const sleeveEnd = bareArm ? top : (longSleeve ? len - 1 : top + 4);
-          const armRamp = os === 'coat' ? WHITE : CL;
-          const wide = os === 'kimono' ? 1 : 0;
-          for (let y = top + 1; y <= len; y++) {
-            const extra = wide && y > top + 4 && y <= sleeveEnd ? 1 : 0;
-            for (let x = ax0 - (s < 0 ? extra : 0); x <= ax1 + (s > 0 ? extra : 0); x++) {
-              if (y === top + 1 && (s < 0 ? x === ax0 : x === ax1)) continue;
-              plot(x, y, y <= sleeveEnd ? { ramp: armRamp, z: 4, grp, I: aI, bias: fwd ? 0 : -0.1 } : { ramp: SK, z: 4, grp, I: aI });
-            }
+          const handY = waist + (fwd ? 0 : 1), grp = 'arm' + s;
+          const sleeveEnd = bareArm ? top - 1 : (longSleeve ? handY - 1 : top + 1);
+          const aI = cylV(acx, 1.6, (y) => (y <= top + 0.5 ? -0.5 : 0));
+          for (let y = top + 0.5; y <= handY; y++) for (let x = ax0; x <= ax1; x++) {
+            if (y < top + 1 && (s < 0 ? x === ax0 : x === ax1)) continue;
+            plot(x, y, y <= sleeveEnd ? { ramp: armRamp, z: 4, grp, I: aI } : { ramp: SK, z: 4, grp, I: aI });
           }
-          if (!bareArm && !longSleeve) for (let x = ax0; x <= ax1; x++) nudge(x, sleeveEnd, 1, grp); // sleeve hem
-          ell(acx, len + 1, BP.aw / 2 + 0.35, 1.6, { ramp: SK, z: 4.1, grp, I: sphere(acx, len, BP.aw / 2 + 0.5, 2) });
+          if (os === 'kimono') plot(s < 0 ? ax0 - 1 : ax1 + 1, top + 2, { ramp: CL, z: 4, grp, I: aI, bias: -0.2 });
         }
-
-        // skirt / long robe
         if (female) {
-          const skirtBot = longRobe ? footTop - 0.5 : waist + 7.5, flare = longRobe ? 1.5 : 3.5;
-          poly([[L - 0.5, waist - 1.5], [R + 0.5, waist - 1.5], [R + flare, skirtBot], [L - flare, skirtBot]],
-            { ramp: longRobe ? CL : SKIRT, z: 3.5, grp: 'skirt', I: cylV(cx, tw / 2 + 4, (y) => (y < waist ? -0.3 : 0.15)) });
-          for (let x = Math.round(L) - 2; x <= Math.round(R) + 2; x += 3) for (let y = waist + 2; y <= skirtBot; y++) nudge(x, y, 1, 'skirt');
+          const sb = longRobe ? footTop : waist + 2, fl = longRobe ? 1 : 2;
+          poly([[L - 0.5, waist - 1.5], [R + 0.5, waist - 1.5], [R + fl, sb + 0.5], [L - fl, sb + 0.5]],
+            { ramp: longRobe ? CL : SKIRT, z: 3.5, grp: 'skirt', I: cylV(cx, tw / 2 + 2, (y) => (y < waist ? -0.3 : 0.2)) });
+          for (let x = L - 1; x <= R + 1; x += 2) nudge(x, sb, 1, 'skirt');
         }
       } else {
-        // ----- side view (local coordinates face left) -----
-        const tws = Math.round(tw * 0.72);
+        const tws = Math.max(5, tw - 2);
         L = Math.round(cx - tws / 2 + 0.5); R = L + tws - 1;
-        const b = BP.belly * 1.5;
-        poly([[L + 0.5, top - 0.5], [R - 0.5, top - 0.5], [R + 0.5, top + 1.5], [R + 0.5, waist + 0.5], [L - 0.5 - b, waist + 0.5], [L - 0.5 - b, waist - 3], [L - 0.5, top + 1.5]],
-          { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tws / 2 + 1.5, torsoNy) });
-        rect(15, 17 + dy, 18, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
-        if (!female) rect(L - b, waist + 1, R, hipB, { ramp: PT, z: 2.8, grp: 'pants', I: cylV(cx, tws / 2 + 1.5, () => 0.1) });
-
-        const ax = oddAxis(BP.lw);
-        const nearFwd = step === -1;
-        const legs = [
-          { near: false, fx: step === 0 ? ax + 1 : (nearFwd ? ax + 4 : ax - 4) },
-          { near: true, fx: step === 0 ? ax : (nearFwd ? ax - 4 : ax + 4) }
-        ];
+        const belly = body === 'fat' ? 1 : 0;
+        poly([[L + 0.5, top - 0.5], [R - 0.5, top - 0.5], [R + 0.5, top + 0.5], [R + 0.5, waist + 0.5], [L - 0.5 - belly, waist + 0.5], [L - 0.5 - belly, top + 2], [L - 0.5, top + 0.5]],
+          { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tws / 2 + 1, torsoNy) });
+        // legs: near / far, striding
+        const legs = [{ near: false, off: step === 0 ? 0.5 : (step === -1 ? 2 : -2) }, { near: true, off: step === 0 ? -0.5 : (step === -1 ? -2 : 2) }];
         for (const lg of legs) {
-          const isBack = step !== 0 && lg.fx > ax;
-          const lift = isBack ? 1 : 0;
-          const grp = lg.near ? 'legN' : 'legF';
-          const zL = lg.near ? 2.5 : 2.2, bias = lg.near ? 0 : -0.35;
-          const fy = footTop - 1 - lift;
+          const grp = lg.near ? 'legN' : 'legF', zL = lg.near ? 2.5 : 2.2, bias = lg.near ? 0 : -0.35;
+          const lift = step !== 0 && lg.off > 0 ? 1 : 0;
+          const lx0 = Math.round(cx - 1 + lg.off * 0.5), fx = Math.round(cx - 1 + lg.off);
           if (!longRobe) {
-            const r = (female ? BP.lw - 1 : BP.lw) / 2;
-            const hipY = female ? waist + 5 : hipB - 1;
-            const I = (x, y) => spLit(spClamp((x - X(ax + (lg.fx - ax) * Math.max(0, (y - hipY)) / Math.max(1, fy - hipY))) / (r + 0.6)) * 0.95, 0) + bias;
-            capsule(ax, hipY, lg.fx, fy, r, () => ({ ramp: female ? SK : PT, z: zL, grp, I }));
+            for (let y = waist + 1; y <= footTop - lift; y++) {
+              const t = (y - waist) / (footTop - waist);
+              const xx = Math.round(lx0 + (fx - lx0) * t);
+              for (let x = xx; x <= xx + 1; x++) plot(x, y, { ramp: female ? SK : PT, z: zL, grp, I: () => spLit(spClamp((x - xx - 0.5) * 0.8), 0) + bias });
+            }
           }
-          const ft = footTop - lift;
-          const shoe = { ramp: SH, z: zL + 0.1, grp: grp + 's', I: (x, y) => spLit(0, y <= ft ? -0.6 : (y >= ft + 3 ? 0.6 : 0)) + bias };
-          const heel = Math.round(lg.fx + BP.lw / 2 - 0.5);
-          for (let y = ft; y <= ground - lift; y++) {
-            const r = y - ft;
-            const toe = r === 0 ? heel - BP.lw + 1 : (r === 1 ? heel - BP.lw - 1 : heel - BP.lw - 2);
-            for (let x = toe; x <= heel; x++) plot(x, y, shoe);
-          }
+          const sy0 = footTop + 1 - lift;
+          for (let y = sy0; y <= ground - lift; y++) for (let x = fx - 1 - (y > sy0 ? 1 : 0); x <= fx + 1; x++)
+            plot(x, y, { ramp: SH, z: zL + 0.1, grp: grp + 's', I: () => spLit(0, y === sy0 ? -0.6 : 0.4) + bias });
         }
-
-        // arms: far arm behind the body, near arm in front, swinging opposite to the near leg
-        const armAx = oddAxis(BP.aw);
+        // arms swing opposite to the near leg; the far arm is mostly hidden behind the body
         for (const near of [false, true]) {
-          const swing = step === 0 ? 0 : ((nearFwd === near) ? 3 : -3);
-          const hx = armAx + swing, hy = hipB - 1.5;
-          const grp = near ? 'armN' : 'armF', zA2 = near ? 4 : 1.5, bias = near ? 0 : -0.4;
-          const r = BP.aw / 2;
-          const sleeveT = bareArm ? 0 : (longSleeve ? 0.92 : 0.38);
-          const armRamp = os === 'coat' ? WHITE : CL;
-          const I = (x, y) => spLit(spClamp((x - X(armAx + swing * Math.max(0, y - top) / (hy - top))) / (r + 0.7)) * 0.95, y <= top + 1 ? -0.5 : 0) + bias;
-          capsule(armAx, top + 1.5, hx, hy, r + (os === 'kimono' ? 0.4 : 0), (t) => ({ ramp: t <= sleeveT ? armRamp : SK, z: zA2, grp, I }));
-          ell(hx, hy + 1.2, r + 0.35, 1.6, { ramp: SK, z: zA2 + 0.1, grp, I: (x, y) => sphere(hx, hy, r + 0.5, 2)(x, y) + bias });
+          const swing = step === 0 ? 0 : ((step === -1) === near ? 1 : -1);
+          const grp = near ? 'armN' : 'armF', zA2 = near ? 4 : 1.5, bias = near ? 0 : -0.45;
+          const ax = Math.round(cx - 0.5);
+          for (let y = top + 1; y <= waist + 1; y++) {
+            const xx = ax + (y >= top + 3 ? swing : 0);
+            const isHand = y === waist + 1;
+            const sleeve = bareArm ? false : (longSleeve ? !isHand : y <= top + 2);
+            for (let x = xx; x <= xx + 1; x++) plot(x, y, { ramp: sleeve ? armRamp : SK, z: zA2, grp, I: () => spLit(x === xx ? -0.6 : 0.5, y <= top + 1 ? -0.5 : 0) + bias });
+          }
         }
-
         if (female) {
-          const skirtBot = longRobe ? footTop - 0.5 : waist + 7.5, flare = longRobe ? 1 : 2.5;
-          poly([[L - 0.5, waist - 1.5], [R + 0.5, waist - 1.5], [R + flare, skirtBot], [L - flare, skirtBot]],
-            { ramp: longRobe ? CL : SKIRT, z: 3.5, grp: 'skirt', I: cylV(cx, tws / 2 + 3, (y) => (y < waist ? -0.3 : 0.15)) });
-          for (let x = L - 1; x <= R + 1; x += 3) for (let y = waist + 2; y <= skirtBot; y++) nudge(x, y, 1, 'skirt');
+          const sb = longRobe ? footTop : waist + 2, fl = longRobe ? 0.5 : 1.5;
+          poly([[L - 0.5, waist - 1.5], [R + 0.5, waist - 1.5], [R + fl, sb + 0.5], [L - fl, sb + 0.5]],
+            { ramp: longRobe ? CL : SKIRT, z: 3.5, grp: 'skirt', I: cylV(cx, tws / 2 + 2, (y) => (y < waist ? -0.3 : 0.2)) });
         }
       }
 
       // ---------- outfit details ----------
       const torsoPx = (fn) => forEachGrp('torso', fn);
-      if (os === 'stripe') {
-        for (const g of ['torso', 'arm-1', 'arm1', 'armN', 'armF']) forEachGrp(g, (x, y) => { if ((y - top) % 3 === 1 && rampA[at(x, y)] === CL) reramp(x, y, INNER); });
-      }
-      if (!female && os !== 'kimono') {
-        torsoPx((x, y) => { if (y === waist) reramp(x, y, spRamp('#4A3428')); });
-        if (!back) { const bx = side ? L : cx - 0.5; tint(bx, waist, GOLD[1]); if (!side) tint(bx + 1, waist, GOLD[2]); }
-      }
-      if (os === 'kimono') {
-        torsoPx((x, y) => { if (y >= waist - 2) reramp(x, y, spRamp('#EADBB8')); });
-      }
-      if (os === 'coat') {
-        torsoPx((x, y) => { if (back || (side ? x >= R - 1 : Math.abs(x - cx) >= tw / 2 - 2.5)) reramp(x, y, WHITE); });
-        if (!side) for (const s of [-1, 1]) forEachGrp('arm' + s, (x, y) => { if (y <= top + 2) reramp(x, y, GOLD); });
-        else forEachGrp('armN', (x, y) => { if (y <= top + 2) reramp(x, y, GOLD); });
-      }
+      if (os === 'stripe') for (const g of ['torso', 'arm-1', 'arm1', 'armN', 'armF']) forEachGrp(g, (x, y) => { if ((y - top) % 2 === 1 && rampA[at(x, y)] === CL) reramp(x, y, INNER); });
+      if (!female && os !== 'kimono') torsoPx((x, y) => { if (y === waist) reramp(x, y, spRamp('#4A3428')); });
+      if (os === 'kimono') torsoPx((x, y) => { if (y === waist - 1 || y === waist) reramp(x, y, spRamp('#EADBB8')); });
+      if (os === 'coat') torsoPx((x, y) => { if (back || (side ? x >= R : Math.abs(x - cx) >= tw / 2 - 1.5)) reramp(x, y, WHITE); });
       if (!back) {
         if (!side) {
-          if (os === 'tee' || os === 'stripe') {
-            for (let x = cx - 2.5; x <= cx + 2.5; x++) reramp(x, top, SK, 'torso', 1);
-            for (let x = cx - 1.5; x <= cx + 1.5; x++) reramp(x, top + 1, SK, 'torso', 1);
-          } else if (os === 'vest') {
-            torsoPx((x, y) => { const w = 1.2 + (y - top) * 0.3; if (Math.abs(x - cx) < w) reramp(x, y, SK); else if (Math.abs(x - cx) < w + 1) nudge(x, y, -1); });
-            for (const s of [-1, 1]) { tint(cx + s * 2.5, top + 5, SK[3], 'torso'); tint(cx + s * 1.5, top + 5, SK[3], 'torso'); }
-          } else if (os === 'tank') {
-            torsoPx((x, y) => {
-              const strap = Math.abs(Math.abs(x - cx) - (tw / 2 - 2.5)) < 1;
-              if ((y <= top + 1 && !strap) || (Math.abs(x - cx) < 3.5 - (y - top) * 0.6)) reramp(x, y, SK);
-            });
-          } else if (os === 'suit' || os === 'coat') {
-            torsoPx((x, y) => {
-              const w = 2.6 - (y - top) * 0.42;
-              if (Math.abs(x - cx) < w) reramp(x, y, WHITE);
-              else if (Math.abs(x - cx) < w + 1 && y <= top + 6) setLv(x, y, 4);
-            });
-            const TIE = os === 'coat' ? spRamp('#2F5FA0') : RED;
-            for (let y = top + 1; y <= waist - 1; y++) { reramp(cx - 0.5, y, TIE, 'torso'); reramp(cx + 0.5, y, TIE, 'torso'); }
-          } else if (os === 'kimono') {
-            torsoPx((x, y) => {
-              const w = 2 - (y - top) * 0.32;
-              if (y < waist - 2 && Math.abs(x - cx) < w) reramp(x, y, SK);
-              else if (y < waist - 2 && Math.abs(x - cx) < w + 1.6) reramp(x, y, WHITE);
-            });
-          } else if (os === 'hoodie') {
-            const HOOD = spRamp(mixHex(outfit.base, outfit.dark, 0.4));
-            ell(cx, top + 0.5, 5.5, 2.2, { ramp: HOOD, z: 3.2, grp: 'hood', I: sphere(cx, top, 6, 3) });
-            for (let y = top + 3; y <= top + 7; y++) { tint(cx - 1.5, y, WHITE[1], 'torso'); tint(cx + 1.5, y, WHITE[1], 'torso'); }
-            for (let x = cx - 3.5; x <= cx + 3.5; x++) nudge(x, waist - 3, 1, 'torso');
-          }
+          if (os === 'vest' || os === 'tank') torsoPx((x, y) => { if (Math.abs(x - cx) < (os === 'vest' ? 1 : 2) && y <= (os === 'vest' ? waist - 1 : top + 1)) reramp(x, y, SK); });
+          else if (os === 'suit' || os === 'coat') {
+            torsoPx((x, y) => { if (Math.abs(x - cx) < 1.6 - (y - top) * 0.3) reramp(x, y, WHITE); });
+            for (let y = top + 1; y <= top + 3; y++) reramp(Math.round(cx), y, os === 'coat' ? spRamp('#2F5FA0') : RED, 'torso');
+          } else if (os === 'kimono') torsoPx((x, y) => { if (y < waist - 1 && Math.abs(x - cx) < 1.6 - (y - top) * 0.4) reramp(x, y, SK); else if (y < waist - 1 && Math.abs(x - cx) < 2.4 - (y - top) * 0.4) reramp(x, y, WHITE); });
+          else if (os === 'hoodie') { for (const s of [-1, 1]) { tint(cx + s * 0.5 - s, top + 1, WHITE[1], 'torso'); tint(cx + s * 0.5 - s, top + 2, WHITE[1], 'torso'); } }
+          else if (os === 'tee' || os === 'stripe') { reramp(Math.round(cx - 0.5), top, SK, 'torso'); reramp(Math.round(cx + 0.5), top, SK, 'torso'); }
         } else {
-          // side view: details sit on the front (left) edge of the torso
           torsoPx((x, y) => {
-            const e = x - L;
-            if (os === 'vest' && e <= 1) reramp(x, y, SK);
-            if ((os === 'suit' || os === 'coat') && e <= 1 && y <= top + 6) reramp(x, y, e === 0 ? (os === 'coat' ? spRamp('#2F5FA0') : RED) : WHITE);
-            if (os === 'kimono' && e <= 1 && y < waist - 2) reramp(x, y, e === 0 ? SK : WHITE);
-            if (os === 'tank' && y <= top + 1) reramp(x, y, SK);
-            if ((os === 'tee' || os === 'stripe') && e <= 1 && y === top) reramp(x, y, SK, null, 1);
+            if (x !== L) return;
+            if (os === 'vest') reramp(x, y, SK);
+            if ((os === 'suit' || os === 'coat') && y <= top + 2) reramp(x, y, WHITE);
+            if (os === 'kimono' && y < waist - 1) reramp(x, y, WHITE);
           });
-          if (os === 'hoodie') ell(R - 1, top + 1, 3, 2.5, { ramp: spRamp(mixHex(outfit.base, outfit.dark, 0.4)), z: 3.2, grp: 'hood', I: sphere(R - 1, top, 4, 3) });
         }
-      } else {
-        if (os === 'hoodie') ell(cx, top + 2.5, 5.5, 3.2, { ramp: spRamp(mixHex(outfit.base, outfit.dark, 0.4)), z: 3.6, grp: 'hood', I: sphere(cx, top + 1, 6, 4) });
-        if (os === 'tank') torsoPx((x, y) => { if (y <= top + 1 && Math.abs(Math.abs(x - cx) - (tw / 2 - 2.5)) >= 1) reramp(x, y, SK); });
+      }
+      if (os === 'hoodie' && !front) {
+        const HOOD = spRamp(mixHex(outfit.base, outfit.dark, 0.4));
+        if (back) ell(cx, top + 1, 3, 1.8, { ramp: HOOD, z: 3.6, grp: 'hood', I: sphere(cx, top, 3, 2) });
+        else ell(R, top + 1, 1.6, 1.8, { ramp: HOOD, z: 3.6, grp: 'hood', I: sphere(R, top, 2, 2) });
       }
 
       // ---------- head ----------
-      // face shape: how much the jaw narrows (k) and how late it starts narrowing (p)
       const [jawK, jawP] = ({
-        luffy: [0.2, 2], chubby: [0.14, 2.6], zoro: [0.16, 3], franky: [0.1, 3.5], kuma: [0.12, 3.5], wb: [0.12, 3],
-        sanji: [0.34, 1.6], doffy: [0.4, 1.4], gaunt: [0.3, 1.2], f_oval: [0.3, 1.8], f_cat: [0.42, 1.4], f_round: [0.18, 2.2],
-        f_slim: [0.36, 1.5], f_heart: [0.46, 1.5], f_petite: [0.24, 2]
+        luffy: [0.2, 2], chubby: [0.12, 2.6], zoro: [0.14, 3], franky: [0.08, 3.5], kuma: [0.1, 3.5], wb: [0.1, 3],
+        sanji: [0.3, 1.6], doffy: [0.36, 1.4], gaunt: [0.28, 1.2], f_oval: [0.26, 1.8], f_cat: [0.36, 1.4], f_round: [0.16, 2.2],
+        f_slim: [0.32, 1.5], f_heart: [0.4, 1.5], f_petite: [0.22, 2]
       })[cfg.face] || [0.2, 2];
       const headP = { ramp: SK, z: 7, grp: 'head', I: sphere(hcx - 1, hcy - 1, hrx + 1, hry + 1.5) };
       ell(hcx, hcy, hrx, hry, headP, (x, y) => {
         if (y <= hcy) return true;
         const t = (y - hcy) / hry;
-        const k = side ? (x > hcx ? 0.38 : jawK * 0.5) : jawK;
+        const k = side ? (x > hcx ? 0.3 : jawK * 0.6) : jawK;
         return Math.abs(x - hcx) < hrx * (1 - k * Math.pow(t, jawP));
       });
-      if (!side) {
-        for (const s of [-1, 1]) {
-          const ex = cx + s * (hrx - 0.2);
-          ell(ex, hcy + 1.5, 1.5, 2.1, { ramp: SK, z: 6.5, grp: 'ear', I: sphere(ex, hcy + 1, 2, 3) });
-          if (front) setLv(ex, hcy + 1.5, 3, 'ear');
-        }
-      } else {
-        ell(18, hcy + 2, 1.6, 2.2, { ramp: SK, z: 7.5, grp: 'ear', I: sphere(18, hcy + 1, 2.2, 3) });
-        setLv(18, hcy + 2, 3, 'ear'); setLv(18, hcy + 3, 3, 'ear');
-        plot(8, hcy + 3, headP); // nose tip
-      }
+      if (side) { plot(hcx - hrx - 0.4, hcy + 2, headP); setLv(hcx + 1, hcy + 2, 3, 'head'); setLv(hcx + 1, hcy + 3, 3, 'head'); }
 
       // ---------- hair ----------
-      const hairI = sphere(hcx - 1.5, hcy - 3.5, hrx + 3, hry + 3);
+      const hairI = sphere(hcx - 1.5, hcy - 3, hrx + 2.5, hry + 2);
       const HP = { ramp: HR, z: 8, grp: 'hair', I: hairI };
-      const HBP = (z = 1) => ({ ramp: HR, z, grp: 'hairback', I: hairI, bias: -0.1 });
+      const HBP = { ramp: HR, z: 1, grp: 'hairback', I: hairI, bias: -0.15 };
       const hasCap = spec.fringe !== 'none';
       const isLong = spec.len === 'long', isMed = spec.len === 'medium';
-      const shine = (x0, x1, y) => { for (let x = x0; x <= x1; x++) if ((x * 7 + y) % 5 !== 0) setLv(x, y, (x - x0) < (x1 - x0) * 0.6 ? 0 : 1, 'hair'); };
-
-      // back hair volume (behind head)
-      if (isMed || isLong) {
-        if (!side) {
-          if (isMed) ell(cx, hcy + 1, hrx + 2, hry + 1.5, HBP(back ? 8.5 : 1), (x, y) => y <= hcy + 9);
-          else poly([[cx - hrx - 1.5, hcy - 2], [cx + hrx + 1.5, hcy - 2], [cx + hrx + 2.5, hcy + 17], [cx + hrx, hcy + 21], [cx - hrx, hcy + 21], [cx - hrx - 2.5, hcy + 17]], HBP(back ? 4.5 : 1));
-        } else {
-          if (isMed) ell(18.5, hcy + 1, 7.5, hry + 1.5, HBP(1), (x, y) => y <= hcy + 9 && x >= 14);
-          else poly([[14, hcy - 2], [25, hcy - 2], [26.5, hcy + 18], [24, hcy + 21], [18, hcy + 20], [17, hcy + 8]], HBP(3.5));
+      const sideLen = isLong ? hcy + 4 : (isMed ? hcy + 3 : hcy + 1);
+      const fringeFront = (x) => {
+        const u = x - cx, au = Math.abs(u);
+        if (au >= hrx - 1.2) return spec.fringe === 'open' || spec.fringe === 'crop' ? hcy - 1 : sideLen;
+        switch (spec.fringe) {
+          case 'spiky': return hcy - 1 + ((Math.round(x) % 2) ? 0 : -1) + (au > 3 ? 1 : 0);
+          case 'femme': return hcy - 1 + (au < 1 ? -1 : 0) + (au > 3.5 ? 1 : 0);
+          case 'straight': return hcy;
+          case 'side': return hcy - 3 + Math.round((u + hrx) * 0.45);
+          case 'open': return hcy - 3;
+          case 'crop': return hcy - 3;
+          case 'part': return hcy - 4 + Math.round(au * 0.8);
+          default: return hcy - 1;
         }
-        forEachGrp('hairback', (x, y) => { if ((x + (back ? 1 : 0)) % 4 === 0 && y > hcy) nudge(x, y, 1); });
+      };
+      if (isMed || isLong) {
+        const bot = hcy + (isLong ? 9 : 5);
+        if (!side) poly([[cx - hrx - 0.5, hcy - 2], [cx + hrx + 0.5, hcy - 2], [cx + hrx + 1, bot - 1], [cx + hrx - 1, bot], [cx - hrx + 1, bot], [cx - hrx - 1, bot - 1]], { ...HBP, z: back ? 4.5 : 1 });
+        else poly([[hcx + 1, hcy - 2], [hcx + hrx + 0.5, hcy - 2], [hcx + hrx + 0.5, bot - 2], [hcx + hrx - 1.5, bot - 1], [hcx + 2, bot - 2]], { ...HBP, z: 3.4 });
+        forEachGrp('hairback', (x, y) => { if (x % 3 === 0 && y > hcy) nudge(x, y, 1); });
       }
-
       if (hasCap) {
         if (front) {
-          const fr = SP_FRINGE[spec.fringe] || SP_FRINGE.spiky;
-          const fAt = (x) => fr[Math.max(0, Math.min(19, Math.round(x - cx + 9.5)))] + hcy - 11;
-          ell(cx, hcy - 1, hrx + 1, hry + 1, HP, (x, y) => y <= fAt(x));
-          if (isMed || isLong || spec.fringe === 'straight') {
-            const lockEnd = hcy + (isLong || spec.fringe === 'straight' ? 10 : 8);
-            for (const s of [-1, 1]) {
-              const xo = cx + s * (hrx + 1), xi = cx + s * (hrx - 1.5);
-              poly([[Math.min(xo, xi) - 0.5, hcy - 4], [Math.max(xo, xi) + 0.5, hcy - 4], [Math.max(xo, xi) + 0.5 - (s < 0 ? 1 : 0), lockEnd], [Math.min(xo, xi) - 0.5 + (s > 0 ? 1 : 0), lockEnd]], HP);
-            }
-          }
-          // clump separations between fringe tips, darker tips
-          for (let i = 1; i < 19; i++) {
-            const x = cx - 9.5 + i, a = fr[i - 1], b = fr[i], c = fr[i + 1];
-            if (b < a && b < c) { setLv(x, b + hcy - 11, 4, 'hair'); nudge(x, b + hcy - 12, 1, 'hair'); }
-            if (b > a && b > c) nudge(x, b + hcy - 11, 1, 'hair');
-          }
-          shine(cx - 6, cx + 1, hcy - 6);
-          shine(cx - 5, cx - 1, hcy - 7);
+          ell(cx, hcy - 0.5, hrx + 0.6, hry + 0.6, HP, (x, y) => y <= fringeFront(x));
+          if (spec.fringe === 'spiky' || spec.fringe === 'femme') for (let x = 2; x <= 13; x++) { const b = fringeFront(x); if (b < fringeFront(x - 1) && b < fringeFront(x + 1)) nudge(x, b, 1, 'hair'); }
         } else if (back) {
-          const nape = hcy + (spec.len === 'short' ? 6 : 9);
-          ell(cx, hcy - 0.5, hrx + 1, hry + 1, HP, (x, y) => y <= nape);
-          for (const ox of [-6, -2.5, 1, 4.5]) for (let y = hcy - 3; y <= nape; y++) nudge(Math.round(cx + ox + (y - hcy) * (ox / 12)), y, 1, 'hair');
-          shine(cx - 6, cx + 1, hcy - 6);
-          shine(cx - 5, cx - 1, hcy - 7);
+          ell(cx, hcy - 0.5, hrx + 0.6, hry + 0.6, HP, (x, y) => y <= hcy + (spec.len === 'short' ? 3 : 5));
+          for (const ox of [-3, 0, 3]) for (let y = hcy - 2; y <= hcy + 3; y++) nudge(Math.round(cx + ox + (y - hcy) * ox / 8), y, 1, 'hair');
         } else {
-          const fr = SP_FRINGE_SIDE[spec.fringe] || SP_FRINGE_SIDE.spiky;
-          const covEar = spec.len !== 'short';
-          ell(16.5, hcy - 1, 9.5, hry + 1, HP, (x, y) => {
-            if (x <= 16) return y <= fr[Math.max(0, Math.min(9, x - 7))] + hcy - 11;
-            if (!covEar && x <= 20 && y > hcy - 1) return false;
-            return y <= hcy + (spec.len === 'short' ? 6 : 9);
+          const frontB = { spiky: hcy - 1, femme: hcy, straight: hcy, side: hcy, open: hcy - 3, crop: hcy - 3, part: hcy - 1 }[spec.fringe] ?? hcy - 1;
+          ell(hcx + 0.3, hcy - 0.5, hrx + 0.8, hry + 0.6, HP, (x, y) => {
+            if (x <= hcx - 2) return y <= frontB + ((x % 2) && spec.fringe === 'spiky' ? -1 : 0);
+            if (spec.len === 'short' && x >= hcx && x <= hcx + 2 && y >= hcy + 1) return false; // ear shows
+            return y <= hcy + (spec.len === 'short' ? 3 : 5);
           });
-          for (let x = 8; x <= 16; x++) { const b = fr[Math.max(0, Math.min(9, x - 7))] + hcy - 11; if (x % 3 === 0) nudge(x, b, 1, 'hair'); }
-          for (const ox of [3, 6]) for (let y = hcy - 4; y <= hcy + 5; y++) nudge(Math.round(16.5 + ox + (y - hcy) * 0.15), y, 1, 'hair');
-          shine(10, 16, hcy - 6);
-          shine(11, 15, hcy - 7);
+          for (let y = hcy - 3; y <= hcy + 2; y++) nudge(hcx + 3, y, 1, 'hair');
+        }
+        // shine band
+        const sy = hcy - 4;
+        for (let x = Math.round(hcx - 4); x <= Math.round(hcx - 1); x++) setLv(x, sy, x === Math.round(hcx - 1) ? 1 : 0, 'hair');
+        // spiky tufts on top (never with a hat)
+        if (!hat && (spec.fringe === 'spiky' || spec.fringe === 'side')) {
+          const tips = side ? [[hcx - 3, hcy - 7], [hcx + 1, hcy - 7.5], [hcx + 5, hcy - 6], [hcx + 7, hcy - 3]] : (back ? [[cx - 4, hcy - 6.5], [cx, hcy - 7.5], [cx + 4, hcy - 6.5], [cx - 7, hcy - 2], [cx + 7, hcy - 2]] : [[cx - 4, hcy - 6.5], [cx, hcy - 7.5], [cx + 4, hcy - 6.5], [cx - 7, hcy - 1], [cx + 7, hcy - 1]]);
+          for (const [tx, ty] of tips) plot(tx, ty, HP);
         }
       }
-      // messy tufts that break the round silhouette (spiky / side / crop cuts)
-      const tuftLen = { spiky: 2.8, side: 2.2, crop: 1.4, part: 1.6 }[spec.fringe] || 0;
-      if (hasCap && tuftLen && spec.len !== 'long') {
-        const tcx = side ? 16.5 : cx, tcy = hcy - 1.5, trx = (side ? 9.5 : hrx + 1), try_ = hry + 1;
-        const deg = side ? [-160, -128, -96, -66, -38, -10, 18, 44] : (back ? [-178, -150, -122, -94, -66, -38, -10, 18, 162, 198] : [-172, -146, -118, -90, -62, -34, -8]);
-        const sweep = side ? 1.2 : 0.7;
-        const tips = [];
-        deg.forEach((d, k) => {
-          const a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
-          if (hat && sn < -0.3) return; // under a hat only the side tufts poke out
-          const ex = tcx + trx * c, ey2 = tcy + try_ * sn;
-          const tx = -sn, ty = c;
-          const len = (tuftLen + ((k * 37) % 3) * 0.45) * (sn < -0.8 ? 0.6 : 1);
-          const tip = [ex + c * len + tx * sweep, ey2 + sn * len + ty * sweep];
-          tips.push(tip);
-          poly([[ex - tx * 1.9 - c * 1.2, ey2 - ty * 1.9 - sn * 1.2], tip, [ex + tx * 1.9 - c * 1.2, ey2 + ty * 1.9 - sn * 1.2]], HP);
-          // dark notch between tufts
-          if (k > 0 && !hat) {
-            const pa = (deg[k - 1] + d) / 2 * Math.PI / 180;
-            for (let r = 0; r <= 1.5; r += 0.75) nudge(Math.round(tcx + (trx - r) * Math.cos(pa)), Math.round(tcy + (try_ - r) * Math.sin(pa)), 1, 'hair');
-          }
-        });
-        // a lit streak on each upper tuft
-        for (const [tx2, ty2] of tips) if (ty2 < tcy - 3) nudge(Math.round((tx2 * 2 + tcx) / 3), Math.round((ty2 * 2 + tcy) / 3), -1, 'hair');
-      }
-      // special styles
-      if (spec.len === 'bald' && !hat) { setLv(hcx - 3, hcy - 6, 0, 'head'); setLv(hcx - 2, hcy - 6, 0, 'head'); setLv(hcx - 3, hcy - 5, 0, 'head'); }
-      if (spec.len === 'mohawk' && !hat) {
-        if (!side) poly([[cx - 2, hcy - 4], [cx - 2.5, hcy - 9], [cx - 1, hcy - 8], [cx, hcy - 11], [cx + 1, hcy - 8], [cx + 2.5, hcy - 9], [cx + 2, hcy - 4]], HP);
-        else poly([[10, hcy - 5], [11, hcy - 9], [14, hcy - 8], [16, hcy - 11], [18, hcy - 8], [21, hcy - 9], [23, hcy - 5]], HP);
-      }
+      if (spec.len === 'mohawk' && !hat) { if (!side) rect(cx - 0.5, hcy - 8, cx + 0.5, hcy - 4, HP); else poly([[hcx - 3, hcy - 6], [hcx, hcy - 8], [hcx + 4, hcy - 7], [hcx + 5, hcy - 4], [hcx - 3, hcy - 4]], HP); }
+      if (spec.len === 'bald' && !hat) setLv(hcx - 2, hcy - 4, 0, 'head');
       if (spec.len === 'chonmage') {
         const BLUE = SK.map(c => mixHex(c, '#7C8CB8', 0.2));
-        forEachGrp('head', (x, y) => { if (y < hcy - 3) reramp(x, y, BLUE); });
-        if (!side) {
-          for (const s of [-1, 1]) rect(cx + s * (hrx - 1) - 1, hcy - 4, cx + s * (hrx - 1) + 1, hcy + 3, HP);
-          if (back) ell(cx, hcy + 1, hrx + 0.5, 5, HP, (x, y) => y >= hcy - 2);
-          if (!hat) { rect(cx - 1, hcy - 11, cx + 1, hcy - 6, { ...HP, z: 8.4 }); for (let x = cx - 1; x <= cx + 1; x++) reramp(x, hcy - 8, spRamp('#F5E6C4'), 'hair'); }
-        } else {
-          ell(20, hcy + 1, 5, 5.5, HP, (x, y) => !(x <= 19 && y > hcy - 1 && y < hcy + 5));
-          if (!hat) { poly([[13, hcy - 8], [20, hcy - 9], [21, hcy - 7], [14, hcy - 6.5]], { ...HP, z: 8.4 }); reramp(17, hcy - 8, spRamp('#F5E6C4'), 'hair'); }
-        }
+        forEachGrp('head', (x, y) => { if (y < hcy - 2) reramp(x, y, BLUE); });
+        if (!side) for (const s of [-1, 1]) rect(cx + s * (hrx - 0.5) - 0.5, hcy - 2, cx + s * (hrx - 0.5) + 0.5, hcy + 2, HP);
+        else ell(hcx + 3, hcy + 1, 3, 3, HP, (x, y) => x > hcx + 1);
+        if (back) ell(cx, hcy + 1, hrx, 3, HP, (x, y) => y >= hcy - 1);
+        if (!hat) rect(hcx - 0.5, hcy - 8, hcx + 0.5, hcy - 5, { ...HP, z: 8.4 });
       }
-      // add-ons
-      const RIB = RED;
-      if (spec.addon === 'afro') {
-        ell(side ? 17 : cx, hcy - 2, (side ? 11 : hrx + 4), hry + 2.5, { ramp: HR, z: 6.6, grp: 'hairback', I: hairI, mod: (x, y) => ((x * 3 + y * 7) % 5 === 0 ? 1 : 0) });
-      }
+      // add-ons (top-of-head ones are skipped under a hat)
+      if (spec.addon === 'afro' && !hat) ell(hcx, hcy - 1.5, hrx + 2, hry + 1.5, { ramp: HR, z: 6.6, grp: 'hairback', I: hairI, mod: (x, y) => ((x * 3 + y * 5) % 4 === 0 ? 1 : 0) });
       if (spec.addon === 'pony') {
-        if (back) { poly([[cx - 2, hcy - 3], [cx + 2, hcy - 3], [cx + 3, hcy + 8], [cx + 1, hcy + 14], [cx - 1, hcy + 14], [cx - 3, hcy + 8]], { ...HP, z: 8.5 }); rect(cx - 2, hcy - 4, cx + 1, hcy - 3, { ramp: RIB, z: 9, grp: 'ribbon', I: hairI }); }
-        else if (side) { poly([[22, hcy - 5], [26, hcy - 4], [28, hcy + 5], [26.5, hcy + 12], [24.5, hcy + 6], [22, hcy - 1]], { ...HP, z: 7.8 }); rect(22, hcy - 5, 23, hcy - 3, { ramp: RIB, z: 9, grp: 'ribbon', I: hairI }); }
+        if (back) rect(cx - 0.5, hcy, cx + 0.5, hcy + 6, { ...HP, z: 8.5 });
+        else if (side) poly([[hcx + 5, hcy - 2], [hcx + 7.5, hcy], [hcx + 7, hcy + 5], [hcx + 5.5, hcy + 3]], { ...HP, z: 7.8 });
       }
       if (spec.addon === 'twin' || spec.addon === 'lowtwin') {
-        const low = spec.addon === 'lowtwin';
-        const ty = low ? hcy + 3 : hcy - 6, zt = low ? 4.5 : (back ? 8.5 : 6.4);
-        const tail = (s, bx) => {
-          poly([[bx, ty], [bx + s * 4, ty + 1], [bx + s * 5, ty + 9], [bx + s * 3, ty + (low ? 13 : 17)], [bx + s * 1.5, ty + 8]], { ...HP, z: zt });
-          rect(Math.min(bx, bx + s * 2), ty - 1, Math.max(bx, bx + s * 2), ty, { ramp: RIB, z: zt + 0.5, grp: 'ribbon', I: hairI });
-        };
-        if (side) tail(1, 21); else { tail(-1, cx - hrx + 1); tail(1, cx + hrx - 1); }
+        const ty = spec.addon === 'lowtwin' ? hcy + 2 : hcy - 3;
+        const tail = (s, bx) => poly([[bx, ty], [bx + s * 2.5, ty + 1], [bx + s * 2.5, ty + 6], [bx + s * 1, ty + 7]], { ...HP, z: back ? 8.5 : 6.4 });
+        if (side) tail(1, hcx + 5); else { tail(-1, cx - hrx); tail(1, cx + hrx); }
       }
       if (!hat && (spec.addon === 'bun' || spec.addon === 'shimada')) {
-        const big = spec.addon === 'shimada';
-        const bx = side ? 18.5 : cx;
-        ell(bx, hcy - 9, big ? 5.5 : 3.6, big ? 3.2 : 2.7, { ...HP, z: 8.2 });
-        if (big && !side) { ell(cx - hrx, hcy - 3, 2.2, 3.5, { ...HP, z: 8.1 }); ell(cx + hrx, hcy - 3, 2.2, 3.5, { ...HP, z: 8.1 }); }
-        if (big) {
-          for (let k2 = 0; k2 < 6; k2++) { tint(bx - 4 - k2 * 0.8, hcy - 10 - k2 * 0.5, RED[2]); tint(bx + 4 + k2 * 0.8, hcy - 10 - k2 * 0.5, GOLD[1]); }
-          tint(bx + 2, hcy - 11, PINK[1]); tint(bx + 3, hcy - 11, PINK[2]);
-        }
-        nudge(bx - 1, hcy - 10, -2, 'hair');
+        ell(hcx, hcy - 6.5, spec.addon === 'shimada' ? 3.5 : 2.2, 1.8, { ...HP, z: 8.2 });
+        if (spec.addon === 'shimada') { tint(hcx - 3, hcy - 7, RED[2]); tint(hcx + 3, hcy - 7, GOLD[1]); }
       }
       if (!hat && spec.addon === 'oden') {
-        const bx = side ? 17.5 : cx;
-        poly([[bx - 1.5, hcy - 6.5], [bx - 7, hcy - 9], [bx - 3, hcy - 10], [bx, hcy - 11.5], [bx + 3, hcy - 10], [bx + 7, hcy - 9], [bx + 1.5, hcy - 6.5]], { ...HP, z: 8.3 });
-        rect(bx - 1, hcy - 7.5, bx + 1, hcy - 6.5, { ramp: spRamp('#F5E6C4'), z: 8.5, grp: 'ribbon', I: hairI });
+        poly([[hcx - 1, hcy - 5], [hcx - 4, hcy - 7], [hcx, hcy - 8], [hcx + 4, hcy - 7], [hcx + 1, hcy - 5]], { ...HP, z: 8.3 });
+        tint(hcx, hcy - 6, '#F5E6C4');
       }
 
-      // ---------- animal ears ----------
-      if (!hat || ears === 'rabbit_fold') {
-        const EP = (s) => ({ ramp: ER, z: 9, grp: 'aear' + s, I: hairI });
-        const pair = (fn) => { if (side) fn(1, 17.5); else { fn(-1, cx - 4.5); fn(1, cx + 4.5); } };
-        if (ears === 'rabbit') pair((s, x) => {
-          ell(x, hcy - 12, 1.9, 4.8, EP(s));
-          for (let y = hcy - 15; y <= hcy - 9; y++) reramp(x, y, PINK, 'aear' + s);
-        });
+      // ---------- animal ears (only without a hat, except lop ears that hang down) ----------
+      const EP = { ramp: ER, z: 9, grp: 'aear', I: hairI };
+      const pair = (fn) => { if (side) fn(1, hcx + 1); else { fn(-1, cx - 3.5); fn(1, cx + 3.5); } };
+      if (!hat) {
+        if (ears === 'rabbit') pair((s, x) => { ell(x, hcy - 7, 1.2, 2.8, EP); tint(x, hcy - 7, PINK[2], 'aear'); tint(x, hcy - 8, PINK[2], 'aear'); });
         else if (ears === 'cat' || ears === 'wolf' || ears === 'fox') pair((s, x) => {
-          const big = ears === 'wolf' ? 1 : 0;
-          poly([[x - 3 - big, hcy - 6], [x + (side ? 0 : s * -1), hcy - 12 - big], [x + 3 + big, hcy - 6]], EP(s));
-          poly([[x - 1.5, hcy - 6.5], [x + (side ? 0 : s * -0.5), hcy - 10], [x + 1.5, hcy - 6.5]], { ...EP(s), ramp: ears === 'fox' ? WHITE : PINK, z: 9.1 });
+          poly([[x - 2, hcy - 4], [x, hcy - 8 - (ears === 'wolf' ? 1 : 0)], [x + 2, hcy - 4]], EP);
+          tint(x, hcy - 5, ears === 'fox' ? WHITE[1] : PINK[2], 'aear');
         });
-        else if (ears === 'bear') pair((s, x) => { const ex = side ? x : x + s * 1.5; ell(ex, hcy - 8, 2.8, 2.6, { ...EP(s), z: 7.8 }); tint(ex, hcy - 8, PINK[2]); });
-        else if (ears === 'rabbit_fold') {
-          const lop = (s, x0) => {
-            poly([[x0, hcy - 7], [x0 + s * 3.5, hcy - 6], [x0 + s * 5, hcy + 2], [x0 + s * 4.5, hcy + 7], [x0 + s * 2.5, hcy + 7], [x0 + s * 2, hcy - 1], [x0 - s * 0.5, hcy - 4]], { ...EP(s), z: 9.2 });
-            for (let y = hcy - 2; y <= hcy + 5; y++) reramp(x0 + s * 3.5, y, PINK, 'aear' + s);
-          };
-          if (side) lop(1, 16); else { lop(-1, cx - 5.5); lop(1, cx + 5.5); }
-        } else if (ears === 'fin') {
-          const FIN = SK.map(c => mixHex(c, '#3B8CC4', 0.25));
-          if (!side) for (const s of [-1, 1]) poly([[cx + s * (hrx - 1), hcy - 1], [cx + s * (hrx + 3), hcy - 3], [cx + s * (hrx + 2), hcy + 1], [cx + s * (hrx + 3), hcy + 4], [cx + s * (hrx - 1), hcy + 4]], { ramp: FIN, z: 6.6, grp: 'fin' + s, I: hairI });
-          else poly([[17, hcy - 1], [22, hcy - 3], [21, hcy + 1], [22, hcy + 4], [17, hcy + 4]], { ramp: FIN, z: 7.6, grp: 'fin', I: hairI });
-        }
+        else if (ears === 'bear') pair((s, x) => { ell(x + (side ? 0 : s), hcy - 5.5, 1.8, 1.6, { ...EP, z: 7.8 }); });
+      }
+      if (ears === 'rabbit_fold') {
+        const lop = (s, x0) => { poly([[x0, hcy - 5], [x0 + s * 2.5, hcy - 4], [x0 + s * 3, hcy + 2], [x0 + s * 1.5, hcy + 3], [x0 + s * 1, hcy - 2]], { ...EP, z: 9.2 }); };
+        if (side) lop(1, hcx + 1); else { lop(-1, cx - hrx + 1); lop(1, cx + hrx - 1); }
+      }
+      if (ears === 'fin') {
+        const FIN = SK.map(c => mixHex(c, '#3B8CC4', 0.25));
+        if (!side) for (const s of [-1, 1]) poly([[cx + s * (hrx - 0.5), hcy], [cx + s * (hrx + 2), hcy - 1], [cx + s * (hrx + 1.5), hcy + 3], [cx + s * (hrx - 0.5), hcy + 2]], { ramp: FIN, z: 6.6, grp: 'fin', I: hairI });
+        else poly([[hcx, hcy], [hcx + 3, hcy - 1], [hcx + 2.5, hcy + 3], [hcx, hcy + 2]], { ramp: FIN, z: 7.6, grp: 'fin', I: hairI });
       }
 
       // ---------- hats ----------
+      let hatBottom = -1; // hair & ears above this row are removed so nothing pokes out of the hat
       if (hat) {
-        const hx = side ? 16.5 : cx, y0 = dy;
-        const weave = (x, y) => ((x + 2 * y) % 4 === 0 ? 1 : 0);
-        const crownP = (ramp, extra = {}) => ({ ramp, z: 11, grp: 'hat', I: sphere(hx - 1.5, 3 + y0, hrx, 7), ...extra });
-        const brimP = (ramp, extra = {}) => ({ ramp, z: 10.5, grp: 'hatbrim', I: (x, y) => spLit(spClamp((x - X(hx)) / 16) * 0.5, -0.5), ...extra });
-        const spots = (ramp) => { for (const [u, v] of [[-5, 4], [-1, 3], [3, 5], [6, 3], [-3, 7], [1, 7]]) { reramp(hx + u, v + y0, ramp, 'hat'); reramp(hx + u + 1, v + y0, ramp, 'hat'); } };
+        const hx = hcx, y0 = dy;
+        const crownP = (ramp, extra = {}) => ({ ramp, z: 11, grp: 'hat', I: sphere(hx - 1.5, 2 + y0, hrx, 4.5), ...extra });
+        const brimP = (ramp, extra = {}) => ({ ramp, z: 10.5, grp: 'hatbrim', I: flatLit(-0.4), ...extra });
+        const domeKeep = (yb) => (x, y) => y <= yb + y0;
         if (hat === 'strawhat') {
           const ST = spRamp('#F0C24A', { hi: 0.5, lt: 0.25 });
-          ell(hx, 4.5 + y0, 7, 4.5, crownP(ST, { mod: weave }), (x, y) => y <= 7 + y0);
-          ell(hx, 4.5 + y0, 7, 4.5, crownP(RED, { z: 11.2 }), (x, y) => y >= 6 + y0 && y <= 7 + y0);
-          ell(hx, 8 + y0, side ? 13.5 : 14.5, side ? 1.5 : 1.9, brimP(ST, { mod: weave }));
+          ell(hx, 3.5 + y0, 4.6, 3.2, crownP(ST, { mod: (x, y) => ((x + 2 * y) % 4 === 0 ? 1 : 0) }), domeKeep(4));
+          ell(hx, 3.5 + y0, 4.6, 3.2, crownP(RED, { z: 11.2 }), (x, y) => y === 4 + y0);
+          ell(hx, 5.3 + y0, side ? 6.6 : 6.9, side ? 1 : 1.3, brimP(ST));
+          hatBottom = 5 + y0;
         } else if (hat === 'cowboy') {
           const CB = spRamp('#B86B3E');
-          poly([[hx - 5.5, 8 + y0], [hx - 6, 2 + y0], [hx - 2, 1 + y0], [hx, 2 + y0], [hx + 2, 1 + y0], [hx + 6, 2 + y0], [hx + 5.5, 8 + y0]], crownP(CB));
-          poly([[hx - 5.8, 6 + y0], [hx + 5.8, 6 + y0], [hx + 5.6, 7.5 + y0], [hx - 5.6, 7.5 + y0]], crownP(RED, { z: 11.2 }));
-          ell(hx, 8 + y0, side ? 12 : 13, 1.6, brimP(CB));
-          if (!side) { ell(hx - 12, 7 + y0, 2, 1.3, brimP(CB)); ell(hx + 12, 7 + y0, 2, 1.3, brimP(CB)); }
+          poly([[hx - 4, 5 + y0], [hx - 4, 1 + y0], [hx - 1, 0.5 + y0], [hx, 1.5 + y0], [hx + 1, 0.5 + y0], [hx + 4, 1 + y0], [hx + 4, 5 + y0]], crownP(CB));
+          for (let x = hx - 4; x <= hx + 4; x++) reramp(x, 4 + y0, RED, 'hat');
+          ell(hx, 5.4 + y0, side ? 6.6 : 6.9, 1.1, brimP(CB));
+          hatBottom = 5 + y0;
         } else if (hat === 'marinecap') {
-          ell(hx, 6 + y0, hrx + 1, 5.2, crownP(WHITE), (x, y) => y <= 9 + y0);
           const NV = spRamp('#2F5FA0');
-          if (front) { ell(hx, 9.5 + y0, 7.5, 1.6, { ...brimP(NV), z: 11.5 }, (x, y) => y >= 9 + y0); for (let x = hx - 3; x <= hx + 2; x++) { reramp(x, 5 + y0, NV, 'hat'); reramp(x, 6 + y0, NV, 'hat'); } }
-          if (side) ell(hx - 6.5, 9 + y0, 4.5, 1.3, { ...brimP(NV), z: 11.5 });
+          ell(hx, 4.2 + y0, hrx + 0.6, 4, crownP(WHITE), domeKeep(5));
+          if (front) { for (let x = hx - 2; x <= hx + 2; x++) reramp(x, 3 + y0, NV, 'hat'); ell(hx, 6 + y0, 3.6, 1, { ...brimP(NV), z: 11.5 }, (x, y) => y >= 6 + y0); }
+          if (side) rect(hx - hrx - 2, 5 + y0, hx - 2, 5 + y0, { ...brimP(NV), z: 11.5 });
+          hatBottom = 5 + y0;
         } else if (hat === 'piratehat') {
           const PH = spRamp('#2E2A3E', { hi: 0.4, lt: 0.2 });
-          const w = side ? 10 : 14;
-          poly([[hx - w, 9 + y0], [hx - w * 0.64, 4 + y0], [hx - w * 0.3, 1.5 + y0], [hx, 1 + y0], [hx + w * 0.3, 1.5 + y0], [hx + w * 0.64, 4 + y0], [hx + w, 9 + y0], [hx + w * 0.43, 7 + y0], [hx, 8 + y0], [hx - w * 0.43, 7 + y0]], crownP(PH));
-          for (let x = Math.ceil(hx - w); x <= hx + w; x++) for (let y = 0; y < 12; y++) if (grpAt(x, y) === 'hat') { reramp(x, y, GOLD); break; }
-          if (front) for (const [u, v] of [[-1, 4], [0, 4], [1, 4], [-1, 5], [1, 5]]) tint(hx + u + 0.5, v + y0, '#F4F2F8', 'hat');
+          const w = side ? 6.5 : 7.5;
+          poly([[hx - w, 6 + y0], [hx - w * 0.6, 2 + y0], [hx, 0.5 + y0], [hx + w * 0.6, 2 + y0], [hx + w, 6 + y0], [hx, 5 + y0]], crownP(PH));
+          for (let x = Math.ceil(hx - w); x <= hx + w; x++) for (let y = 0; y < 8; y++) if (grpAt(x, y) === 'hat') { reramp(x, y, GOLD); break; }
+          if (front) tint(hx, 3 + y0, '#F4F2F8', 'hat');
+          hatBottom = 5 + y0;
         } else if (hat === 'beanie' || hat === 'kuma_hat') {
-          ell(hx, 5.5 + y0, hrx + (hat === 'beanie' ? 1.5 : 0.5), hat === 'beanie' ? 6 : 5, crownP(WHITE), (x, y) => y <= (hat === 'beanie' ? 9 : 8.5) + y0);
-          spots(spRamp('#6B4A38'));
-          if (hat === 'beanie') for (let x = 0; x < W; x++) { nudge(x, 8 + y0, 1, 'hat'); }
-          else ell(hx, 9 + y0, side ? 11 : 12, 1.8, brimP(spRamp('#2E2A3E')));
+          ell(hx, 4.5 + y0, hrx + 0.8, 4.5, crownP(WHITE), domeKeep(hat === 'beanie' ? 6 : 5));
+          for (const [u, v] of [[-3, 3], [0, 2], [3, 3], [-1, 5], [2, 5]]) reramp(hx + u, v + y0, spRamp('#6B4A38'), 'hat');
+          if (hat === 'kuma_hat') ell(hx, 6 + y0, side ? 6.5 : 7, 0.9, brimP(spRamp('#2E2A3E')));
+          hatBottom = (hat === 'beanie' ? 6 : 5) + y0;
         } else if (hat === 'bucket') {
           const BK = spRamp('#3B5C8A');
-          ell(hx, 5.5 + y0, 8, 4.8, crownP(BK), (x, y) => y <= 8 + y0);
-          ell(hx, 9 + y0, side ? 11 : 11.5, 2.4, brimP(BK), (x, y) => y >= 8 + y0);
+          ell(hx, 4 + y0, 5, 3.6, crownP(BK), domeKeep(5));
+          ell(hx, 6 + y0, side ? 6.5 : 7, 1.3, brimP(BK), (x, y) => y >= 5 + y0);
+          hatBottom = 5 + y0;
         } else if (hat === 'bandana') {
           const BD = spRamp('#2F5FA0');
-          ell(hcx, hcy - 1, hrx + 1.2, hry + 1.2, crownP(BD), (x, y) => y <= 8 + y0);
-          for (const [u, v] of [[-5, 4], [-1, 2], [3, 4], [6, 6], [-3, 7], [1, 6]]) tint(hcx + u, v + y0, WHITE[1], 'hat');
-          if (back) { ell(cx, 9 + y0, 2.5, 1.5, crownP(BD, { z: 11.5 })); }
-          if (side) poly([[23, 7 + y0], [27, 8 + y0], [26, 12 + y0], [24, 9 + y0]], crownP(BD, { z: 11.5 }));
+          ell(hcx, hcy - 0.5, hrx + 0.8, hry + 0.6, crownP(BD), domeKeep(4));
+          for (const [u, v] of [[-3, 2], [1, 1], [3, 3], [-1, 4]]) tint(hcx + u, v + y0, WHITE[1], 'hat');
+          if (back) ell(cx, 5 + y0, 1.5, 1, crownP(BD, { z: 11.5 }));
+          if (side) poly([[hcx + 5, 4 + y0], [hcx + 8, 5 + y0], [hcx + 7, 7 + y0], [hcx + 5.5, 5.5 + y0]], crownP(BD, { z: 11.5 }));
+          hatBottom = 4 + y0;
         } else if (hat === 'turban') {
           const TB = spRamp('#EADBB8');
-          ell(hx, 5 + y0, hrx + 2, 6.5, crownP(TB, { mod: (x, y) => (((x - y * 2) % 6 + 6) % 6 === 0 ? 1 : 0) }), (x, y) => y <= 10.5 + y0);
-          if (front) { tint(hx - 0.5, 5 + y0, GOLD[1], 'hat'); tint(hx + 0.5, 5 + y0, RED[2], 'hat'); }
+          ell(hx, 4 + y0, hrx + 1.4, 4.6, crownP(TB, { mod: (x, y) => ((((x - y * 2) % 4) + 4) % 4 === 0 ? 1 : 0) }), domeKeep(6));
+          if (front) tint(hx, 3 + y0, RED[2], 'hat');
+          hatBottom = 6 + y0;
+        }
+        // nothing of the hair / ears survives above the hat line unless the hat covers it anyway
+        const under = new Set(['hair', 'hairback', 'aear', 'fin']);
+        for (let y = 0; y <= hatBottom + 2; y++) for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (under.has(grpA[i])) erase(i);
         }
       }
 
-      // ---------- cast shadows under hair and hats ----------
+      // ---------- cast shadow under fringe / hat ----------
       {
         const casts = new Set(['hair', 'hat', 'hatbrim']);
-        const recv = new Set(['head', 'ear', 'hairback']);
         const marks = [];
         for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) {
           const i = y * W + x, j = i - W;
-          if (col[i] && recv.has(grpA[i]) && col[j] && casts.has(grpA[j]) && zA[j] > zA[i]) marks.push(i);
-          // the brim also shades the row below that
-          if (col[i] && recv.has(grpA[i]) && y > 1 && grpA[j - W] === 'hatbrim' && grpA[j] !== 'hatbrim') marks.push(i);
+          if (col[i] && grpA[i] === 'head' && col[j] && casts.has(grpA[j])) marks.push(i);
         }
         for (const i of marks) { const l = Math.min(4, lvA[i] + 1); lvA[i] = l; col[i] = rampA[i][l]; }
       }
 
       // ---------- face ----------
-      const MC = mixHex(SK[4], '#7A2232', 0.45);
-      const ey = hcy + 1;
+      const ey = hcy + 2;
       const isBlackEye = eyeP.id === 'black';
       const irisC = cfg.pupilStyle === 'hawk' && isBlackEye ? '#F7D84B' : (isBlackEye ? '#3E3A55' : eyeP.hex);
-      const irisD = cfg.pupilStyle === 'hawk' && isBlackEye ? '#3D211B' : (eyeP.core || '#2D2235');
-      const irisL = mixHex(irisC, '#FFFFFF', 0.35);
       const closed = ['toto', 'slit', 'px_happyarc', 'sleepy_flat', 'sleepy_tired'].includes(cfg.eyes);
       const pSize = cfg.pupilSize || 'normal';
-      const lashes = female || Number(cfg.eyelashes || 0) > 0;
-      const shineOn = cfg.pupilShine !== 'off';
       const onHead = (x, y) => grpAt(x, y) === 'head';
       const paint = (x, y, c) => { if (onHead(x, y)) tint(x, y, c); };
       const m = cfg.mouth || '';
       const openMouth = /grin|roar|laugh|beam|shout|ohappy|fangs|bigteeth|unclegrin|grit|tongue/.test(m);
-      const smileMouth = /smile|smirk|calm|tiny|mink_w|f_cat|smug|f_lip|fulllip/.test(m);
-      const blushC = mixHex(SK[2], '#F06A8A', female || cfg.scar === 'blush' ? 0.45 : 0.18);
+      const MC = mixHex(SK[4], '#7A2232', 0.45);
+      const blushC = mixHex(SK[2], '#F06A8A', female || cfg.scar === 'blush' ? 0.45 : 0);
+      const flatBeard = (x, y) => { reramp(x, y, BR, null, (x + y * 2) % 4 === 0 ? 3 : 2); };
+      const bd = female ? 'none' : (cfg.beard || 'none');
 
       if (front) {
-        const bd = cfg.beard || 'none';
-        if (!female && bd !== 'none') {
-          forEachGrp('head', (x, y) => {
-            const u = x - cx, r = y - hcy;
-            let on = false;
-            if (bd === 'full' || bd === 'cobra' || bd === 'double') on = r >= 4 || (Math.abs(u) >= hrx - 2.5 && r >= 0);
-            else if (bd === 'goatee' || bd === 'law' || bd === 'mihawk') on = Math.abs(u) <= 1.5 && r >= 6 && r <= 8;
-            if ((bd === 'mihawk' || bd === 'mihawk_nochin') && r === 5 && Math.abs(u) >= 1 && Math.abs(u) <= 3.5) on = true;
-            if ((bd === 'walrus' || bd === 'kizaru') && ((r === 5 && Math.abs(u) <= 3.5) || (r === 6 && Math.abs(u) >= 2.5 && Math.abs(u) <= 3.5))) on = true;
-            if (bd === 'crescent' && ((r === 5 && Math.abs(u) <= 5) || (r === 4 && Math.abs(u) >= 4.5 && Math.abs(u) <= 5.5))) on = true;
-            if (bd === 'law' && Math.abs(u) >= hrx - 1.5 && r >= 0 && r <= 4) on = true;
-            if (on) { reramp(x, y, BR); setLv(x, y, (x + y * 2) % 5 === 0 ? 3 : 2); } // flat beard with strand flecks
-            if (bd === 'stubble' && r >= 4 && (x + y) % 2 === 0) tint(x, y, mixHex(col[at(x, y)], BR[3], 0.35));
-          });
-        }
-        // eyes: 3px wide, close set, dark lid line on top, outer column dark, shine on the upper middle
+        if (bd !== 'none' && bd !== 'stubble') forEachGrp('head', (x, y) => {
+          const u = Math.abs(x - cx), r = y - hcy;
+          let on = false;
+          if (bd === 'full' || bd === 'cobra' || bd === 'double') on = r >= 4 || (u >= hrx - 1.5 && r >= 2);
+          else if (bd === 'goatee' || bd === 'law' || bd === 'mihawk' || bd === 'walrus') on = u <= 1 && r >= 5;
+          if ((bd === 'mihawk' || bd === 'mihawk_nochin' || bd === 'walrus' || bd === 'kizaru' || bd === 'crescent') && r === 4 && u <= 2) on = true;
+          if ((bd === 'law' || bd === 'mihawk') && u >= hrx - 1.5 && r >= 1 && r <= 3) on = true;
+          if (on) flatBeard(x, y);
+        });
+        if (bd === 'stubble') forEachGrp('head', (x, y) => { if (y - hcy >= 4 && (x + y) % 2 === 0) tint(x, y, mixHex(SK[2], BR[3], 0.4)); });
         for (const s of [-1, 1]) {
-          const xo = cx + s * 4.5, xm = cx + s * 3.5, xi = cx + s * 2.5;
-          if (closed) {
-            for (const x of [xo, xm, xi]) paint(x, ey + 1, LASH);
-            if (cfg.eyes === 'px_happyarc') { paint(xo, ey + 1, col[at(xo, ey + 2)]); paint(xo, ey + 2, LASH); paint(xi, ey + 1, col[at(xi, ey + 2)]); paint(xi, ey + 2, LASH); paint(xm, ey, LASH); paint(xm, ey + 1, col[at(xm, ey + 2)]); }
-            continue;
-          }
-          for (const x of [xo, xm, xi]) paint(x, ey, LASH);
-          paint(xo + s, ey, LASH);
-          if (lashes) { paint(xo + s, ey - 1, LASH); paint(xo + s, ey + 1, LASH); }
-          const rows = pSize === 'large' || pSize === 'tall' ? 3 : 2;
-          if (cfg.pupilStyle === 'none') {
-            for (let r = 1; r <= rows; r++) { paint(xo, ey + r, LASH); paint(xm, ey + r, '#FFFFFF'); paint(xi, ey + r, r === rows ? '#E2DEEC' : '#FFFFFF'); }
-            continue;
-          }
-          if (pSize === 'sanpaku') {
-            paint(xo, ey + 1, '#E2DEEC'); paint(xm, ey + 1, irisD); paint(xi, ey + 1, '#FFFFFF');
-            paint(xo, ey + 2, '#E2DEEC'); paint(xm, ey + 2, '#FFFFFF'); paint(xi, ey + 2, '#FFFFFF');
-            continue;
-          }
-          for (let r = 1; r <= rows; r++) {
-            const last = r === rows;
-            paint(xo, ey + r, irisD);
-            paint(xm, ey + r, pSize === 'tall' && !last ? irisD : (last ? irisL : irisC));
-            paint(xi, ey + r, last ? irisL : irisC);
-          }
-          if (pSize === 'tall') paint(xi, ey + 1, irisD);
-          if (shineOn) paint(s < 0 ? xm : xm, ey + 1, '#FFFFFF');
-          if (shineOn && rows === 3 && (cfg.pupilShine === 'two' || cfg.pupilShine === 'sparkle')) paint(xi, ey + 3, '#FFFFFF');
-          if (cfg.pupilStyle === 'heart' || cfg.pupilStyle === 'star') paint(xi, ey + 2, cfg.pupilStyle === 'heart' ? '#F5829C' : '#FFF5A0');
-          if (cfg.pupilStyle === 'hawk') paint(xi, ey + 2, irisD);
+          const ex = cx + s * 2.5;
+          if (closed) { paint(ex, ey + 1, LASH); paint(ex - s, ey + 1, LASH); continue; }
+          if (cfg.pupilStyle === 'none') { paint(ex, ey, LASH); paint(ex, ey + 1, '#FFFFFF'); continue; }
+          if (pSize === 'sanpaku') { paint(ex, ey, LASH); paint(ex, ey + 1, '#FFFFFF'); paint(ex + s, ey + 1, irisC); continue; }
+          paint(ex, ey, LASH); paint(ex, ey + 1, irisC);
+          if (pSize === 'large' || female) { paint(ex + s, ey, LASH); paint(ex + s, ey + 1, mixHex(irisC, '#FFFFFF', 0.3)); }
+          if (female || Number(cfg.eyelashes || 0) > 0) paint(ex + s * 2, ey, LASH);
         }
-        // brows (only where the face shows)
-        const browC = HR[4];
-        for (const s of [-1, 1]) for (const [u, v] of [[4.5, -2], [3.5, -2], [2.5, -2], [5.5, -1]]) paint(cx + s * u, ey + v, browC);
-        // cheeks, nose, mouth
-        for (const s of [-1, 1]) { paint(cx + s * 5.5, ey + 3, blushC); paint(cx + s * 4.5, ey + 4, blushC); }
-        paint(cx + 0.5, ey + 3, SK[3]); paint(cx + 0.5, ey + 2, SK[3]);
-        const my = hcy + 5;
-        if (openMouth) {
-          paint(cx - 1.5, my - 1, MC); paint(cx + 1.5, my - 1, MC); paint(cx - 0.5, my - 1, '#FFFFFF'); paint(cx + 0.5, my - 1, '#FFFFFF');
-          paint(cx - 0.5, my, MC); paint(cx + 0.5, my, '#F07A8A');
-        } else if (smileMouth) {
-          paint(cx - 1.5, my - 1, MC); paint(cx + 1.5, my - 1, MC); paint(cx - 0.5, my, MC); paint(cx + 0.5, my, MC);
-          if (/smirk|smug/.test(m)) paint(cx - 1.5, my - 1, col[at(cx - 1.5, my - 2)]);
-        } else {
-          paint(cx - 0.5, my, MC); paint(cx + 0.5, my, MC);
-          if (/frown/.test(m)) { paint(cx - 1.5, my + 1, MC); paint(cx + 1.5, my + 1, MC); }
-        }
-        if (/cig/.test(m)) { tint(cx + 2.5, my, '#F4F2F8'); tint(cx + 3.5, my, '#F4F2F8'); tint(cx + 4.5, my, '#F26C24'); }
-        // scars & makeup
-        if (cfg.scar === 'luffy') { paint(cx + 3.5, ey + 4, '#9E3A3A'); paint(cx + 4.5, ey + 4, '#9E3A3A'); paint(cx + 4, ey + 5, '#B85050'); }
-        if (cfg.scar === 'zoro') for (let y = ey - 2; y <= ey + 4; y++) paint(cx + 3.5, y, '#8A2B2B');
-        if (cfg.scar === 'freckles') for (const [u, v] of [[-6.5, 3], [-5.5, 4], [5.5, 4], [6.5, 3]]) paint(cx + u, ey + v, mixHex(SK[2], '#8C522E', 0.55));
+        if (blushC !== SK[2]) for (const s of [-1, 1]) paint(cx + s * 4.5, ey + 2, blushC);
+        if (openMouth) { paint(cx - 0.5, hcy + 5, MC); paint(cx + 0.5, hcy + 5, MC); }
+        else if (/frown/.test(m)) paint(cx + 0.5, hcy + 5, MC);
+        if (/cig/.test(m)) { tint(cx + 1.5, hcy + 5, '#F4F2F8'); tint(cx + 2.5, hcy + 5, '#F26C24'); }
+        if (cfg.scar === 'luffy') paint(cx + 2.5, ey + 2, '#9E3A3A');
+        if (cfg.scar === 'zoro') for (let y = ey - 1; y <= ey + 2; y++) paint(cx - 2.5, y, '#8A2B2B');
+        if (cfg.scar === 'freckles') { paint(cx - 3.5, ey + 2, '#B5744E'); paint(cx + 3.5, ey + 2, '#B5744E'); }
         const mk = cfg.makeup || 'none';
-        if (mk === 'oden' || mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[5.5, 0], [6, -1], [6, -2], [5.5, 3]]) paint(cx + s * u, ey + v, RED[2]);
-        if (mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[3.5, -3], [3.5, -4], [5.5, 4], [5.5, 5]]) paint(cx + s * u, ey + v, RED[2]);
-        if (mk === 'oiran') for (const s of [-1, 1]) { paint(cx + s * 5.5, ey + 1, RED[1]); paint(cx + s * 6, ey, RED[2]); paint(cx + s * 4.5, ey + 4, RED[0]); }
-        if (mk === 'smoky') for (const s of [-1, 1]) for (const [u, v] of [[5.5, 1], [5.5, -1], [4.5, -1], [3.5, -1]]) paint(cx + s * u, ey + v, mixHex(SK[3], '#48445C', 0.5));
+        if (mk !== 'none') for (const s of [-1, 1]) paint(cx + s * 4.5, ey, mk === 'smoky' ? mixHex(SK[3], '#48445C', 0.5) : RED[2]);
       } else if (side) {
-        const bd = cfg.beard || 'none';
-        if (!female && bd !== 'none') {
-          forEachGrp('head', (x, y) => {
-            const r = y - hcy;
-            let on = false;
-            if (bd === 'full' || bd === 'cobra' || bd === 'double') on = (r >= 4 && x <= 17) || (x >= 15 && x <= 16 && r >= 0);
-            else if (bd === 'goatee' || bd === 'law' || bd === 'mihawk') on = x <= 11 && r >= 6 && r <= 8;
-            if ((bd === 'mihawk' || bd === 'mihawk_nochin' || bd === 'walrus' || bd === 'kizaru' || bd === 'crescent') && r === 5 && x <= 11) on = true;
-            if (on) { reramp(x, y, BR); setLv(x, y, (x + y * 2) % 5 === 0 ? 3 : 2); } // flat beard with strand flecks
-            if (bd === 'stubble' && r >= 4 && x <= 15 && (x + y) % 2 === 0) tint(x, y, mixHex(col[at(x, y)], BR[3], 0.35));
-          });
-        }
-        if (closed) { paint(10, ey + 1, LASH); paint(11, ey + 1, LASH); }
-        else {
-          paint(10, ey, LASH); paint(11, ey, LASH);
-          if (lashes) paint(12, ey - 1, LASH);
-          if (cfg.pupilStyle === 'none') { paint(10, ey + 1, '#FFFFFF'); paint(10, ey + 2, '#E2DEEC'); }
-          else if (pSize === 'sanpaku') { paint(10, ey + 1, irisD); paint(11, ey + 1, '#FFFFFF'); paint(10, ey + 2, '#FFFFFF'); }
-          else {
-            paint(10, ey + 1, shineOn ? '#FFFFFF' : irisC); paint(11, ey + 1, irisC);
-            paint(10, ey + 2, irisC); paint(11, ey + 2, irisD);
-            if (pSize === 'large' || pSize === 'tall') { paint(10, ey + 3, irisL); paint(11, ey + 3, irisL); }
-          }
-        }
-        for (const [u, v] of [[10, -2], [11, -2], [12, -2]]) paint(u, ey + v, HR[4]);
-        paint(11, ey + 3, blushC); paint(12, ey + 3, blushC);
-        paint(10, hcy + 6, MC); if (openMouth) { paint(9, hcy + 6, MC); paint(10, hcy + 5, '#FFFFFF'); }
-        if (/cig/.test(m)) { plot(8, hcy + 6, { ramp: WHITE, z: 7.2, grp: 'cig', level: 1 }); plot(7, hcy + 6, { ramp: WHITE, z: 7.2, grp: 'cig', level: 1 }); tint(7, hcy + 6, '#F26C24'); }
-        if (cfg.scar === 'luffy') paint(11, ey + 3, '#9E3A3A');
+        const fx = hcx - hrx; // face edge
+        if (bd !== 'none' && bd !== 'stubble') forEachGrp('head', (x, y) => {
+          const r = y - hcy;
+          let on = false;
+          if (bd === 'full' || bd === 'cobra' || bd === 'double') on = (r >= 4 && x <= hcx + 1) || (x >= hcx - 1 && x <= hcx && r >= 1);
+          else if (bd === 'goatee' || bd === 'law' || bd === 'mihawk' || bd === 'walrus') on = x <= fx + 2 && r >= 5;
+          if ((bd === 'mihawk' || bd === 'mihawk_nochin' || bd === 'walrus' || bd === 'kizaru' || bd === 'crescent') && r === 4 && x <= fx + 2) on = true;
+          if (on) flatBeard(x, y);
+        });
+        const ex = fx + 1.5;
+        if (closed) { paint(ex, ey + 1, LASH); paint(ex + 1, ey + 1, LASH); }
+        else if (cfg.pupilStyle === 'none') { paint(ex, ey, LASH); paint(ex, ey + 1, '#FFFFFF'); }
+        else { paint(ex, ey, LASH); paint(ex, ey + 1, irisC); if (female || Number(cfg.eyelashes || 0) > 0) paint(ex + 1, ey, LASH); }
+        if (blushC !== SK[2]) paint(ex + 1.5, ey + 2, blushC);
+        if (openMouth) paint(fx + 0.5, hcy + 5, MC);
+        if (/cig/.test(m)) { plot(fx - 1, hcy + 5, { ramp: WHITE, z: 7.2, grp: 'cig', level: 1 }); tint(fx - 1, hcy + 5, '#F26C24'); }
         const mk = cfg.makeup || 'none';
-        if (mk === 'oden' || mk === 'kabuki') for (const [u, v] of [[12, 0], [13, -1], [13, -2], [12, 3]]) paint(u, ey + v, RED[2]);
-        if (mk === 'oiran') { paint(12, ey, RED[1]); paint(12, ey - 1, RED[2]); }
-        if (mk === 'smoky') for (const [u, v] of [[12, 0], [12, -1], [11, -1]]) paint(u, ey + v, mixHex(SK[3], '#48445C', 0.5));
+        if (mk !== 'none') paint(ex + 1, ey, mk === 'smoky' ? mixHex(SK[3], '#48445C', 0.5) : RED[2]);
       }
-
-      // glasses & earrings
       const gl = cfg.glasses || 'none';
       if (gl !== 'none' && !back) {
         const FRM = gl === 'rimless' ? '#A8AAB8' : (gl === 'goggles' ? '#E09A2B' : '#2B1C28');
         const dark = gl === 'shades' || gl === 'blackshades';
         const LENS = gl === 'shades' ? '#6B3FA0' : '#262334';
-        const box = (x0, x1) => {
-          for (let x = x0 - 1; x <= x1 + 1; x++) { tint(x, ey - 1, FRM); tint(x, ey + 3, FRM); }
-          for (let y = ey - 1; y <= ey + 3; y++) { tint(x0 - 1, y, FRM); tint(x1 + 1, y, FRM); }
-          if (dark) { for (let y = ey; y <= ey + 2; y++) for (let x = x0; x <= x1; x++) tint(x, y, LENS); tint(x0, ey, mixHex(LENS, '#FFFFFF', 0.45)); }
-        };
-        if (front) { box(cx - 4.5, cx - 2.5); box(cx + 2.5, cx + 4.5); for (let x = cx - 1.5; x <= cx + 1.5; x++) tint(x, ey, FRM); }
-        else { box(10, 11); for (let x = 13; x <= 17; x++) tint(x, ey, FRM); }
-      }
-      if (cfg.earring && cfg.earring !== 'none' && !(spec.len === 'long' || spec.len === 'medium')) {
-        const ERG = resolveEarring(cfg.earringColor);
-        const gc = ERG ? ERG.base : GOLD[1];
-        const put = (x, y) => plot(x, y, { ramp: [gc, gc, gc, ERG ? ERG.dark : GOLD[3], ERG ? ERG.dark : GOLD[4]], z: 7.3, grp: 'earring', level: 2 });
-        if (!side) for (const s of [-1, 1]) { put(cx + s * (hrx + 0.3), hcy + 4); if (cfg.earring === 'pendulum') put(cx + s * (hrx + 0.3), hcy + 5); }
-        else { put(18, hcy + 4.5); if (cfg.earring === 'pendulum') put(18, hcy + 5.5); }
+        if (front) for (let x = cx - 4.5; x <= cx + 4.5; x++) { const u = Math.abs(x - cx); if (u < 1) tint(x, ey, FRM); else { tint(x, ey, dark ? LENS : FRM); if (dark) tint(x, ey + 1, LENS); } }
+        else for (let x = hcx - hrx; x <= hcx; x++) { tint(x, ey, x <= hcx - hrx + 2 && dark ? LENS : FRM); if (dark && x <= hcx - hrx + 2) tint(x, ey + 1, LENS); }
       }
 
       // ---------- outlines ----------
       const classic = (cfg.outlineMode || 'gourmet') === 'classic';
-      const OUTC = (ramp) => classic ? '#14101B' : mixHex(ramp[4], '#120A12', 0.68);
+      const OUTC = (ramp) => classic ? '#14101B' : mixHex(ramp[4], '#120A12', 0.66);
       const out = col.slice();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -7275,12 +7013,13 @@
           if (best >= 0) out[i] = OUTC(rampA[best]);
           continue;
         }
-        for (const j of nb) {
-          if (col[j] && zA[j] < zA[i] - 0.05 && grpA[j] !== grpA[i]) { out[i] = mixHex(rampA[i][4], OUTC(rampA[i]), 0.75); break; }
+        const g = grpA[i] || '';
+        if (g.startsWith('arm') || g === 'hatbrim' || g === 'hat') {
+          for (const j of nb) if (col[j] && zA[j] < zA[i] - 0.05 && grpA[j] !== grpA[i] && grpA[j] !== 'hat' && grpA[j] !== 'hatbrim') { out[i] = mixHex(rampA[i][4], OUTC(rampA[i]), 0.7); break; }
         }
       }
 
-      // ---------- palette: keep the hand-built ramps for 원본 / 파스텔, map to the palette otherwise ----------
+      // ---------- palette ----------
       const sb = new PixelBuffer(W, H);
       const fid = cfg.colorFilter || 'pastel';
       const f = COLOR_FILTERS.find(c => c.id === fid);
@@ -9335,7 +9074,7 @@
       a.download = `onepiece-walk-sheet-${sheet.width}x${sheet.height}.png`;
       a.href = sheet.toDataURL('image/png');
       a.click();
-      showToast(`걷기 시트(${sheet.width}×${sheet.height}, 32×48 · 3프레임×4방향) PNG가 저장되었습니다.`);
+      showToast(`걷기 시트(${sheet.width}×${sheet.height}, 16×26 · 3프레임×4방향) PNG가 저장되었습니다.`);
     });
     setInterval(() => {
       if (state.viewMode !== 'tile') return;

@@ -1784,7 +1784,7 @@
     // CUSTOM USER-DRAWN & EDITED PARTS STORE (Persistent via localStorage)
     // =========================================================================
     const CUSTOM_PARTS_KEY = 'onepiece_mii_custom_parts_v1';
-    const DRAWABLE_CATS = new Set(['eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'hat', 'beard', 'scar', 'glasses', 'ears', 'earring', 'wings']);
+    const DRAWABLE_CATS = new Set(['face', 'eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'hat', 'beard', 'scar', 'glasses', 'ears', 'earring', 'wings']);
     let customPartsStore = { added: {}, overrides: {} };
     const customLayerCache = new Map();
 
@@ -1850,6 +1850,33 @@
     function isCustomAddedPart(catId, partId) { return Boolean(customPartsStore.added[catId]?.some(p => p.id === partId)); }
     function isOverriddenBuiltIn(catId, partId) { return Boolean(customPartsStore.overrides[catId]?.[partId]); }
 
+    // Custom faces remember the built-in face they were drawn over (its geometry drives hair, beard, ears, neck)
+    // and the skin they were drawn with, so skin tones follow the skin swatch afterwards.
+    function customFaceMeta(faceId) {
+      const added = customPartsStore.added.face?.find(p => p.id === faceId);
+      if (added) return added;
+      const ov = customPartsStore.overrides.face?.[faceId];
+      return ov ? { ...ov, baseFace: faceId } : null;
+    }
+    function builtInFaceOf(faceId) {
+      const m = customPartsStore.added.face?.find(p => p.id === faceId);
+      return m ? (m.baseFace || 'luffy') : faceId;
+    }
+    const skinRampOf = (skinId) => { const k2 = resolveSkin(skinId); return [k2.light, k2.base, k2.s1, k2.s2, k2.mid, k2.shadow]; };
+    function stampCustomFace(buf, cfg) {
+      const grid = getCustomLayer('face', cfg.face);
+      if (!grid) return null;
+      const meta = customFaceMeta(cfg.face);
+      const map = new Map();
+      if (meta && meta.skin && meta.skin !== cfg.skin) {
+        const from = skinRampOf(meta.skin), to = skinRampOf(cfg.skin);
+        from.forEach((c, i) => { if (c && to[i] && !map.has(c)) map.set(c, to[i]); });
+      }
+      const dst = buf.raster.grid;
+      for (let i = 0; i < grid.length; i++) if (grid[i]) dst[i] = map.get(grid[i]) || grid[i];
+      return grid;
+    }
+
     function stampCustomLayer(buf, catId, partId) {
       const grid = getCustomLayer(catId, partId);
       if (!grid) return false;
@@ -1900,6 +1927,7 @@
     const K = '#000000'; // Ink marker for single-pixel strokes and solid features.
 
     function getFaceGeo(faceId, jawSize = 0) {
+      faceId = builtInFaceOf(faceId);
       let geo;
       switch (faceId) {
         case 'zoro':
@@ -6210,10 +6238,20 @@
       }
       drawBodyAndNeck(target, cfg, skin, outfit, geo);
       if (hasCustomLayer('ears', cfg.ears)) stampCustomLayer(target, 'ears', cfg.ears); else drawEars(target, skin, geo, cfg.ears || 'human');
-      drawFace(target, cfg, skin, geo);
+      const customFaceGrid = hasCustomLayer('face', cfg.face) ? getCustomLayer('face', cfg.face) : null;
+      if (!cfg._hideFace) { if (customFaceGrid) stampCustomFace(target, cfg); else drawFace(target, cfg, skin, geo); }
       // Build exact face mask so scars NEVER bleed outside narrow/gaunt cheeks!
       const faceClipMask = new PortraitBuffer();
-      faceClipMask.fillPoly(mirrorFacePoly(geo.pts), '#111111');
+      if (customFaceGrid) {
+        // a drawn face: its own opaque pixels (minus the outermost ink ring) are the face area
+        const mg0 = faceClipMask.raster.grid, Wd = PORTRAIT_SIZE;
+        for (let i = 0; i < customFaceGrid.length; i++) {
+          if (!customFaceGrid[i]) continue;
+          const x = i % Wd;
+          const edge = x === 0 || x === Wd - 1 || !customFaceGrid[i - 1] || !customFaceGrid[i + 1] || !customFaceGrid[i - Wd] || !customFaceGrid[i + Wd];
+          if (!edge) mg0[i] = '#111111';
+        }
+      } else faceClipMask.fillPoly(mirrorFacePoly(geo.pts), '#111111');
       const stampClippedToFace = (drawFn) => {
         const scBuf = new PortraitBuffer();
         drawFn(scBuf);
@@ -6322,7 +6360,7 @@
       }, { dy: eyeY, symDx: eyeGap, scale: eyeScale, pivotY: 29, splitHalf: true });
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'eyebrows', cfg.eyebrows)) drawEyebrows(b, cfg, hair); }, { dy: eyeY + (cfg.browY || 0), symDx: eyeGap + (cfg.browGap || 0), splitHalf: true });
       if (hasCustomLayer('scar', cfg.scar)) stampCustomLayer(target, 'scar', cfg.scar); else stampClippedToFace((b) => drawEyeScars(b, cfg, skin));
-      drawFaceOutlineOverlay(target, cfg, geo, skin);
+      if (!customFaceGrid && !cfg._hideFace) drawFaceOutlineOverlay(target, cfg, geo, skin);
       // where the beard meets the face contour, the contour takes the beard line colour
       { const fc = faceOutlineCol(cfg, skin); for (const i of beardLinePx) if (target.raster.grid[i] === fc) target.raster.grid[i] = beardTone.line; }
       if (hasCustomLayer('glasses', cfg.glasses)) stampLayer(target, (b) => stampCustomLayer(b, 'glasses', cfg.glasses), { dy: glassesY }); else drawGlasses(makeOffsetProxy(target, glassesY), cfg, eyeCol);
@@ -8693,7 +8731,8 @@
         if (!id) continue;
         const added = customPartsStore.added[catId]?.find(p => p.id === id);
         const ov = customPartsStore.overrides[catId]?.[id];
-        if (added) out[catId] = { id, name: added.name, rle: added.rle, added: 1 };
+        if (added) out[catId] = { id, name: added.name, rle: added.rle, added: 1, baseFace: added.baseFace, skin: added.skin };
+        else if (ov && catId === 'face') out[catId] = { id, rle: ov.rle, skin: ov.skin };
         else if (ov) out[catId] = { id, rle: ov.rle };
       }
       return out;
@@ -8717,11 +8756,12 @@
       if (part.added) {
         if (!customPartsStore.added[catId]) customPartsStore.added[catId] = [];
         const ex = customPartsStore.added[catId].find(p => p.id === part.id);
-        if (ex) ex.rle = part.rle; else customPartsStore.added[catId].push({ id: part.id, name: part.name || '불러온 파츠', gender: 'both', rle: part.rle });
+        const meta = {}; if (part.baseFace) meta.baseFace = part.baseFace; if (part.skin) meta.skin = part.skin;
+        if (ex) Object.assign(ex, { rle: part.rle }, meta); else customPartsStore.added[catId].push({ id: part.id, name: part.name || '불러온 파츠', gender: 'both', rle: part.rle, ...meta });
         if (!PARTS[catId].some(p => p.id === part.id)) PARTS[catId].push({ id: part.id, name: part.name || '불러온 파츠', gender: 'both', isCustom: true });
       } else {
         if (!customPartsStore.overrides[catId]) customPartsStore.overrides[catId] = {};
-        customPartsStore.overrides[catId][part.id] = { rle: part.rle };
+        customPartsStore.overrides[catId][part.id] = part.skin ? { rle: part.rle, skin: part.skin } : { rle: part.rle };
       }
       customLayerCache.delete(`${catId}:${part.id}`);
       return part.id;
@@ -8795,7 +8835,7 @@
           }
         }
         for (const [catId, map] of Object.entries(data.overrides || {})) {
-          for (const [pid, ov] of Object.entries(map || {})) if (installCustomPart(catId, { id: pid, rle: ov.rle })) count++;
+          for (const [pid, ov] of Object.entries(map || {})) if (installCustomPart(catId, { id: pid, rle: ov.rle, skin: ov.skin })) count++;
         }
         saveCustomPartsToStorage();
         renderPartGrid();
@@ -8892,7 +8932,7 @@
       { key: 'hairback', label: '뒷머리',    cat: null },
       { key: 'body',     label: '몸 · 의상', cat: null },
       { key: 'ears',     label: '귀',        cat: 'ears',     hide: { ears: 'human' } },
-      { key: 'face',     label: '얼굴',      cat: null },
+      { key: 'face',     label: '얼굴',      cat: 'face',     hide: { _hideFace: true } },
       { key: 'scar',     label: '흉터',      cat: 'scar',     hide: { scar: 'none' } },
       { key: 'beard',    label: '수염',      cat: 'beard',    hide: { beard: 'none' } },
       { key: 'nose',     label: '코',        cat: 'nose' },
@@ -8925,6 +8965,7 @@
     };
 
     const EDITOR_ZOOM_BOX = {
+      face:     [16, 22, 96],
       eyes:     [32, 34, 64],
       eyebrows: [32, 26, 64],
       nose:     [40, 48, 48],
@@ -9007,7 +9048,8 @@
       const eyeCol = resolveEye(state.cfg.eyeColor);
       const geo    = getFaceGeo(state.cfg.face, state.cfg.jawSize || 0);
       const tCfg   = { ...state.cfg, [catId]: partId };
-      if (catId === 'eyes') drawEyes(buf, tCfg, skin, eyeCol, false);
+      if (catId === 'face') drawFace(buf, tCfg, skin, getFaceGeo(partId, state.cfg.jawSize || 0));
+      else if (catId === 'eyes') drawEyes(buf, tCfg, skin, eyeCol, false);
       else if (catId === 'eyebrows') drawEyebrows(buf, tCfg, hair);
       else if (catId === 'nose') drawNose(buf, tCfg, skin);
       else if (catId === 'mouth') drawMouth(buf, tCfg, skin);
@@ -9112,6 +9154,8 @@
         { hex: '#DCDCE2', title: '밝은 회색' },
         { hex: skin.light, title: '피부 하이라이트' },
         { hex: skin.base, title: '피부 기본색' },
+        { hex: skin.s1, title: '피부 부드러운 음영' },
+        { hex: skin.s2, title: '피부 음영' },
         { hex: skin.mid, title: '피부 중간음영' },
         { hex: skin.shadow, title: '피부 그림자' },
         { hex: hair.light, title: '머리 하이라이트' },
@@ -9174,7 +9218,7 @@
       edState.editingPartId = mode === 'edit' ? curPartId : null;
       edState.undoStack = [];
       edState.zoomed = Boolean(EDITOR_ZOOM_BOX[catId] && EDITOR_ZOOM_BOX[catId][2] < 128);
-      chkEdMirror.checked = ['eyes', 'eyebrows', 'glasses', 'ears', 'earring'].includes(catId);
+      chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring'].includes(catId);
       const ghosts = renderLayerGhosts(catId);
       edState.ghostGrid = ghosts.below;
       edState.aboveGrid = ghosts.above;
@@ -9495,7 +9539,8 @@
       const newId = `custom_${Date.now().toString(36)}`;
       const rle = encodeGridRLE(edState.grid);
       if (!customPartsStore.added[catId]) customPartsStore.added[catId] = [];
-      customPartsStore.added[catId].push({ id: newId, name, gender: 'both', rle });
+      const meta = catId === 'face' ? { baseFace: builtInFaceOf(state.cfg.face), skin: state.cfg.skin } : {};
+      customPartsStore.added[catId].push({ id: newId, name, gender: 'both', rle, ...meta });
       PARTS[catId].push({ id: newId, name, gender: 'both', isCustom: true });
       customLayerCache.set(`${catId}:${newId}`, edState.grid.slice());
       saveCustomPartsToStorage();
@@ -9519,7 +9564,11 @@
         if (partObj && name) partObj.name = name;
       } else {
         if (!customPartsStore.overrides[catId]) customPartsStore.overrides[catId] = {};
-        customPartsStore.overrides[catId][partId] = { rle };
+        customPartsStore.overrides[catId][partId] = catId === 'face' ? { rle, skin: state.cfg.skin } : { rle };
+      }
+      if (catId === 'face' && isCustomAddedPart(catId, partId)) {
+        const item = customPartsStore.added.face.find(p => p.id === partId);
+        if (item) item.skin = state.cfg.skin;
       }
       customLayerCache.set(`${catId}:${partId}`, edState.grid.slice());
       saveCustomPartsToStorage();

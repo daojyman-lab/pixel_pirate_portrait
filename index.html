@@ -6560,14 +6560,14 @@
 
       // ---------- proportions ----------
       const body = spriteBodyType(cfg);
-      const BP = { normal: { tw: 12, aw: 3, lw: 4, belly: 0, hrx: 9 }, fat: { tw: 16, aw: 4, lw: 5, belly: 1.5, hrx: 10 }, thin: { tw: 10, aw: 2, lw: 3, belly: 0, hrx: 8.5 } }[body];
+      const BP = { normal: { tw: 11, aw: 3, lw: 4, belly: 0, hrx: 8 }, fat: { tw: 15, aw: 4, lw: 5, belly: 1.5, hrx: 9 }, thin: { tw: 10, aw: 2, lw: 4, belly: 0, hrx: 7.5 } }[body];
       const tw = BP.tw - (female && body !== 'fat' ? 1 : 0);
       const cx = 15.5;
       const dy = frame === 1 ? 0 : 1;                       // lower on the contact frames
       const step = frame === 1 ? 0 : (frame === 0 ? -1 : 1);
-      const hcy = 11 + dy, hrx = side ? 8 : BP.hrx, hry = 8.5;
+      const hcy = 10 + dy, hrx = side ? 7.5 : BP.hrx, hry = 7.5;
       const hcx = side ? 16 : cx;
-      const top = 20 + dy, waist = 30 + dy, hipB = 33 + dy, footTop = 41, ground = 44;
+      const top = 19 + dy, waist = 28 + dy, hipB = 31 + dy, footTop = 42, ground = 44;
       const os = cfg.outfit || 'tee';
       const longSleeve = ['suit', 'coat', 'hoodie', 'kimono'].includes(os);
       const bareArm = os === 'vest' || os === 'tank';
@@ -6621,7 +6621,7 @@
         const b = BP.belly, wc = female ? 1 : 0;
         poly([[L + 1.5, top - 0.5], [R - 1.5, top - 0.5], [R + 0.5, top + 1.5], [R + 0.5 + b - wc, waist - 3], [R + 0.5, waist + 0.5], [L - 0.5, waist + 0.5], [L - 0.5 - b + wc, waist - 3], [L - 0.5, top + 1.5]],
           { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tw / 2 + 1.5, torsoNy) });
-        rect(cx - 2, 18 + dy, cx + 2, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
+        rect(cx - 1.5, 17 + dy, cx + 1.5, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
         if (!female) rect(L, waist + 1, R, hipB, { ramp: PT, z: 2.8, grp: 'pants', I: cylV(cx, tw / 2 + 1.5, () => 0.1) });
 
         // legs + shoes
@@ -6649,7 +6649,7 @@
         for (const s of [-1, 1]) {
           const ax0 = s < 0 ? L - BP.aw : R + 1, ax1 = ax0 + BP.aw - 1, acx = (ax0 + ax1) / 2;
           const fwd = (step === 1 && s < 0) || (step === -1 && s > 0);
-          const len = waist - (fwd ? 1 : 0), grp = 'arm' + s;
+          const len = hipB - 1 - (fwd ? 1 : 0), grp = 'arm' + s;
           const aI = cylV(acx, BP.aw / 2 + 0.7, (y) => (y <= top + 1 ? -0.5 : 0));
           const sleeveEnd = bareArm ? top : (longSleeve ? len - 1 : top + 4);
           const armRamp = os === 'coat' ? WHITE : CL;
@@ -6679,7 +6679,7 @@
         const b = BP.belly * 1.5;
         poly([[L + 0.5, top - 0.5], [R - 0.5, top - 0.5], [R + 0.5, top + 1.5], [R + 0.5, waist + 0.5], [L - 0.5 - b, waist + 0.5], [L - 0.5 - b, waist - 3], [L - 0.5, top + 1.5]],
           { ramp: CL, z: 3, grp: 'torso', I: cylV(cx, tws / 2 + 1.5, torsoNy) });
-        rect(14, 18 + dy, 18, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
+        rect(15, 17 + dy, 18, top, { ramp: SK, z: 2.9, grp: 'neck', level: 3 });
         if (!female) rect(L - b, waist + 1, R, hipB, { ramp: PT, z: 2.8, grp: 'pants', I: cylV(cx, tws / 2 + 1.5, () => 0.1) });
 
         const ax = oddAxis(BP.lw);
@@ -6714,7 +6714,7 @@
         const armAx = oddAxis(BP.aw);
         for (const near of [false, true]) {
           const swing = step === 0 ? 0 : ((nearFwd === near) ? 3 : -3);
-          const hx = armAx + swing, hy = waist - 0.5;
+          const hx = armAx + swing, hy = hipB - 1.5;
           const grp = near ? 'armN' : 'armF', zA2 = near ? 4 : 1.5, bias = near ? 0 : -0.4;
           const r = BP.aw / 2;
           const sleeveT = bareArm ? 0 : (longSleeve ? 0.92 : 0.38);
@@ -6842,7 +6842,7 @@
       if (hasCap) {
         if (front) {
           const fr = SP_FRINGE[spec.fringe] || SP_FRINGE.spiky;
-          const fAt = (x) => fr[Math.max(0, Math.min(19, Math.round(x - cx + 9.5)))] + dy;
+          const fAt = (x) => fr[Math.max(0, Math.min(19, Math.round(x - cx + 9.5)))] + hcy - 11;
           ell(cx, hcy - 1, hrx + 1, hry + 1, HP, (x, y) => y <= fAt(x));
           if (isMed || isLong || spec.fringe === 'straight') {
             const lockEnd = hcy + (isLong || spec.fringe === 'straight' ? 10 : 8);
@@ -6854,8 +6854,8 @@
           // clump separations between fringe tips, darker tips
           for (let i = 1; i < 19; i++) {
             const x = cx - 9.5 + i, a = fr[i - 1], b = fr[i], c = fr[i + 1];
-            if (b < a && b < c) { setLv(x, b + dy, 4, 'hair'); nudge(x, b + dy - 1, 1, 'hair'); }
-            if (b > a && b > c) nudge(x, b + dy, 1, 'hair');
+            if (b < a && b < c) { setLv(x, b + hcy - 11, 4, 'hair'); nudge(x, b + hcy - 12, 1, 'hair'); }
+            if (b > a && b > c) nudge(x, b + hcy - 11, 1, 'hair');
           }
           shine(cx - 6, cx + 1, hcy - 6);
           shine(cx - 5, cx - 1, hcy - 7);
@@ -6869,15 +6869,40 @@
           const fr = SP_FRINGE_SIDE[spec.fringe] || SP_FRINGE_SIDE.spiky;
           const covEar = spec.len !== 'short';
           ell(16.5, hcy - 1, 9.5, hry + 1, HP, (x, y) => {
-            if (x <= 16) return y <= fr[Math.max(0, Math.min(9, x - 7))] + dy;
+            if (x <= 16) return y <= fr[Math.max(0, Math.min(9, x - 7))] + hcy - 11;
             if (!covEar && x <= 20 && y > hcy - 1) return false;
             return y <= hcy + (spec.len === 'short' ? 6 : 9);
           });
-          for (let x = 8; x <= 16; x++) { const b = fr[Math.max(0, Math.min(9, x - 7))] + dy; if (x % 3 === 0) nudge(x, b, 1, 'hair'); }
+          for (let x = 8; x <= 16; x++) { const b = fr[Math.max(0, Math.min(9, x - 7))] + hcy - 11; if (x % 3 === 0) nudge(x, b, 1, 'hair'); }
           for (const ox of [3, 6]) for (let y = hcy - 4; y <= hcy + 5; y++) nudge(Math.round(16.5 + ox + (y - hcy) * 0.15), y, 1, 'hair');
           shine(10, 16, hcy - 6);
           shine(11, 15, hcy - 7);
         }
+      }
+      // messy tufts that break the round silhouette (spiky / side / crop cuts)
+      const tuftLen = { spiky: 2.8, side: 2.2, crop: 1.4, part: 1.6 }[spec.fringe] || 0;
+      if (hasCap && tuftLen && spec.len !== 'long') {
+        const tcx = side ? 16.5 : cx, tcy = hcy - 1.5, trx = (side ? 9.5 : hrx + 1), try_ = hry + 1;
+        const deg = side ? [-160, -128, -96, -66, -38, -10, 18, 44] : (back ? [-178, -150, -122, -94, -66, -38, -10, 18, 162, 198] : [-172, -146, -118, -90, -62, -34, -8]);
+        const sweep = side ? 1.2 : 0.7;
+        const tips = [];
+        deg.forEach((d, k) => {
+          const a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+          if (hat && sn < -0.3) return; // under a hat only the side tufts poke out
+          const ex = tcx + trx * c, ey2 = tcy + try_ * sn;
+          const tx = -sn, ty = c;
+          const len = (tuftLen + ((k * 37) % 3) * 0.45) * (sn < -0.8 ? 0.6 : 1);
+          const tip = [ex + c * len + tx * sweep, ey2 + sn * len + ty * sweep];
+          tips.push(tip);
+          poly([[ex - tx * 1.9 - c * 1.2, ey2 - ty * 1.9 - sn * 1.2], tip, [ex + tx * 1.9 - c * 1.2, ey2 + ty * 1.9 - sn * 1.2]], HP);
+          // dark notch between tufts
+          if (k > 0 && !hat) {
+            const pa = (deg[k - 1] + d) / 2 * Math.PI / 180;
+            for (let r = 0; r <= 1.5; r += 0.75) nudge(Math.round(tcx + (trx - r) * Math.cos(pa)), Math.round(tcy + (try_ - r) * Math.sin(pa)), 1, 'hair');
+          }
+        });
+        // a lit streak on each upper tuft
+        for (const [tx2, ty2] of tips) if (ty2 < tcy - 3) nudge(Math.round((tx2 * 2 + tcx) / 3), Math.round((ty2 * 2 + tcy) / 3), -1, 'hair');
       }
       // special styles
       if (spec.len === 'bald' && !hat) { setLv(hcx - 3, hcy - 6, 0, 'head'); setLv(hcx - 2, hcy - 6, 0, 'head'); setLv(hcx - 3, hcy - 5, 0, 'head'); }
@@ -6989,9 +7014,9 @@
           for (let x = Math.ceil(hx - w); x <= hx + w; x++) for (let y = 0; y < 12; y++) if (grpAt(x, y) === 'hat') { reramp(x, y, GOLD); break; }
           if (front) for (const [u, v] of [[-1, 4], [0, 4], [1, 4], [-1, 5], [1, 5]]) tint(hx + u + 0.5, v + y0, '#F4F2F8', 'hat');
         } else if (hat === 'beanie' || hat === 'kuma_hat') {
-          ell(hx, 5.5 + y0, hrx + (hat === 'beanie' ? 1.5 : 0.5), hat === 'beanie' ? 6 : 5, crownP(WHITE), (x, y) => y <= (hat === 'beanie' ? 10 : 8.5) + y0);
+          ell(hx, 5.5 + y0, hrx + (hat === 'beanie' ? 1.5 : 0.5), hat === 'beanie' ? 6 : 5, crownP(WHITE), (x, y) => y <= (hat === 'beanie' ? 9 : 8.5) + y0);
           spots(spRamp('#6B4A38'));
-          if (hat === 'beanie') for (let x = 0; x < W; x++) { nudge(x, 9 + y0, 1, 'hat'); }
+          if (hat === 'beanie') for (let x = 0; x < W; x++) { nudge(x, 8 + y0, 1, 'hat'); }
           else ell(hx, 9 + y0, side ? 11 : 12, 1.8, brimP(spRamp('#2E2A3E')));
         } else if (hat === 'bucket') {
           const BK = spRamp('#3B5C8A');
@@ -7058,37 +7083,46 @@
             if (bd === 'stubble' && r >= 4 && (x + y) % 2 === 0) tint(x, y, mixHex(col[at(x, y)], BR[3], 0.35));
           });
         }
-        // eyes
+        // eyes: 3px wide, close set, dark lid line on top, outer column dark, shine on the upper middle
         for (const s of [-1, 1]) {
-          const xo = cx + s * 5.5, xi = cx + s * 4.5;
-          const hiX = s < 0 ? xo : xi;
+          const xo = cx + s * 4.5, xm = cx + s * 3.5, xi = cx + s * 2.5;
           if (closed) {
-            paint(xo, ey + 1, LASH); paint(xi, ey + 1, LASH);
-            if (cfg.eyes === 'px_happyarc') { paint(xo, ey + 1, col[at(xo, ey + 2)]); paint(xo, ey + 2, LASH); paint(xi, ey, LASH); paint(xi, ey + 1, col[at(xi, ey + 2)]); }
+            for (const x of [xo, xm, xi]) paint(x, ey + 1, LASH);
+            if (cfg.eyes === 'px_happyarc') { paint(xo, ey + 1, col[at(xo, ey + 2)]); paint(xo, ey + 2, LASH); paint(xi, ey + 1, col[at(xi, ey + 2)]); paint(xi, ey + 2, LASH); paint(xm, ey, LASH); paint(xm, ey + 1, col[at(xm, ey + 2)]); }
             continue;
           }
-          paint(xo, ey, LASH); paint(xi, ey, LASH);
-          if (lashes) paint(xo + s, ey - 1, LASH);
-          if (cfg.pupilStyle === 'none') { paint(xo, ey + 1, '#FFFFFF'); paint(xi, ey + 1, '#FFFFFF'); paint(xo, ey + 2, '#E2DEEC'); paint(xi, ey + 2, '#E2DEEC'); continue; }
+          for (const x of [xo, xm, xi]) paint(x, ey, LASH);
+          paint(xo + s, ey, LASH);
+          if (lashes) { paint(xo + s, ey - 1, LASH); paint(xo + s, ey + 1, LASH); }
+          const rows = pSize === 'large' || pSize === 'tall' ? 3 : 2;
+          if (cfg.pupilStyle === 'none') {
+            for (let r = 1; r <= rows; r++) { paint(xo, ey + r, LASH); paint(xm, ey + r, '#FFFFFF'); paint(xi, ey + r, r === rows ? '#E2DEEC' : '#FFFFFF'); }
+            continue;
+          }
           if (pSize === 'sanpaku') {
-            paint(xo, ey + 1, '#FFFFFF'); paint(xi, ey + 1, '#FFFFFF'); paint(xo, ey + 2, '#E2DEEC'); paint(xi, ey + 2, '#E2DEEC');
-            paint(s < 0 ? xi : xo, ey + 1, irisD);
+            paint(xo, ey + 1, '#E2DEEC'); paint(xm, ey + 1, irisD); paint(xi, ey + 1, '#FFFFFF');
+            paint(xo, ey + 2, '#E2DEEC'); paint(xm, ey + 2, '#FFFFFF'); paint(xi, ey + 2, '#FFFFFF');
             continue;
           }
-          paint(xo, ey + 1, irisC); paint(xi, ey + 1, irisC);
-          paint(xo, ey + 2, pSize === 'tall' ? irisD : irisC); paint(xi, ey + 2, irisD);
-          if (pSize === 'large' || pSize === 'tall') { paint(xo, ey + 3, irisL); paint(xi, ey + 3, pSize === 'tall' ? irisD : irisL); }
-          if (shineOn) paint(hiX, ey + 1, '#FFFFFF');
-          if (shineOn && pSize === 'large' && (cfg.pupilShine === 'two' || cfg.pupilShine === 'sparkle')) paint(s < 0 ? xi : xo, ey + 3, '#FFFFFF');
-          if (cfg.pupilStyle === 'heart' || cfg.pupilStyle === 'star') paint(s < 0 ? xi : xo, ey + 2, cfg.pupilStyle === 'heart' ? '#F5829C' : '#FFF5A0');
+          for (let r = 1; r <= rows; r++) {
+            const last = r === rows;
+            paint(xo, ey + r, irisD);
+            paint(xm, ey + r, pSize === 'tall' && !last ? irisD : (last ? irisL : irisC));
+            paint(xi, ey + r, last ? irisL : irisC);
+          }
+          if (pSize === 'tall') paint(xi, ey + 1, irisD);
+          if (shineOn) paint(s < 0 ? xm : xm, ey + 1, '#FFFFFF');
+          if (shineOn && rows === 3 && (cfg.pupilShine === 'two' || cfg.pupilShine === 'sparkle')) paint(xi, ey + 3, '#FFFFFF');
+          if (cfg.pupilStyle === 'heart' || cfg.pupilStyle === 'star') paint(xi, ey + 2, cfg.pupilStyle === 'heart' ? '#F5829C' : '#FFF5A0');
+          if (cfg.pupilStyle === 'hawk') paint(xi, ey + 2, irisD);
         }
         // brows (only where the face shows)
         const browC = HR[4];
-        for (const s of [-1, 1]) for (const [u, v] of [[5.5, -2], [4.5, -2], [6.5, -1]]) paint(cx + s * u, ey + v, browC);
+        for (const s of [-1, 1]) for (const [u, v] of [[4.5, -2], [3.5, -2], [2.5, -2], [5.5, -1]]) paint(cx + s * u, ey + v, browC);
         // cheeks, nose, mouth
-        for (const s of [-1, 1]) { paint(cx + s * 6.5, ey + 3, blushC); paint(cx + s * 5.5, ey + 3, blushC); }
-        paint(cx + 0.5, ey + 3, SK[3]);
-        const my = hcy + 6;
+        for (const s of [-1, 1]) { paint(cx + s * 5.5, ey + 3, blushC); paint(cx + s * 4.5, ey + 4, blushC); }
+        paint(cx + 0.5, ey + 3, SK[3]); paint(cx + 0.5, ey + 2, SK[3]);
+        const my = hcy + 5;
         if (openMouth) {
           paint(cx - 1.5, my - 1, MC); paint(cx + 1.5, my - 1, MC); paint(cx - 0.5, my - 1, '#FFFFFF'); paint(cx + 0.5, my - 1, '#FFFFFF');
           paint(cx - 0.5, my, MC); paint(cx + 0.5, my, '#F07A8A');
@@ -7101,14 +7135,14 @@
         }
         if (/cig/.test(m)) { tint(cx + 2.5, my, '#F4F2F8'); tint(cx + 3.5, my, '#F4F2F8'); tint(cx + 4.5, my, '#F26C24'); }
         // scars & makeup
-        if (cfg.scar === 'luffy') { paint(cx + 4.5, ey + 3, '#9E3A3A'); paint(cx + 5.5, ey + 3, '#9E3A3A'); paint(cx + 5, ey + 4, '#B85050'); }
-        if (cfg.scar === 'zoro') for (let y = ey - 2; y <= ey + 3; y++) paint(cx + 5.5, y, '#8A2B2B');
+        if (cfg.scar === 'luffy') { paint(cx + 3.5, ey + 4, '#9E3A3A'); paint(cx + 4.5, ey + 4, '#9E3A3A'); paint(cx + 4, ey + 5, '#B85050'); }
+        if (cfg.scar === 'zoro') for (let y = ey - 2; y <= ey + 4; y++) paint(cx + 3.5, y, '#8A2B2B');
         if (cfg.scar === 'freckles') for (const [u, v] of [[-6.5, 3], [-5.5, 4], [5.5, 4], [6.5, 3]]) paint(cx + u, ey + v, mixHex(SK[2], '#8C522E', 0.55));
         const mk = cfg.makeup || 'none';
-        if (mk === 'oden' || mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[6.5, 0], [7, -1], [7, -2], [6.5, 3]]) paint(cx + s * u, ey + v, RED[2]);
-        if (mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[4.5, -3], [4.5, -4], [6.5, 4], [6.5, 5]]) paint(cx + s * u, ey + v, RED[2]);
-        if (mk === 'oiran') for (const s of [-1, 1]) { paint(cx + s * 6.5, ey, RED[1]); paint(cx + s * 6.5, ey - 1, RED[2]); paint(cx + s * 5.5, ey + 3, RED[0]); }
-        if (mk === 'smoky') for (const s of [-1, 1]) for (const [u, v] of [[6.5, 0], [6.5, -1], [5.5, -1], [4.5, -1]]) paint(cx + s * u, ey + v, mixHex(SK[3], '#48445C', 0.5));
+        if (mk === 'oden' || mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[5.5, 0], [6, -1], [6, -2], [5.5, 3]]) paint(cx + s * u, ey + v, RED[2]);
+        if (mk === 'kabuki') for (const s of [-1, 1]) for (const [u, v] of [[3.5, -3], [3.5, -4], [5.5, 4], [5.5, 5]]) paint(cx + s * u, ey + v, RED[2]);
+        if (mk === 'oiran') for (const s of [-1, 1]) { paint(cx + s * 5.5, ey + 1, RED[1]); paint(cx + s * 6, ey, RED[2]); paint(cx + s * 4.5, ey + 4, RED[0]); }
+        if (mk === 'smoky') for (const s of [-1, 1]) for (const [u, v] of [[5.5, 1], [5.5, -1], [4.5, -1], [3.5, -1]]) paint(cx + s * u, ey + v, mixHex(SK[3], '#48445C', 0.5));
       } else if (side) {
         const bd = cfg.beard || 'none';
         if (!female && bd !== 'none') {
@@ -7156,7 +7190,7 @@
           for (let y = ey - 1; y <= ey + 3; y++) { tint(x0 - 1, y, FRM); tint(x1 + 1, y, FRM); }
           if (dark) { for (let y = ey; y <= ey + 2; y++) for (let x = x0; x <= x1; x++) tint(x, y, LENS); tint(x0, ey, mixHex(LENS, '#FFFFFF', 0.45)); }
         };
-        if (front) { box(cx - 5.5, cx - 4.5); box(cx + 4.5, cx + 5.5); for (let x = cx - 2.5; x <= cx + 2.5; x++) tint(x, ey, FRM); }
+        if (front) { box(cx - 4.5, cx - 2.5); box(cx + 2.5, cx + 4.5); for (let x = cx - 1.5; x <= cx + 1.5; x++) tint(x, ey, FRM); }
         else { box(10, 11); for (let x = 13; x <= 17; x++) tint(x, ey, FRM); }
       }
       if (cfg.earring && cfg.earring !== 'none' && !(spec.len === 'long' || spec.len === 'medium')) {
@@ -7169,7 +7203,7 @@
 
       // ---------- outlines ----------
       const classic = (cfg.outlineMode || 'gourmet') === 'classic';
-      const OUTC = (ramp) => classic ? '#14101B' : mixHex(ramp[4], '#1C1020', 0.55);
+      const OUTC = (ramp) => classic ? '#14101B' : mixHex(ramp[4], '#120A12', 0.68);
       const out = col.slice();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -7182,7 +7216,7 @@
           continue;
         }
         for (const j of nb) {
-          if (col[j] && zA[j] < zA[i] - 0.05 && grpA[j] !== grpA[i]) { out[i] = mixHex(rampA[i][4], OUTC(rampA[i]), 0.4); break; }
+          if (col[j] && zA[j] < zA[i] - 0.05 && grpA[j] !== grpA[i]) { out[i] = mixHex(rampA[i][4], OUTC(rampA[i]), 0.75); break; }
         }
       }
 

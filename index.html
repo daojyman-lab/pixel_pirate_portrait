@@ -903,6 +903,9 @@
         { id: 'afro',         name: '아프로',     gender: 'male' },
         { id: 'cornrow',      name: '콘로우',     gender: 'both' },
         { id: 'dreads',       name: '드레드',     gender: 'both' },
+        { id: 'dreads_short', name: '숏드레드',   gender: 'both' },
+        { id: 'dreads_up',    name: '드레드번',   gender: 'both' },
+        { id: 'dreads_half',  name: '하프업드레드', gender: 'both' },
         { id: 'fade',         name: '페이드컷',   gender: 'male' },
         { id: 'f_short',      name: '숏컷',       gender: 'female' },
         { id: 'f_bob',        name: '단발',       gender: 'female' },
@@ -2231,6 +2234,99 @@
     }
 
     // --- Layer: Back Hair & Hat Brims (behind head/neck) ---
+    // Chaikin corner-cutting so polygon hair silhouettes read as soft curves instead of hard corners
+    function smoothPoly(pts, iters = 2, closed = true) {
+      let P = pts;
+      for (let k = 0; k < iters; k++) {
+        const out = [];
+        const n = P.length, last = closed ? n : n - 1;
+        if (!closed) out.push(P[0]);
+        for (let i = 0; i < last; i++) {
+          const a = P[i], b2 = P[(i + 1) % n];
+          out.push([a[0] * 0.75 + b2[0] * 0.25, a[1] * 0.75 + b2[1] * 0.25]);
+          out.push([a[0] * 0.25 + b2[0] * 0.75, a[1] * 0.25 + b2[1] * 0.75]);
+        }
+        if (!closed) out.push(P[n - 1]);
+        P = out;
+      }
+      return P;
+    }
+
+    // Dreadlocks: each loc is a quadratic curve [root, control, tip] in 64-grid units, drawn at native 128px as a
+    // round rope (outline ring + fill), lit from the top-left, with diagonal twist ticks and a rounded tapered tip.
+    // Locs are drawn in list order, so later locs overlap earlier ones with their own outline.
+    function drawLocs(b, hair, locs, opt = {}) {
+      const r = b.raster, W = PORTRAIT_SIZE;
+      const shade = mixHex(hair.base, hair.dark, 0.55);
+      const disc = (cx, cy, rad, col) => {
+        for (let y = Math.floor(cy - rad); y <= Math.ceil(cy + rad); y++)
+          for (let x = Math.floor(cx - rad); x <= Math.ceil(cx + rad); x++)
+            if (x >= 0 && y >= 0 && x < W && y < W && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad) r.px(x, y, col);
+      };
+      for (const L of locs) {
+        const [p0, p1, p2] = L.p;
+        const hw = (L.w || opt.w || 1.6) * 2;
+        const n = 48, S = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, mt = 1 - t;
+          const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
+          const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+          const taper = (t > 0.8 ? 1 - (t - 0.8) * 1.5 : 1) * (L.root && t < 0.25 ? 0.4 + t / 0.25 * 0.6 : 1); // root:true = tapered root at the hairline
+          S.push([x * 2 + 0.5, y * 2 + 0.5, hw * taper]);
+        }
+        for (const [x, y, rad] of S) disc(x, y, rad + 1, K);
+        for (const [x, y, rad] of S) disc(x, y, rad, hair.base);
+        let acc = 0;
+        for (let i = 1; i < S.length; i++) {
+          const [x0, y0] = S[i - 1], [x1, y1, rad] = S[i];
+          const tx = x1 - x0, ty = y1 - y0, len = Math.hypot(tx, ty) || 1;
+          let nx = -ty / len, ny = tx / len;
+          if (nx * 0.8 + ny * 0.6 < 0) { nx = -nx; ny = -ny; } // n points to the shadow side (bottom-right)
+          // shadow side of the rope
+          r.px(Math.round(x1 + nx * (rad - 0.6)), Math.round(y1 + ny * (rad - 0.6)), shade);
+          if (rad > 2.6) r.px(Math.round(x1 + nx * (rad - 1.6)), Math.round(y1 + ny * (rad - 1.6)), hair.base);
+          acc += len;
+          if (acc >= 4.6 && i < S.length - 3) {
+            acc = 0;
+            // twist: light flick on the lit side, dark notch on the shadow side, slanted along the rope
+            const lx = x1 - nx * rad * 0.45 - tx / len, ly = y1 - ny * rad * 0.45 - ty / len;
+            r.px(Math.round(lx), Math.round(ly), hair.light);
+          }
+        }
+        if (L.cuff) {
+          const t = L.cuff, mt = 1 - t;
+          const x = (mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0]) * 2 + 0.5;
+          const y = (mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]) * 2 + 0.5;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) r.px(Math.round(x + dx), Math.round(y + dy), dy === -1 ? '#FFF5A0' : '#F7D84B');
+          for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) { r.px(Math.round(x + dx), Math.round(y - 2), K); r.px(Math.round(x + dx), Math.round(y + 2), K); }
+        }
+      }
+    }
+    const mirrorLoc = (L) => ({ ...L, p: L.p.map(([x, y]) => [63 - x, y]) });
+    const withMirror = (list) => list.flatMap((L) => [L, mirrorLoc(L)]);
+    // crown wrap: locs radiating from the crown over the top of the head (seen from the front)
+    const DREAD_CROWN = withMirror([
+      { p: [[30, 7.5], [20, 7], [14.5, 19]] },
+      { p: [[30.5, 7], [23, 6.5], [17.5, 15]] },
+      { p: [[31, 7], [27, 6.5], [22, 11]] }
+    ]);
+    function dreadDome(b, hair) {
+      const dome = smoothPoly([[13.5, 24], [14, 14], [19, 8.5], [26, 6.3], [37, 6.3], [44, 8.5], [49, 14], [49.5, 24], [44, 19], [19, 19]], 2);
+      b.fillPoly(dome, mixHex(hair.base, hair.dark, 0.6));
+    }
+    function dreadTopKnot(b, hair, y = 5.5, big = 1) {
+      // bundle of locs tied on the crown: short fountain locs + a tie band
+      drawLocs(b, hair, [
+        { p: [[31, y], [24, y - 5 * big], [19, y + 2]], w: 1.5 },
+        { p: [[32, y], [39, y - 5 * big], [44, y + 2]], w: 1.5 },
+        { p: [[31, y], [27, y - 6 * big], [24.5, y - 1]], w: 1.5 },
+        { p: [[32, y], [36, y - 6 * big], [38.5, y - 1]], w: 1.5 },
+        { p: [[31.5, y], [31.5, y - 5 * big], [31, y - 4.5 * big]], w: 1.6 }
+      ]);
+      const tie = [[28.5, y - 0.8], [34.5, y - 0.8], [34.5, y + 1.2], [28.5, y + 1.2]];
+      b.fillPoly(tie, '#C9853A'); b.thinHline(29, 34, y - 0.4, '#E8B26A'); b.strokePoly(tie, K, true);
+    }
+
     function drawBackHair(b, cfg, hair, geo) {
       if (cfg.hair === 'oden') {
         // wild long hair falling behind the shoulders
@@ -2322,7 +2418,7 @@
         b.strokePoly(aceBack, K, true);
       } else if (cfg.hair === 'cornrow' || cfg.hair === 'cornrow_gear') {
         // Seamless cornrow back braids connecting cleanly up into the temple/crown (zero gap!)
-        const fullC = [[15,15],[14,34],[13,52],[20,54],[43,54],[50,52],[49,34],[48,15]];
+        const fullC = smoothPoly([[15,15],[14,34],[13,52],[20,54],[43,54],[50,52],[49,34],[48,15]], 2);
         b.fillPoly(fullC, hair.base);
         b.fillPoly([[19,36],[19,53],[44,53],[44,36]], hair.dark);
         for (let y = 32; y <= 50; y += 3) {
@@ -2331,63 +2427,33 @@
         }
         b.strokePoly(fullC, K);
       } else if (cfg.hair === 'dreads') {
-        // Authentic thick twisted dreadlocks: deep shadowed nape mass + distinct individual hanging rope locs
-        // with staggered rounded tips, diagonal rope-twist texture, and pirate gold dread cuffs!
-        const innerNape = [[15,14],[13,48],[17,55],[46,55],[50,48],[48,14]];
-        b.fillPoly(innerNape, hair.dark);
-        b.strokePoly(innerNape, K, true);
-
-        const drawRopeLoc = (xTop, yTop, yBot, halfW, sway, hasCuff = false) => {
-          const leftSide = [];
-          const rightSide = [];
-          const steps = 10;
-          for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            const yy = yTop + t * (yBot - yTop);
-            const cx = xTop + Math.sin(t * Math.PI * 2.2) * sway + (xTop < 31.5 ? -t * 1.4 : t * 1.4);
-            // Slight organic rope-coil bulge every segment
-            const bulge = Math.sin(t * Math.PI * 6) * 0.25;
-            leftSide.push([cx - halfW - bulge, yy]);
-            rightSide.push([cx + halfW + bulge, yy]);
-          }
-          const cxBot = xTop + Math.sin(Math.PI * 2.2) * sway + (xTop < 31.5 ? -1.4 : 1.4);
-          const tip = [[cxBot + halfW * 0.5, yBot + 1.4], [cxBot - halfW * 0.5, yBot + 1.4]];
-          const poly = [...leftSide, ...[...rightSide].reverse()];
-          // Insert rounded bulbous tip at bottom
-          const fullLoc = [...leftSide, tip[1], tip[0], ...[...rightSide].reverse()];
-          b.fillPoly(fullLoc, hair.base);
-          // Diagonal rope-twist shading & specular coils down the cylindrical loc
-          for (let i = 1; i < steps; i++) {
-            const t = i / steps;
-            const yy = yTop + t * (yBot - yTop);
-            const cx = xTop + Math.sin(t * Math.PI * 2.2) * sway + (xTop < 31.5 ? -t * 1.4 : t * 1.4);
-            b.thinLine(cx - halfW + 0.5, yy - 0.6, cx + halfW - 0.5, yy + 0.6, hair.dark);
-            b.thinLine(cx - halfW + 0.8, yy - 1.4, cx + 0.4, yy - 0.8, hair.light);
-          }
-          // Optional pirate gold dread cuff band
-          if (hasCuff) {
-            const cy = yBot - 6.5;
-            const tC = (cy - yTop) / (yBot - yTop);
-            const cxC = xTop + Math.sin(tC * Math.PI * 2.2) * sway + (xTop < 31.5 ? -tC * 1.4 : tC * 1.4);
-            const cuff = [[cxC - halfW - 0.2, cy - 1.2], [cxC + halfW + 0.2, cy - 1.2], [cxC + halfW + 0.2, cy + 1.2], [cxC - halfW - 0.2, cy + 1.2]];
-            b.fillPoly(cuff, '#F7D84B');
-            b.thinHline(cxC - halfW + 0.3, cxC + halfW - 0.3, cy - 0.4, '#FFF5A0');
-            b.strokePoly(cuff, K, true);
-          }
-          b.strokePoly(fullLoc, K, true);
-        };
-
-        // Back-outer to front-inner hanging dreadlock ropes on both sides (staggered natural lengths!)
-        const leftLocSpecs = [
-          [14.5, 13, 56, 1.9, 0.9, false],
-          [10.8, 15, 58.5, 2.0, 1.1, true],
-          [17.5, 18, 53, 1.8, 0.7, false],
-          [8.0,  20, 52, 1.8, 1.0, false]
-        ];
-        for (const [xt, yt, yb, hw, sw, cuff] of leftLocSpecs) {
-          drawRopeLoc(xt, yt, yb, hw, sw, cuff);
-          drawRopeLoc(63 - xt, yt, yb, hw, -sw, cuff);
-        }
+        // shoulder-length locs hanging behind the head and over the shoulders
+        drawLocs(b, hair, withMirror([
+          { p: [[20, 12], [12, 22], [10.5, 55]], w: 1.7 },
+          { p: [[17, 15], [9, 26], [7.5, 50]], w: 1.6 },
+          { p: [[23, 10], [15, 22], [14.5, 57]], w: 1.7, cuff: 0.8 },
+          { p: [[15, 19], [10, 30], [11, 52]], w: 1.6 }
+        ]));
+      } else if (cfg.hair === 'dreads_short') {
+        // short locs: the back ones hang just past the ears
+        drawLocs(b, hair, withMirror([
+          { p: [[19, 12], [12, 20], [10, 37]], w: 1.6 },
+          { p: [[16, 16], [10, 25], [9, 33]], w: 1.5 },
+          { p: [[22, 10], [15, 20], [13.5, 40]], w: 1.6 }
+        ]));
+      } else if (cfg.hair === 'dreads_up') {
+        // locs falling from the top bun down behind the head
+        drawLocs(b, hair, withMirror([
+          { p: [[30, 5], [17, 1], [12, 27]], w: 1.6 },
+          { p: [[30.5, 5], [20, 2], [15.5, 22]], w: 1.5 }
+        ]));
+      } else if (cfg.hair === 'dreads_half') {
+        // the lower half stays down: long locs behind the shoulders
+        drawLocs(b, hair, withMirror([
+          { p: [[18, 16], [11, 26], [10, 54]], w: 1.7 },
+          { p: [[16, 20], [9, 30], [8, 48]], w: 1.6, cuff: 0.75 },
+          { p: [[21, 15], [14, 26], [14, 56]], w: 1.7 }
+        ]));
       } else if (cfg.hair === 'f_short') {
         // Sleek feminine short pixie cut with soft rounded nape behind ears
         const sh = [[14,17],[13,32],[15,42],[21,46],[42,46],[48,42],[50,32],[49,17]];
@@ -2404,13 +2470,13 @@
         b.strokePoly(pts, K);
       } else if (cfg.hair === 'slick') {
         // Seamless unified swept-back volume hugging crown, temples & nape (zero seam gap!)
-        const fullSlick = [[15,10],[13,17],[12,32],[13,45],[20,47],[43,47],[50,45],[51,32],[50,17],[48,10],[42,7],[21,7]];
+        const fullSlick = smoothPoly([[15,10],[13,17],[12,32],[13,45],[20,47],[43,47],[50,45],[51,32],[50,17],[48,10],[42,7],[21,7]], 2);
         b.fillPoly(fullSlick, hair.dark);
         b.symLine(14, 18, 14, 40, hair.base);
         b.strokePoly(fullSlick, K);
       } else if (cfg.hair === 'jinbe') {
         // Unified Fish-Man wavy back hair connecting seamlessly to crown (zero temple gap!)
-        const fullJ = [[14,11],[10,16],[8,28],[7,43],[15,46],[48,46],[56,43],[55,28],[53,16],[49,11],[42,9],[21,9]];
+        const fullJ = smoothPoly([[14,11],[10,16],[8,28],[7,43],[15,46],[48,46],[56,43],[55,28],[53,16],[49,11],[42,9],[21,9]], 2);
         b.fillPoly(fullJ, hair.base);
         b.fillPoly([[17,32],[17,45],[46,45],[46,32]], hair.dark);
         b.symLine(11, 24, 13, 28, hair.light);
@@ -2578,6 +2644,11 @@
       const rightShoulder = mirror(shoulder);
       const bodyPoly = [...shoulder, ...[...rightShoulder].reverse()];
       b.fillPoly(bodyPoly, outfit.base);
+      // mask of the shirt area, so outfit styles never recolour hair or anything else that happens to share a cloth colour
+      const bodyMaskBuf = new PortraitBuffer();
+      bodyMaskBuf.fillPoly(bodyPoly, '#111111');
+      bodyMaskBuf.strokePoly(bodyPoly, '#111111', true);
+      const bodyMask = bodyMaskBuf.raster.grid;
       // Curved shoulder-slope contour highlight along upper outer shoulder
       const hiBand = [[leftEdge[startY] + 1, startY], [nxL - 1, startY], [nxL - 2, startY + 2], [leftEdge[startY + 2] + 2, startY + 2]];
       const outfitLight = mixHex(outfit.base, '#FFFFFF', 0.22);
@@ -2642,7 +2713,8 @@
         for (let ry = rimTop + 2; ry < PORTRAIT_SIZE; ry++) for (let rx = rNxL; rx <= rNxR; rx++) r.px(rx, ry, outfit.base);
         r.vline(rNxL, rNeckTop, rimTop + 1, K);
         r.vline(rNxR, rNeckTop, rimTop + 1, K);
-        drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop });
+        for (let ry = rimTop + 2; ry < PORTRAIT_SIZE; ry++) for (let rx = rNxL; rx <= rNxR; rx++) bodyMask[ry * PORTRAIT_SIZE + rx] = '#111111';
+        drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop, bodyMask });
         return;
       }
 
@@ -2690,20 +2762,21 @@
       const sideEdgeTopY = rimTopBase;
       r.vline(rNxL, rNeckTop, sideEdgeTopY + 1, K);
       r.vline(rNxR, rNeckTop, sideEdgeTopY + 1, K);
-      if (outfitStyle === 'stripe') drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop: rimTopBase });
+      if (outfitStyle === 'stripe') drawOutfitStyle(b, cfg, skin, outfit, { rNxL, rNxR, rimTop: rimTopBase, bodyMask });
     }
 
     // --- Outfit styles drawn over the shoulders (raster 128px coordinates) ---
     function drawOutfitStyle(b, cfg, skin, outfit, ctx) {
       const style = cfg.outfit || 'tee';
       const r = b.raster;
-      const { rNxL, rNxR, rimTop } = ctx;
+      const { rNxL, rNxR, rimTop, bodyMask } = ctx;
+      const inBody = (x, y) => !bodyMask || (x >= 0 && y >= 0 && x < PORTRAIT_SIZE && y < PORTRAIT_SIZE && !!bodyMask[y * PORTRAIT_SIZE + x]);
       const mid = (rNxL + rNxR) / 2;
       const nHalf = (rNxR - rNxL) / 2;
       const BOT = PORTRAIT_SIZE - 1;
       const outfitL = mixHex(outfit.base, '#FFFFFF', 0.22);
       const clothSet = new Set([outfit.base, outfit.dark, outfitL, outfit.inner, mixHex(outfit.inner, '#747088', 0.28)]);
-      const isCloth = (x, y) => clothSet.has(r.get(x, y));
+      const isCloth = (x, y) => inBody(x, y) && clothSet.has(r.get(x, y));
       const isBody = (x, y) => isCloth(x, y) || r.get(x, y) === K;
       const s1 = skin.s1 || skin.mid, s2 = skin.s2 || skin.mid;
       // skin chest/neck down to the bottom between two edge functions
@@ -2733,8 +2806,8 @@
         // 줄무늬: horizontal stripes on the shirt (sailor style)
         for (let y = rimTop + 8; y <= BOT; y++) {
           if (y % 6 > 1) continue;
-          for (let x = 0; x < PORTRAIT_SIZE; x++) if (r.get(x, y) === outfit.base || r.get(x, y) === outfitL) r.px(x, y, outfit.inner);
-          for (let x = 0; x < PORTRAIT_SIZE; x++) if (r.get(x, y) === outfit.dark) r.px(x, y, mixHex(outfit.inner, outfit.dark, 0.5));
+          for (let x = 0; x < PORTRAIT_SIZE; x++) if (inBody(x, y) && (r.get(x, y) === outfit.base || r.get(x, y) === outfitL)) r.px(x, y, outfit.inner);
+          for (let x = 0; x < PORTRAIT_SIZE; x++) if (inBody(x, y) && r.get(x, y) === outfit.dark) r.px(x, y, mixHex(outfit.inner, outfit.dark, 0.5));
         }
         return;
       }
@@ -2767,7 +2840,7 @@
           const scoop = rimTop + 7 + Math.round(Math.max(0, 1 - (dxm / strapIn) ** 2) * 7);
           const inTank = dxm <= outerX && (dxm >= strapIn || y >= scoop);
           if (!inTank) r.px(x, y, dxm > outerX + 14 ? s1 : (dxm > outerX + 2 ? skin.base : s1));
-          else if (c === outfit.inner) r.px(x, y, outfit.base);
+          else if (c === outfit.inner || c === outfitL) r.px(x, y, outfit.base);
         }
         // neck skin down to the scoop, and outlines
         for (let x = Math.round(mid - strapIn); x <= Math.round(mid + strapIn); x++) {
@@ -5454,11 +5527,12 @@
         b.strokePoly(wrap, K);
       } else if (cfg.hair === 'topknot3') {
         // Mr.3 style slicked hair + iconic tall curved topknot bun
-        const loop = [[27,2],[36,2],[37,9],[26,9]];
+        const loop = smoothPoly([[27,2],[36,2],[37,9],[26,9]], 3);
         b.fillPoly(loop, hair.base);
+        b.thinLine(28.5, 3.5, 31.5, 3, hair.light);
         b.strokePoly(loop, K);
         b.hline(27, 36, 9, '#F59E0B'); // Gold hair tie
-        const base = [[16,27],[15,13],[22,9],[41,9],[48,13],[47,27],[45,19],[37,16],[31,18],[26,16],[18,19]];
+        const base = smoothPoly([[16,27],[15,13],[22,9],[41,9],[48,13],[47,27],[45,19],[37,16],[31,18],[26,16],[18,19]], 2);
         b.fillPoly(base, hair.base);
         b.hline(22, 41, 12, hair.light);
         b.strokePoly(base, K);
@@ -5496,17 +5570,17 @@
         b.strokePoly([[18,22],[22,25],[26,18],[31,15],[32,15],[37,18],[41,25],[45,22]], K, false);
       } else if (cfg.hair === 'slick') {
         // Slicked-back Crocodile/Smoker/Mihawk style seamlessly bonded to back volume
-        const pts = [
+        const pts = smoothPoly([
           [15,28],[13,16],[16,10],[21,7],[42,7],[47,10],[50,16],[48,28],
           [45,20],[40,17],[35,17],[32,20],[31,20],[28,17],[23,17],[18,20]
-        ];
+        ], 2);
         b.fillPoly(pts, hair.base);
         // Swept back comb lines
         b.symLine(22, 10, 24, 16, hair.light);
         b.symLine(27, 9, 28, 16, hair.light);
         // Stroke ONLY top crown arch + inner forehead hairline (no side-hair dividing line!)
-        b.strokePoly([[13,16],[16,10],[21,7],[42,7],[47,10],[50,16]], K, false);
-        b.strokePoly([[18,20],[23,17],[28,17],[31,20],[32,20],[35,17],[40,17],[45,20]], K, false);
+        b.strokePoly(smoothPoly([[13,16],[16,10],[21,7],[42,7],[47,10],[50,16]], 2, false), K, false);
+        b.strokePoly(smoothPoly([[18,20],[23,17],[28,17],[31,20],[32,20],[35,17],[40,17],[45,20]], 2, false), K, false);
       } else if (cfg.hair === 'ace') {
         // Flowing curly bangs: smooth scalloped sine-wave hairline + rounded fluffy crown!
         const topArc = [];
@@ -5551,77 +5625,84 @@
         b.strokePoly(bangs, K, false);
       } else if (cfg.hair === 'cornrow') {
         // Classic Cornrows: neat front-to-back parallel braids with crisp scalp part lines!
-        const dome = [[16,24],[15,15],[20,9],[31,7],[43,9],[48,15],[47,24],[44,19],[19,19]];
+        const domeRaw = [[16,24],[15,15],[20,9],[31,7],[43,9],[48,15],[47,24],[44,19],[19,19]];
+        const dome = smoothPoly(domeRaw, 2);
         b.fillPoly(dome, hair.base);
-        // Crisp parallel scalp part grooves running front-to-back
-        for (const cx of [21, 26, 31, 36, 41]) {
-          b.vline(cx, 9, 19, '#C49A6C');
-          for (let y = 10; y <= 18; y += 2) b.px(cx + 2, y, hair.light);
+        // braids follow the curve of the skull: each part line bows outward from the hairline to the crown
+        for (const cx of [21, 26, 31.5, 37, 42]) {
+          const bow = (cx - 31.5) * 0.18;
+          let px = null, py = null;
+          for (let t = 0; t <= 1.0001; t += 0.1) {
+            const y = 19 - t * 10.5, x = cx + bow * Math.sin(t * Math.PI) - (cx - 31.5) * 0.2 * t;
+            if (px !== null) b.thinLine(px, py, x, y, '#C49A6C');
+            if (t > 0.05 && Math.round(t * 10) % 2 === 0) b.dot(x + 1.4, y, hair.light);
+            px = x; py = y;
+          }
         }
-        b.strokePoly([[15,15],[20,9],[31,7],[43,9],[48,15]], K, false);
-        b.strokePoly([[47,24],[44,19],[19,19],[16,24]], K, false);
+        b.strokePoly(smoothPoly([[15,15],[20,9],[31,7],[43,9],[48,15]], 2, false), K, false);
+        b.strokePoly(smoothPoly([[47,24],[44,19],[19,19],[16,24]], 2, false), K, false);
       } else if (cfg.hair === 'dreads') {
-        // Full seamless dreadlock crown: lush continuous base volume (zero bald gaps!) +
-        // tightly packed curved locs flowing organically over the head curve into side dreads!
-        const crownArc = [];
-        for (let i = 0; i <= 20; i++) {
-          const a = Math.PI + (i / 20) * Math.PI;
-          const puff = Math.abs(Math.sin((i / 20) * Math.PI * 7)) * 0.9;
-          crownArc.push([31.5 + Math.cos(a) * (18.4 + puff * 0.4), 17.5 + Math.sin(a) * (11.2 + puff)]);
-        }
-        // Solid continuous dread mass covering the entire upper head & temples cleanly
-        const baseMass = [...crownArc, [49.5, 26], [46.5, 22], [16.5, 22], [13.5, 26]];
-        b.fillPoly(baseMass, hair.dark);
-        b.strokePoly(crownArc, K, false);
-
-        // Curved flowing dreadlock helper (follows a smooth quadratic Bezier arc along head shape!)
-        const drawCurvedLoc = (p0, p1, p2, hw) => {
-          const left = [], right = [];
-          const steps = 8;
-          for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            const mt = 1 - t;
-            const cx = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
-            const cy = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
-            const tx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-            const ty = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-            const len = Math.hypot(tx, ty) || 1;
-            const nx = -ty / len * hw, ny = tx / len * hw;
-            const wScale = i === steps ? 0.72 : 1.0;
-            left.push([cx + nx * wScale, cy + ny * wScale]);
-            right.push([cx - nx * wScale, cy - ny * wScale]);
-          }
-          const poly = [...left, ...right.reverse()];
-          b.fillPoly(poly, hair.base);
-          // Diagonal rope-twist shading & light coils along the curved loc
-          for (const t of [0.26, 0.52, 0.78]) {
-            const mt = 1 - t;
-            const cx = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
-            const cy = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
-            const tx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-            const ty = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-            const len = Math.hypot(tx, ty) || 1;
-            const nx = -ty / len * hw * 0.72, ny = tx / len * hw * 0.72;
-            b.thinLine(cx - nx, cy - ny, cx + nx, cy + ny, hair.dark);
-            b.thinLine(cx - nx * 0.6, cy - 0.9, cx + nx * 0.4, cy - 0.4, hair.light);
-          }
-          b.strokePoly(poly, K, true);
-        };
-
-        // 9 overlapping curved dreads wrapping smoothly from crown across temples & forehead (zero gaps!)
-        drawCurvedLoc([21, 9],   [15, 16],  [13.5, 30], 2.3);
-        drawCurvedLoc([42, 9],   [48, 16],  [49.5, 30], 2.3);
-        drawCurvedLoc([24, 7.5], [18.5, 15],[17.0, 26.5], 2.3);
-        drawCurvedLoc([39, 7.5], [44.5, 15],[46.0, 26.5], 2.3);
-        drawCurvedLoc([27, 6.8], [22.5, 14],[21.2, 23.5], 2.3);
-        drawCurvedLoc([36, 6.8], [40.5, 14],[41.8, 23.5], 2.3);
-        drawCurvedLoc([29.5, 6.5],[27.0, 14],[26.2, 22.8], 2.3);
-        drawCurvedLoc([33.5, 6.5],[36.0, 14],[36.8, 22.8], 2.3);
-        drawCurvedLoc([31.5, 6.4],[31.5, 14],[31.5, 23.6], 2.4);
+        // shoulder-length locs: crown wrap, long side locs in front of the ears, a parted fringe
+        dreadDome(b, hair);
+        drawLocs(b, hair, DREAD_CROWN);
+        drawLocs(b, hair, withMirror([
+          { p: [[19, 11], [13, 22], [12.5, 50]], w: 1.7 },
+          { p: [[22, 10], [16, 20], [16, 44]], w: 1.6, cuff: 0.82 }
+        ]));
+        drawLocs(b, hair, withMirror([
+          { p: [[25, 9], [21, 14], [19.5, 23]], w: 1.6 },
+          { p: [[28, 8.5], [25.5, 14], [24.5, 21]], w: 1.6 },
+          { p: [[30.5, 8.5], [29.5, 13], [28.5, 19]], w: 1.5 }
+        ]));
+      } else if (cfg.hair === 'dreads_short') {
+        // short twisted locs falling over the forehead to the brows and over the ears (uneven, natural)
+        dreadDome(b, hair);
+        drawLocs(b, hair, DREAD_CROWN);
+        drawLocs(b, hair, [
+          { p: [[19, 11], [13.5, 20], [13, 35]], w: 1.6 },
+          { p: [[44, 11], [49.5, 20], [50.5, 37]], w: 1.6 },
+          { p: [[21.5, 10], [17, 18], [16.5, 31]], w: 1.6 },
+          { p: [[41.5, 10], [46.5, 18], [47, 32]], w: 1.6 }
+        ]);
+        drawLocs(b, hair, [
+          { p: [[23, 9.5], [19.5, 16], [19, 26]], w: 1.55 },
+          { p: [[40, 9.5], [43.5, 16], [44.5, 25]], w: 1.55 },
+          { p: [[26, 8.5], [23.5, 16], [23, 27.5]], w: 1.55 },
+          { p: [[37, 8.5], [39.5, 16], [40, 27]], w: 1.55 },
+          { p: [[29, 8], [27.5, 15], [27.5, 25.5]], w: 1.55 },
+          { p: [[34.5, 8], [35.5, 15], [36, 26]], w: 1.55 },
+          { p: [[31.5, 8], [31.5, 15], [31.8, 27.5]], w: 1.6 }
+        ]);
+      } else if (cfg.hair === 'dreads_up') {
+        // all locs pulled up from the hairline into a high bun on the crown
+        dreadDome(b, hair);
+        drawLocs(b, hair, withMirror([
+          { p: [[16, 23.5], [15.5, 12], [29, 6]], w: 1.5, root: true },
+          { p: [[17.5, 20], [18, 10.5], [29.5, 6]], w: 1.5, root: true },
+          { p: [[20, 18.5], [21.5, 9.5], [30, 6]], w: 1.5, root: true },
+          { p: [[23.5, 18.5], [25, 9], [30.5, 6]], w: 1.5, root: true },
+          { p: [[27.5, 18.5], [28.5, 9], [31, 6]], w: 1.5, root: true }
+        ]));
+        drawLocs(b, hair, [{ p: [[31.5, 18.5], [31.5, 10], [31.5, 6]], w: 1.5, root: true }]);
+        dreadTopKnot(b, hair, 5.5, 1);
+      } else if (cfg.hair === 'dreads_half') {
+        // half-up: top locs tied into a small knot, the rest hangs down the sides
+        dreadDome(b, hair);
+        drawLocs(b, hair, withMirror([
+          { p: [[18, 14], [12.5, 24], [12, 50]], w: 1.7 },
+          { p: [[21, 12.5], [15.5, 22], [15.5, 44]], w: 1.6 }
+        ]));
+        drawLocs(b, hair, withMirror([
+          { p: [[20.5, 18.5], [21.5, 10], [29.5, 7]], w: 1.5, root: true },
+          { p: [[24, 18.5], [25.5, 9.5], [30.5, 7]], w: 1.5, root: true },
+          { p: [[28, 18.5], [29, 10], [31, 7]], w: 1.5, root: true }
+        ]));
+        drawLocs(b, hair, [{ p: [[31.5, 18.5], [31.5, 11], [31.5, 7]], w: 1.5, root: true }]);
+        dreadTopKnot(b, hair, 6.5, 0.8);
       } else if (cfg.hair === 'fade') {
         // Redesigned Skin-Fade Haircut: sculpted cropped top + 3-step dotted pixel gradient along the shaved sides!
         const fxL = geo.pts[0][0];
-        const top = [[fxL,18],[fxL,11],[20,7],[43,7],[63 - fxL,11],[63 - fxL,18]];
+        const top = smoothPoly([[fxL,18],[fxL,11],[20,7],[43,7],[63 - fxL,11],[63 - fxL,18]], 2);
         b.fillPoly(top, hair.base);
         // Crisp textured pixel highlights on top crop
         b.hline(21, 42, 9, hair.light);
@@ -5711,16 +5792,18 @@
       } else if (cfg.hair === 'jinbe') {
         // Fish-Man topknot + traditional swept forehead & bold sideburns
         // Topknot bun on crown
-        const bun = [[26,4],[37,4],[39,10],[24,10]];
+        const bun = [];
+        for (let a = 0; a < 360; a += 20) bun.push([31.5 + Math.cos(a * Math.PI / 180) * 6.5, 6.8 + Math.sin(a * Math.PI / 180) * 3.4]);
         b.fillPoly(bun, hair.base);
+        b.thinLine(27.5, 5.2, 31, 4.2, hair.light);
         b.strokePoly(bun, K);
-        b.hline(26, 37, 9, '#F59E0B'); // Topknot tie band
+        b.thinHline(26.5, 36.5, 9.4, '#F59E0B'); // Topknot tie band
         // Swept forehead crown seamlessly merging into side locks (no vertical dividing line!)
-        const top = [[14,25],[13,13],[20,9],[43,9],[50,13],[49,25],[46,18],[39,16],[31,18],[24,16],[17,18]];
+        const top = smoothPoly([[14,25],[13,13],[20,9],[43,9],[50,13],[49,25],[46,18],[39,16],[31,18],[24,16],[17,18]], 2);
         b.fillPoly(top, hair.base);
         b.hline(22, 41, 12, hair.light);
-        b.strokePoly([[13,13],[20,9],[43,9],[50,13]], K, false);
-        b.strokePoly([[49,25],[46,18],[39,16],[31,18],[24,16],[17,18],[14,25]], K, false);
+        b.strokePoly(smoothPoly([[13,13],[20,9],[43,9],[50,13]], 2, false), K, false);
+        b.strokePoly(smoothPoly([[49,25],[46,18],[39,16],[31,18],[24,16],[17,18],[14,25]], 2, false), K, false);
 
       } else if (cfg.hair === 'mohawk') {
         // Bold upright spiked center mohawk strip (shaved sides!)
@@ -6480,6 +6563,7 @@
         longhair: ['part', 'long'], slick: ['open', 'short'], ace: ['spiky', 'medium'], ace_bob: ['spiky', 'medium'],
         flame: ['spiky', 'short'], mohawk: ['none', 'mohawk'], bald: ['none', 'bald'], afro: ['crop', 'short', 'afro'],
         cornrow: ['crop', 'short'], dreads: ['part', 'long'], fade: ['crop', 'short'],
+        dreads_short: ['spiky', 'medium'], dreads_up: ['open', 'short', 'bun'], dreads_half: ['open', 'long', 'bun'],
         f_short: ['femme', 'short'], f_bob: ['femme', 'medium'], f_hime: ['straight', 'long'], f_wavy: ['femme', 'long'],
         f_pony: ['open', 'short', 'pony'], f_twin: ['femme', 'short', 'twin'], f_lowtwin: ['straight', 'short', 'lowtwin'],
         f_bun: ['open', 'short', 'bun'], topknot3: ['open', 'short', 'bun'], jinbe: ['open', 'short', 'bun'],
@@ -6831,6 +6915,8 @@
         tint(hcx, hcy - 6, '#F5E6C4');
       }
 
+      // dreadlocks: rope texture as vertical strands with separations
+      if (String(cfg.hair).startsWith('dreads')) for (const g of ['hair', 'hairback']) forEachGrp(g, (x, y) => { if (y > hcy - 4 && ((x + (y > hcy + 2 ? 1 : 0)) % 2 === 0)) nudge(x, y, 1); });
       // ---------- animal ears (only without a hat, except lop ears that hang down) ----------
       const EP = { ramp: ER, z: 9, grp: 'aear', I: hairI };
       const pair = (fn) => { if (side) fn(1, hcx + 1); else { fn(-1, cx - 3.5); fn(1, cx + 3.5); } };
@@ -7014,7 +7100,7 @@
           continue;
         }
         const g = grpA[i] || '';
-        if (g.startsWith('arm') || g === 'hatbrim' || g === 'hat') {
+        if ((g.startsWith('arm') && !side) || g === 'hatbrim' || g === 'hat') {
           for (const j of nb) if (col[j] && zA[j] < zA[i] - 0.05 && grpA[j] !== grpA[i] && grpA[j] !== 'hat' && grpA[j] !== 'hatbrim') { out[i] = mixHex(rampA[i][4], OUTC(rampA[i]), 0.7); break; }
         }
       }

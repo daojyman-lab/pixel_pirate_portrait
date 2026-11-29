@@ -391,6 +391,12 @@
     <div id="seg-glassop" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">렌즈 투명도</span>
       <input id="sliderGlassesOpacity" type="range" min="0" max="100" step="5" value="40" class="w-24 accent-amber-500 cursor-pointer" />
       <span id="glassesOpacityLabel" class="font-mono text-[11px] text-amber-400 font-bold w-9">40%</span></div>
+    <div id="seg-nose-order" class="seg">
+      <label class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+        <input id="chkNoseInFront" type="checkbox" class="accent-amber-500" />
+        <span>코를 입 앞에</span>
+      </label>
+    </div>
     <div id="seg-muzzle" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">머즐</span><div id="muzzleSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
     <div id="seg-ear" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">귀색</span><div id="earSwatches" class="flex flex-nowrap items-center gap-2"></div>
       <label class="shrink-0 inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer"><input id="chkSyncEar" type="checkbox" checked class="accent-amber-500" /><span>머리색 동기화</span></label></div>
@@ -526,7 +532,12 @@
                 <span aria-hidden="true">°</span>
                 <button id="btnEditorRotateAngle" data-ed-transform type="button" class="px-2 py-1.5 rounded bg-slate-800 disabled:opacity-40">회전</button>
               </div>
-              <p id="editorResizeHint" class="hidden mt-1.5 text-slate-400">모서리로 크기 조절 · 안쪽을 끌어 이동</p>
+              <div id="editorResizeHint" class="hidden mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkEditorKeepAspect" type="checkbox" checked class="accent-amber-500" />비율 유지
+                </label>
+                <span class="text-slate-400">모서리로 크기 조절 · 안쪽을 끌어 이동</span>
+              </div>
             </div>
           </div>
 
@@ -587,7 +598,19 @@
               </div>
               <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpBg" type="checkbox" checked class="accent-amber-500" />배경 제거</label>
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">허용오차</span><input id="impTol" type="range" min="4" max="120" value="40" class="flex-1 accent-amber-500" /></label>
-              <label class="flex items-center gap-2"><span class="w-14 shrink-0">크기</span><input id="impSize" type="range" min="8" max="128" value="48" class="flex-1 accent-amber-500" /></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="chkImpKeepAspect" type="checkbox" checked class="accent-amber-500" />비율 유지
+              </label>
+              <label id="impSizeUniform" class="flex items-center gap-2"><span class="w-14 shrink-0">크기</span><input id="impSize" type="range" min="1" max="128" value="48" class="flex-1 accent-amber-500" /></label>
+              <div id="impSizeAxes" class="hidden flex flex-wrap items-center gap-x-3 gap-y-1">
+                <label class="inline-flex items-center gap-1.5">가로
+                  <input id="impWidth" type="number" min="1" max="128" step="1" value="48" class="w-16 px-1.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-100" />
+                </label>
+                <label class="inline-flex items-center gap-1.5">세로
+                  <input id="impHeight" type="number" min="1" max="128" step="1" value="48" class="w-16 px-1.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-100" />
+                </label>
+                <span class="text-slate-400">px</span>
+              </div>
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">가로 위치</span><input id="impX" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">세로 위치</span><input id="impY" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
               <p class="text-slate-400">가이드 모서리로 크기를 조절하고 안쪽을 끌어 위치를 옮기세요.</p>
@@ -2191,6 +2214,7 @@
     const DRAW_OPTIONS = Object.fromEntries(Object.values(DRAW_OPTION_TABS).map(option => [option.key, option]));
     for (const key of Object.keys(DRAW_OPTIONS)) PARTS[key] = [];
     const DRAWABLE_CATS = new Set(Object.keys(PARTS));
+    const SPLIT_LAYER_PARTS = new Set(['hair', 'hat']);
     let customPartsStore = { added: {}, overrides: {} };
     const customLayerCache = new Map();
     const emptyPixelGrid = () => new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
@@ -2241,23 +2265,32 @@
       return { ...region, sourceWidth: region.width, sourceHeight: region.height, size: Math.max(region.width, region.height) };
     }
 
-    function resizeGuideFrame(frame, corner, dx, dy, { center = null, minSize = 1, limitToCanvas = false } = {}) {
+    function resizeGuideFrame(frame, corner, dx, dy, { center = null, limitToCanvas = false, keepAspect = true } = {}) {
       const [cx, cy] = guideCorner(frame, corner);
       const [ax, ay] = center || guideCorner(frame, { left: !corner.left, top: !corner.top });
-      const vx = cx - ax, vy = cy - ay;
-      const scale = 1 + (dx * vx + dy * vy) / Math.max(1, vx * vx + vy * vy);
-      let maxSize = PORTRAIT_SIZE;
-      if (limitToCanvas) {
-        const w = center ? 2 * Math.min(ax, PORTRAIT_SIZE - ax) : corner.left ? ax : PORTRAIT_SIZE - ax;
-        const h = center ? 2 * Math.min(ay, PORTRAIT_SIZE - ay) : corner.top ? ay : PORTRAIT_SIZE - ay;
+      const roomX = center ? 2 * Math.min(ax, PORTRAIT_SIZE - ax) : corner.left ? ax : PORTRAIT_SIZE - ax;
+      const roomY = center ? 2 * Math.min(ay, PORTRAIT_SIZE - ay) : corner.top ? ay : PORTRAIT_SIZE - ay;
+      let size, width, height;
+      if (keepAspect) {
+        const vx = cx - ax, vy = cy - ay;
+        const scale = 1 + (dx * vx + dy * vy) / Math.max(1, vx * vx + vy * vy);
         const sourceSize = Math.max(frame.sourceWidth, frame.sourceHeight);
-        maxSize = Math.min(maxSize, Math.floor(w * sourceSize / frame.sourceWidth), Math.floor(h * sourceSize / frame.sourceHeight));
+        const maxSize = limitToCanvas
+          ? Math.min(PORTRAIT_SIZE, Math.floor(roomX * sourceSize / frame.sourceWidth), Math.floor(roomY * sourceSize / frame.sourceHeight))
+          : PORTRAIT_SIZE;
+        size = Math.max(1, Math.min(maxSize, Math.round(frame.size * scale)));
+        if (size === frame.size) return { size, x: frame.x, y: frame.y, width: frame.width, height: frame.height };
+        ({ width, height } = proportionalRasterSize(size, frame.sourceWidth, frame.sourceHeight));
+      } else {
+        const factor = center ? 2 : 1;
+        const maxWidth = limitToCanvas ? Math.floor(roomX) : PORTRAIT_SIZE;
+        const maxHeight = limitToCanvas ? Math.floor(roomY) : PORTRAIT_SIZE;
+        width = Math.max(1, Math.min(maxWidth, Math.round(frame.width + dx * factor * (corner.left ? -1 : 1))));
+        height = Math.max(1, Math.min(maxHeight, Math.round(frame.height + dy * factor * (corner.top ? -1 : 1))));
+        size = Math.max(width, height);
       }
-      const size = Math.max(minSize, Math.min(maxSize, Math.round(frame.size * scale)));
-      if (size === frame.size) return { size, x: frame.x, y: frame.y, width: frame.width, height: frame.height };
-      const { width, height } = proportionalRasterSize(size, frame.sourceWidth, frame.sourceHeight);
-      const x = center ? Math.floor(ax - width / 2) : corner.left ? ax - width : ax;
-      const y = center ? Math.floor(ay - height / 2) : corner.top ? ay - height : ay;
+      const x = width === frame.width ? frame.x : center ? Math.floor(ax - width / 2) : corner.left ? ax - width : ax;
+      const y = height === frame.height ? frame.y : center ? Math.floor(ay - height / 2) : corner.top ? ay - height : ay;
       return { size, x, y, width, height };
     }
 
@@ -2646,12 +2679,23 @@
       return grid;
     }
 
+    const drawingLayerDepth = layer => layer.depth === 'back' ? 'back' : 'front';
+
+    function mergeDrawingLayers(layers, depth, grid = emptyPixelGrid()) {
+      for (const layer of layers) {
+        if (layer.visible && drawingLayerDepth(layer) === depth) {
+          layer.grid.forEach((color, i) => { if (color) grid[i] = color; });
+        }
+      }
+      return grid;
+    }
+
     function encodeDrawingLayers(layers) {
-      const merged = emptyPixelGrid();
-      const encoded = layers.map(layer => {
-        if (layer.visible) layer.grid.forEach((color, i) => { if (color) merged[i] = color; });
-        return { name: layer.name, visible: layer.visible, rle: encodeGridRLE(layer.grid) };
-      });
+      const merged = mergeDrawingLayers(layers, 'front', mergeDrawingLayers(layers, 'back'));
+      const encoded = layers.map(layer => ({
+        name: layer.name, visible: layer.visible, rle: encodeGridRLE(layer.grid),
+        ...(drawingLayerDepth(layer) === 'back' ? { depth: 'back' } : {})
+      }));
       return { rle: encodeGridRLE(merged), layers: encoded };
     }
 
@@ -2661,6 +2705,7 @@
       return layers.map((layer, i) => ({
         name: typeof layer.name === 'string' ? layer.name : `레이어 ${i + 1}`,
         visible: layer.visible !== false,
+        depth: drawingLayerDepth(layer),
         grid: decodeGridRLE(layer.rle)
       }));
     }
@@ -2669,15 +2714,27 @@
       return customPartsStore.overrides[catId]?.[partId] || customPartsStore.added[catId]?.find(item => item.id === partId);
     }
 
-    function getCustomLayer(catId, partId) {
+    function getCustomLayer(catId, partId, depth) {
       if (!catId || partId == null) return null;
       const key = `${catId}:${partId}`;
-      if (customLayerCache.has(key)) return customLayerCache.get(key);
-      const part = getCustomPartRecord(catId, partId);
-      if (!part?.rle) return null;
-      const grid = decodeGridRLE(part.rle);
-      customLayerCache.set(key, grid);
-      return grid;
+      let entry = customLayerCache.get(key);
+      if (!entry) {
+        const part = getCustomPartRecord(catId, partId);
+        if (!part?.rle) return null;
+        entry = { part, grid: decodeGridRLE(part.rle), depths: null };
+        customLayerCache.set(key, entry);
+      }
+      if (!depth) return entry.grid;
+      if (!entry.depths) {
+        const layers = entry.part.layers;
+        if (Array.isArray(layers) && layers.some(layer => layer?.rle && drawingLayerDepth(layer) === 'back')) {
+          const drawing = decodeDrawingLayers(entry.part);
+          entry.depths = { back: mergeDrawingLayers(drawing, 'back'), front: mergeDrawingLayers(drawing, 'front') };
+        } else {
+          entry.depths = { back: null, front: entry.grid };
+        }
+      }
+      return entry.depths[depth] || null;
     }
 
     function hasCustomLayer(catId, partId) { return Boolean(getCustomLayer(catId, partId)); }
@@ -2715,8 +2772,8 @@
       return grid;
     }
 
-    function stampCustomLayer(buf, catId, partId, cfg) {
-      const grid = getCustomLayer(catId, partId);
+    function stampCustomLayer(buf, catId, partId, cfg, depth) {
+      const grid = getCustomLayer(catId, partId, depth);
       if (!grid) return false;
       const dst = buf.raster.grid;
       const resolve = createPartPixelResolver(cfg);
@@ -7108,7 +7165,7 @@
       }
     }
 
-    function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0) {
+    function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null) {
       const skin   = resolveSkin(cfg.skin);
       const hair   = resolveHair(cfg.hairColor);
       const beard  = resolveHair(cfg.beardColor, hair);
@@ -7131,9 +7188,17 @@
       const shadowMode = cfg.shadowMode || 'none';
       const castShadow = shadowMode !== 'none' && activeBg !== null && overrideBgHex === undefined;
       const target = new PortraitBuffer();
+      const previewPart = layerPreview?.part;
+      const captureBelow = () => {
+        layerPreview.below = target.raster.grid.slice();
+        target.clear(null);
+      };
       if (overrideBgHex !== undefined) buf.clear(overrideBgHex);
       else drawThemedBackground(buf, bgObj.id, animTick, cfg);
       const hasHat = Boolean(cfg.hat && cfg.hat !== 'none');
+      const customHat = hasHat && hasCustomLayer('hat', cfg.hat);
+      const customHair = hasCustomLayer('hair', cfg.hair);
+      const frontHat = previewPart === 'hat' || (hasHat && (!customHat || getCustomLayer('hat', cfg.hat, 'front').some(Boolean)));
       const getHatScaleX = (g) => {
         if (g.hatSx) return g.hatSx;
         if (g.bodyType === 'chubby') return 1.12;
@@ -7158,7 +7223,7 @@
         }
       };
       const trimHairCrownForHat = (hBuf) => {
-        if (!hasHat) return;
+        if (!frontHat) return;
         const capCutY = (cfg.hat === 'bandana' || cfg.hat === 'turban') ? 28 : 32;
         for (let y = 0; y < capCutY; y++) {
           for (let x = 0; x < PORTRAIT_SIZE; x++) {
@@ -7211,11 +7276,19 @@
       const beardFit = getBeardFit(geo);
 
       if (hasCustomLayer('wings', cfg.wings)) stampCustomLayer(target, 'wings', cfg.wings, cfg); else drawBackWings(target, cfg);
-      if (hasHat && !hasCustomLayer('hat', cfg.hat)) stampScaledHat(drawBackHat, target);
-      {
+      if (previewPart === 'hat') captureBelow();
+      else if (hasHat) {
+        if (!customHat) stampScaledHat(drawBackHat, target);
+        else if (getCustomLayer('hat', cfg.hat, 'back')) {
+          stampScaledHat(b => stampCustomLayer(b, 'hat', cfg.hat, cfg, 'back'), target);
+        }
+      }
+      if (previewPart === 'hair') captureBelow();
+      else {
         const backHairBuf = new PortraitBuffer();
-        if (!hasCustomLayer('hair', cfg.hair)) drawBackHair(backHairBuf, cfg, hair, geo);
-        if (hasHat) trimHairCrownForHat(backHairBuf);
+        if (customHair) stampCustomLayer(backHairBuf, 'hair', cfg.hair, cfg, 'back');
+        else drawBackHair(backHairBuf, cfg, hair, geo);
+        trimHairCrownForHat(backHairBuf);
         stampTransformed(backHairBuf, target, hairSx, 0);
       }
       drawBodyAndNeck(target, cfg, skin, outfit, geo);
@@ -7329,9 +7402,14 @@
       const idle = cfg._idle;
       const yawn = idle?.kind === 'yawn' && idle.opening && canIdleYawn(cfg);
       const mouthTransform = { dy: mouthY, scale: mouthScale, pivotY: 43 };
+      const drawNoseLayer = () => stampLayer(target, b => {
+        if (!stampCustomLayer(b, 'nose', cfg.nose, cfg)) drawNose(b, cfg, skin);
+      }, { dy: noseY, scale: noseScale, pivotY: 34 });
+      const noseAboveMouth = yawn || cfg.noseInFront === true;
+      if (!noseAboveMouth) drawNoseLayer();
       if (yawn) stampClippedToFace(b => stampLayer(b, layer => drawIdleYawn(layer, idle.opening), mouthTransform));
-      stampLayer(target, (b) => { if (!stampCustomLayer(b, 'nose', cfg.nose, cfg)) drawNose(b, cfg, skin); }, { dy: noseY, scale: noseScale, pivotY: 34, splitHalf: false });
-      if (!yawn) stampLayer(target, (b) => { if (!stampCustomLayer(b, 'mouth', cfg.mouth, cfg)) drawMouth(b, cfg, skin); }, mouthTransform);
+      else stampLayer(target, b => { if (!stampCustomLayer(b, 'mouth', cfg.mouth, cfg)) drawMouth(b, cfg, skin); }, mouthTransform);
+      if (noseAboveMouth) drawNoseLayer();
       if (cfg.makeup && cfg.makeup !== 'none') stampLayer(target, b => {
         if (!stampCustomLayer(b, 'makeup', cfg.makeup, cfg)) drawEyeMakeup(b, cfg, skin);
       }, { dy: eyeY, symDx: eyeGap, splitHalf: true });
@@ -7434,30 +7512,38 @@
       // 1. Always render user's chosen front hair, auto-scaled to face width (crown-trimmed neatly if wearing a hat!)
       const rawHairBuf = new PortraitBuffer();
       const drawnBangs = hasCustomLayer('bangs', cfg.bangs);
-      if (!stampCustomLayer(rawHairBuf, 'hair', cfg.hair, cfg)) drawFrontHair(rawHairBuf, drawnBangs ? { ...cfg, bangs: 'nobangs' } : cfg, hair, geo);
+      if (previewPart === 'hair') layerPreview.between = target.raster.grid.slice();
+      else if (customHair) stampCustomLayer(rawHairBuf, 'hair', cfg.hair, cfg, 'front');
+      else drawFrontHair(rawHairBuf, drawnBangs ? { ...cfg, bangs: 'nobangs' } : cfg, hair, geo);
       if (drawnBangs) stampCustomLayer(rawHairBuf, 'bangs', cfg.bangs, cfg);
-      if (hasHat) trimHairCrownForHat(rawHairBuf);
+      trimHairCrownForHat(rawHairBuf);
       const hairBuf = new PortraitBuffer();
-      const hairIsGeoFit = !hasCustomLayer('hair', cfg.hair) && (cfg.hair === 'marimo' || cfg.hair === 'fade');
+      const hairIsGeoFit = !customHair && (cfg.hair === 'marimo' || cfg.hair === 'fade');
       stampTransformed(rawHairBuf, hairBuf, hairIsGeoFit ? 1.0 : hairSx, 0);
       compositeWithSkinCastShadow(hairBuf, 3);
       if (!stampCustomLayer(target, 'horns', cfg.horns, cfg)) drawHorns(target, cfg, geo);
 
       // 2. Render Mink top ears & independent Hat layer on top!
-      if (hasHat) {
+      if (frontHat) {
         if (!customEars) drawMinkTopEars(target, cfg, hair, geo, true);
         if (isMinkTopEar) stampEarrings(true);
-        const hatBuf = new PortraitBuffer();
-        if (hasCustomLayer('hat', cfg.hat)) stampScaledHat((d) => stampCustomLayer(d, 'hat', cfg.hat, cfg), hatBuf); else stampScaledHat(drawFrontHat, hatBuf);
-        const drop = (cfg.hat === 'cowboy' || cfg.hat === 'strawhat') ? 4 : 3;
-        compositeWithSkinCastShadow(hatBuf, drop);
+        if (previewPart === 'hat') {
+          layerPreview.between = target.raster.grid.slice();
+        } else {
+          const hatBuf = new PortraitBuffer();
+          if (customHat) stampScaledHat(b => stampCustomLayer(b, 'hat', cfg.hat, cfg, 'front'), hatBuf);
+          else stampScaledHat(drawFrontHat, hatBuf);
+          const drop = (cfg.hat === 'cowboy' || cfg.hat === 'strawhat') ? 4 : 3;
+          compositeWithSkinCastShadow(hatBuf, drop);
+        }
       } else {
         if (!customEars) drawMinkTopEars(target, cfg, hair, geo, false);
         if (isMinkTopEar) stampEarrings(false);
       }
       if (cfg.foreheadGoggles) {
-        drawForeheadGoggles(target, eyeCol, hasHat ? cfg.hat : cfg.hair);
+        drawForeheadGoggles(target, eyeCol, frontHat ? cfg.hat : cfg.hair);
       }
+      if (layerPreview) layerPreview.above = target.raster.grid.map((color, i) => color === layerPreview.between[i] ? null : color);
 
       // Midtone transitions: where two non-adjacent steps of the same ramp touch, step the lighter
       // pixel one tone down so every form (face, neck, hair, cloth) turns more gradually.
@@ -8615,6 +8701,7 @@
       pupilSize: 'normal',
       pupilShine: 'auto',
       nose: 'standard',
+      noseInFront: false,
       mouth: 'grin',
       muzzleColor: 'cream',
       hair: 'spiky',
@@ -9077,7 +9164,7 @@
         eyebrows: { palette: ['seg-hair'] },
         eyelashes: { custom: 'lash', palette: [] },
         makeup: { palette: [] },
-        nose: { palette: ['seg-skin'] },
+        nose: { palette: ['seg-nose-order', 'seg-skin'] },
         mouth: { palette: ['seg-muzzle'] },
         beard: { palette: ['seg-beard'] },
         hair: { palette: ['seg-hair'] },
@@ -9098,6 +9185,11 @@
 
     const segParking = document.getElementById('segParking');
     const optionRow = document.getElementById('optionRow');
+    const chkNoseInFront = document.getElementById('chkNoseInFront');
+    chkNoseInFront.addEventListener('change', () => {
+      state.cfg.noseInFront = chkNoseInFront.checked;
+      updateMainPreview();
+    });
     function parkAllSegments() {
       for (const el of [...partGrid.querySelectorAll('.seg'), ...optionRow.querySelectorAll('.seg')]) segParking.appendChild(el);
     }
@@ -9110,6 +9202,7 @@
         const el = document.getElementById(id);
         if (el) optionRow.appendChild(el);
       }
+      chkNoseInFront.checked = state.cfg.noseInFront === true;
       const eyeHeading = document.getElementById('eyeColorHeading');
       if (eyeHeading) eyeHeading.textContent = ac === 'glasses' ? '렌즈색' : '눈동자색';
       const syncBeardLabel = document.getElementById('syncBeardLabel');
@@ -10113,6 +10206,7 @@
     const edTransformTarget = document.getElementById('editorTransformTarget');
     const edTransformButtons = edTransformTools.querySelectorAll('[data-ed-transform]');
     const edResizeHint = document.getElementById('editorResizeHint');
+    const chkEdKeepAspect = document.getElementById('chkEditorKeepAspect');
     const btnEdDeselect = document.getElementById('btnEditorDeselect');
     const edSwatches = document.getElementById('editorSwatches');
     const chkEdMirror = document.getElementById('chkEditorMirror');
@@ -10149,8 +10243,8 @@
       { key: 'scar',     label: '흉터',      cat: 'scar',     hide: { scar: 'none' } },
       { key: 'beard',    label: '수염',      cat: 'beard',    hide: { beard: 'none' } },
       { key: 'jawArmor', label: '강철턱',    cat: 'jawArmor', hide: { jawArmor: 'none' } },
-      { key: 'nose',     label: '코',        cat: 'nose' },
-      { key: 'mouth',    label: '입',        cat: 'mouth' },
+      { key: 'nose',     label: '코',        cat: 'nose',    hide: { nose: 'none' } },
+      { key: 'mouth',    label: '입',        cat: 'mouth',   hide: { mouth: 'none' } },
       { cat: 'makeup', hide: { makeup: 'none' } },
       { key: 'eyes',     label: '눈',        cat: 'eyes' },
       { cat: 'pupilStyle', hide: { pupilStyle: 'none' } },
@@ -10164,7 +10258,6 @@
       { key: 'horns', label: '뿔', cat: 'horns', hide: { horns: 'none' } },
       { key: 'hat',      label: '모자',      cat: 'hat',      hide: { hat: 'none' } }
     ];
-    const editorLayerIndex = (catId) => EDITOR_LAYERS.findIndex(l => l.cat === catId);
 
     const edState = {
       catId: 'eyes',
@@ -10174,6 +10267,7 @@
       importRaster: null,
       importFrame: null,
       importDrag: null,
+      importSizeBasis: null,
       importCentered: false,
       importMirrorFrom: '',
       editingPartId: null,
@@ -10183,7 +10277,9 @@
       get layer() { return this.layers[this.activeLayer]; },
       get grid() { return this.layer.grid; },
       ghostGrid: null,
+      middleGrid: null,
       undoStack: [],
+      keepAspect: true,
       tool: 'pen',
       brushSize: 1,
       color: '#000000',
@@ -10233,13 +10329,24 @@
 
     // below: the character without this layer and without anything stacked above it; above: only the layers above it
     function renderLayerGhosts(catId) {
-      const idx = editorLayerIndex(catId);
       const base = { ...state.cfg, bg: 'white', shadowMode: 'none', ditherMode: 'none', colorFilter: 'none' };
+      if (SPLIT_LAYER_PARTS.has(catId)) {
+        const preview = { part: catId };
+        renderCharacter(new PortraitBuffer(), base, false, false, null, 0, preview);
+        return { below: preview.below, middle: preview.between, above: preview.above };
+      }
       if (catId === 'face') Object.assign(base, { ears: 'human', earring: 'none', _hideSideEars: true });
-      const self = EDITOR_LAYERS[idx] && EDITOR_LAYERS[idx].hide ? EDITOR_LAYERS[idx].hide : (catId === 'hair' ? { hair: 'bald' } : {});
+      const layers = EDITOR_LAYERS.slice();
+      if (state.cfg.noseInFront === true) {
+        const nose = layers.findIndex(layer => layer.cat === 'nose');
+        const mouth = layers.findIndex(layer => layer.cat === 'mouth');
+        [layers[nose], layers[mouth]] = [layers[mouth], layers[nose]];
+      }
+      const idx = layers.findIndex(layer => layer.cat === catId);
+      const self = layers[idx]?.hide || {};
       const withSelfHidden = { ...base, ...self };
       const allHidden = { ...withSelfHidden };
-      EDITOR_LAYERS.forEach((l, i) => { if (i > idx && l.hide) Object.assign(allHidden, l.hide); });
+      layers.forEach((l, i) => { if (i > idx && l.hide) Object.assign(allHidden, l.hide); });
       const render = (cfg, bg = '#FFFFFF') => { const g = new PortraitBuffer(); renderCharacter(g, cfg, false, false, bg); return g.raster.grid; };
       if (catId === 'bg') return { below: null, above: render(base, null) };
       const below = render(catId === 'outfit' ? { ...allHidden, _hideOutfit: false, _builtInOutfitOnly: true, outfit: 'tee' } : allHidden);
@@ -10248,9 +10355,21 @@
       return { below, above };
     }
 
+    function orderEditorLayers(layers) {
+      return SPLIT_LAYER_PARTS.has(edState.catId)
+        ? layers.toSorted((a, b) => Number(drawingLayerDepth(a) === 'front') - Number(drawingLayerDepth(b) === 'front'))
+        : layers;
+    }
+
+    function canMoveEditorLayer(offset) {
+      const neighbor = edState.layers[edState.activeLayer + offset];
+      return Boolean(neighbor && (!SPLIT_LAYER_PARTS.has(edState.catId) || drawingLayerDepth(neighbor) === drawingLayerDepth(edState.layer)));
+    }
+
     function renderEditorLayerList() {
       const list = document.getElementById('editorLayerList');
       const scrollTop = list.scrollTop;
+      const splitLayers = SPLIT_LAYER_PARTS.has(edState.catId);
       list.replaceChildren();
       for (let i = edState.layers.length - 1; i >= 0; i--) {
         const layer = edState.layers[i];
@@ -10279,12 +10398,33 @@
           renderEditorLayerList();
           renderEditorCanvas();
         });
-        row.append(select, toggle);
+        row.appendChild(select);
+        if (splitLayers) {
+          const depth = document.createElement('select');
+          depth.className = 'shrink-0 max-w-24 px-1 py-1 rounded border border-slate-700 bg-slate-950 text-[10px] text-slate-100';
+          depth.setAttribute('aria-label', `${layer.name} 배치`);
+          depth.dataset.layerDepth = i;
+          depth.add(new Option('얼굴 앞', 'front'));
+          depth.add(new Option('얼굴 뒤', 'back'));
+          depth.value = drawingLayerDepth(layer);
+          depth.addEventListener('change', () => {
+            if (drawingLayerDepth(layer) === depth.value) return;
+            pushEditorUndo(false);
+            if (edState.layer !== layer) edState.selection = null;
+            layer.depth = depth.value;
+            edState.layers = orderEditorLayers(edState.layers);
+            edState.activeLayer = edState.layers.indexOf(layer);
+            refreshEditorLayers();
+            list.querySelector(`[data-layer-depth="${edState.activeLayer}"]`)?.focus({ preventScroll: true });
+          });
+          row.appendChild(depth);
+        }
+        row.appendChild(toggle);
         list.appendChild(row);
       }
       list.scrollTop = scrollTop;
-      document.getElementById('btnEditorLayerUp').disabled = edState.activeLayer >= edState.layers.length - 1;
-      document.getElementById('btnEditorLayerDown').disabled = edState.activeLayer === 0;
+      document.getElementById('btnEditorLayerUp').disabled = !canMoveEditorLayer(1);
+      document.getElementById('btnEditorLayerDown').disabled = !canMoveEditorLayer(-1);
       document.getElementById('btnEditorLayerDelete').disabled = edState.layers.length <= 1;
     }
 
@@ -10302,8 +10442,8 @@
       return gBuf.raster.grid;
     }
 
-    function captureExistingPartPixels(catId, partId) {
-      const existing = getCustomLayer(catId, partId);
+    function captureExistingPartPixels(catId, partId, depth) {
+      const existing = getCustomLayer(catId, partId, depth);
       if (existing) return existing.slice();
       const buf = new PortraitBuffer();
       if (!partId || partId === 'none') return buf.raster.grid;
@@ -10331,8 +10471,8 @@
       else if (catId === 'eyebrows') drawEyebrows(buf, tCfg, hair);
       else if (catId === 'nose') drawNose(buf, tCfg, skin);
       else if (catId === 'mouth') drawMouth(buf, tCfg, skin);
-      else if (catId === 'hair') { drawBackHair(buf, tCfg, hair, geo); drawFrontHair(buf, tCfg, hair, geo); }
-      else if (catId === 'hat') { drawBackHat(buf, tCfg, geo); drawFrontHat(buf, tCfg, geo); }
+      else if (catId === 'hair') (depth === 'back' ? drawBackHair : drawFrontHair)(buf, tCfg, hair, geo);
+      else if (catId === 'hat') (depth === 'back' ? drawBackHat : drawFrontHat)(buf, tCfg, geo);
       else if (catId === 'horns') drawHorns(buf, tCfg, geo);
       else if (catId === 'jawArmor') drawJawArmor(buf, tCfg, geo, getCustomLayer('face', tCfg.face));
       else if (catId === 'beard') { drawLowerBeard(buf, tCfg, beard, geo); drawUpperMustache(buf, tCfg, beard); }
@@ -10396,15 +10536,18 @@
       }
 
       const resolvePixel = createPartPixelResolver(state.cfg);
-      const drawOverlay = (grid, alpha) => {
+      const drawOverlay = (grid, alpha, coverage = null, opaqueOver = null) => {
         edCtx.save();
         edCtx.globalAlpha = alpha;
         for (let py = 0; py < vSize; py++) {
           const gy = vy + py;
           for (let px = 0; px < vSize; px++) {
             const gx = vx + px;
-            const col = resolvePixel(grid[gy * PORTRAIT_SIZE + gx]);
+            const i = gy * PORTRAIT_SIZE + gx;
+            const col = resolvePixel(grid[i]);
             if (!col) continue;
+            if (coverage) coverage[i] = 1;
+            if (opaqueOver) edCtx.globalAlpha = opaqueOver[i] ? 1 : alpha;
             edCtx.fillStyle = col;
             edCtx.fillRect(Math.floor(px * cell), Math.floor(py * cell), Math.ceil(cell), Math.ceil(cell));
           }
@@ -10429,12 +10572,27 @@
       }
       if (earGuide && !earsInFront) drawOverlay(earGuide.raster.grid, 1);
       const moved = edState.transformDrag?.result;
-      edState.layers.forEach((layer, i) => {
-        if (layer.visible) drawOverlay(i === edState.activeLayer && moved ? moved.grid : layer.grid, 1);
-      });
-      if (edState.importPreview) drawOverlay(edState.importPreview, 0.9);
+      const drawLayers = (depth, coverage) => {
+        edState.layers.forEach((layer, i) => {
+          if (depth && drawingLayerDepth(layer) !== depth) return;
+          const selected = i === edState.activeLayer;
+          if (layer.visible) drawOverlay(selected && moved ? moved.grid : layer.grid, 1, coverage);
+          if (depth && selected && edState.importPreview) drawOverlay(edState.importPreview, 0.9, coverage);
+        });
+      };
+      const coverage = edState.middleGrid && chkEdAbove.checked ? new Uint8Array(PORTRAIT_SIZE ** 2) : null;
+      if (edState.middleGrid) {
+        const guideOpacity = chkEdGhost.checked ? 0.35 : 0;
+        if (!coverage && guideOpacity) drawOverlay(edState.middleGrid, guideOpacity);
+        drawLayers('back', coverage);
+        if (coverage) drawOverlay(edState.middleGrid, guideOpacity, null, coverage);
+        drawLayers('front', coverage);
+      } else {
+        drawLayers();
+        if (edState.importPreview) drawOverlay(edState.importPreview, 0.9);
+      }
       if (earGuide && earsInFront) drawOverlay(earGuide.raster.grid, 1);
-      if (chkEdAbove.checked && edState.aboveGrid) drawOverlay(edState.aboveGrid, 0.55);
+      if (chkEdAbove.checked && edState.aboveGrid) drawOverlay(edState.aboveGrid, 0.55, null, coverage);
 
       if (chkEdGrid.checked && cell >= 4) {
         edCtx.strokeStyle = 'rgba(255,255,255,0.08)';
@@ -10600,6 +10758,7 @@
       chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring', 'pupilStyle', 'eyelashes', 'makeup', 'horns', 'jawArmor'].includes(catId);
       const ghosts = renderLayerGhosts(catId);
       edState.ghostGrid = ghosts.below;
+      edState.middleGrid = ghosts.middle || null;
       edState.aboveGrid = ghosts.above;
       closeImageImport();
       const record = mode === 'edit' ? getCustomPartRecord(catId, curPartId) : null;
@@ -10607,8 +10766,17 @@
       faceEarEls.guide.classList.toggle('hidden', catId !== 'face');
       faceEarEls.visible.checked = true;
       syncFaceEarControls();
-      const grid = mode === 'edit' && !record ? captureExistingPartPixels(catId, curPartId) : emptyPixelGrid();
-      edState.layers = record ? decodeDrawingLayers(record) : [{ name: '레이어 1', visible: true, grid }];
+      const source = mode === 'edit' ? curPartId : null;
+      if (record) {
+        edState.layers = orderEditorLayers(decodeDrawingLayers(record));
+      } else if (SPLIT_LAYER_PARTS.has(catId)) {
+        const names = catId === 'hair' ? ['뒷머리', '앞머리'] : ['모자 뒤쪽', '모자 앞쪽'];
+        edState.layers = ['back', 'front'].map((depth, i) => ({
+          name: names[i], visible: true, depth, grid: captureExistingPartPixels(catId, source, depth)
+        }));
+      } else {
+        edState.layers = [{ name: '레이어 1', visible: true, grid: captureExistingPartPixels(catId, source) }];
+      }
       edState.activeLayer = edState.layers.length - 1;
       document.getElementById('editorLayerList').scrollTop = 0;
       renderEditorLayerList();
@@ -10665,6 +10833,7 @@
       const busy = Boolean(edState.transformDrag);
       for (const button of edTransformButtons) button.disabled = !region || busy;
       edRotationAngle.disabled = !region || busy;
+      chkEdKeepAspect.disabled = busy;
       btnEdDeselect.disabled = !edState.selection || busy;
       if (region) {
         const target = pair ? '좌우 대칭 이동' : edState.selection ? '선택 영역' : '레이어 전체';
@@ -10685,7 +10854,7 @@
         if (handle) {
           const center = pair && !pair.selectedSide ? [region.x + region.width / 2, region.y + region.height / 2] : null;
           edState.transformDrag = { ...handle, pointerId: e.pointerId, region, frame: placedResizeFrame(region),
-            center, source: edState.grid, result: null };
+            center, keepAspect: edState.keepAspect, source: edState.grid, result: null };
           edCanvas.style.cursor = handle.cursor;
         } else {
           const side = x < MIRROR_SOURCES.right.x ? 'left' : 'right';
@@ -10703,7 +10872,7 @@
       if (drag.corner) {
         const point = canvasEventToPoint(e);
         const { x, y, width, height } = resizeGuideFrame(drag.frame, drag.corner, point.x - drag.x, point.y - drag.y,
-          { center: drag.center, limitToCanvas: true });
+          { center: drag.center, limitToCanvas: true, keepAspect: drag.keepAspect });
         const bounds = { x, y, width, height };
         const changed = Object.keys(bounds).some(key => bounds[key] !== drag.region[key]);
         drag.result = changed ? { ...remapPixelRegion(drag.source, drag.region, bounds), changed }
@@ -10811,7 +10980,8 @@
       edCanvas.setPointerCapture(e.pointerId);
       const guide = importGuideHit(e);
       if (guide) {
-        edState.importDrag = { ...guide, pointerId: e.pointerId, frame: edState.importFrame, before: readImportPlacement() };
+        edState.importDrag = { ...guide, pointerId: e.pointerId, frame: edState.importFrame,
+          before: readImportPlacement(), keepAspect: edState.keepAspect };
         edCanvas.style.cursor = guide.cursor;
         return;
       }
@@ -10820,7 +10990,7 @@
       if (edState.tool === 'pick') {
         const pixel = gy * PORTRAIT_SIZE + gx;
         const top = edState.layers.findLast(layer => layer.visible && layer.grid[pixel]);
-        const picked = top?.grid[pixel] || (chkEdGhost.checked ? edState.ghostGrid?.[pixel] : null);
+        const picked = top?.grid[pixel] || (chkEdGhost.checked ? edState.middleGrid?.[pixel] || edState.ghostGrid?.[pixel] : null);
         if (picked) {
           edState.color = picked;
           edColorInput.value = createPartPixelResolver(state.cfg)(picked) || '#000000';
@@ -10938,6 +11108,8 @@
     const impEls = {
       panel: document.getElementById('editorImportPanel'), file: document.getElementById('editorImgFile'),
       bg: document.getElementById('chkImpBg'), tol: document.getElementById('impTol'), size: document.getElementById('impSize'),
+      keepAspect: document.getElementById('chkImpKeepAspect'), uniformSize: document.getElementById('impSizeUniform'),
+      axisSize: document.getElementById('impSizeAxes'), width: document.getElementById('impWidth'), height: document.getElementById('impHeight'),
       x: document.getElementById('impX'), y: document.getElementById('impY'), colors: document.getElementById('impColors'),
       outline: document.getElementById('chkImpOutline'), center: document.getElementById('btnImpCenter'),
       mirror: document.getElementById('impMirrorDirection'), symmetryHint: document.getElementById('editorImportSymmetryHint'),
@@ -11015,6 +11187,7 @@
       edState.importRaster = null;
       edState.importFrame = null;
       edState.importDrag = null;
+      edState.importSizeBasis = null;
       edState.importCentered = false;
       edState.importMirrorFrom = '';
       edState.undoStack = edState.undoStack.filter(entry => !entry.importSettings);
@@ -11023,18 +11196,33 @@
       impEls.panel.classList.add('hidden');
       impEls.file.value = '';
     }
+    function setResizeAspect(keepAspect) {
+      edState.keepAspect = keepAspect;
+      chkEdKeepAspect.checked = keepAspect;
+      impEls.keepAspect.checked = keepAspect;
+      impEls.uniformSize.classList.toggle('hidden', !keepAspect);
+      impEls.axisSize.classList.toggle('hidden', keepAspect);
+    }
+    function setImportSizing(size, basis) {
+      const previous = edState.importSizeBasis;
+      const changed = impEls.size.valueAsNumber !== size || previous?.width !== basis?.width || previous?.height !== basis?.height;
+      if (changed) {
+        impEls.size.value = size;
+        edState.importSizeBasis = basis;
+      }
+      return changed;
+    }
     function readImportPlacement() {
       return {
-        size: impEls.size.value, x: impEls.x.value, y: impEls.y.value,
+        size: impEls.size.valueAsNumber, basis: edState.importSizeBasis, x: impEls.x.value, y: impEls.y.value,
         mirrorFrom: edState.importMirrorFrom, centered: edState.importCentered, zoomed: edState.zoomed
       };
     }
     function rememberImportUndo(placement = readImportPlacement()) {
       rememberEditorUndo({ importSettings: placement });
     }
-    function restoreImportPlacement({ size, x, y, mirrorFrom, centered, zoomed }) {
-      const sizeChanged = impEls.size.value !== size;
-      impEls.size.value = size;
+    function restoreImportPlacement({ size, basis, x, y, mirrorFrom, centered, zoomed }) {
+      const sizeChanged = setImportSizing(size, basis);
       impEls.x.value = x;
       impEls.y.value = y;
       impEls.mirror.value = mirrorFrom;
@@ -11076,18 +11264,20 @@
       const drag = edState.importDrag;
       const { x, y } = canvasEventToPoint(e);
       const dx = x - drag.x, dy = y - drag.y;
-      const { frame, corner, before } = drag;
+      const { frame, corner, before, keepAspect } = drag;
       const next = corner ? resizeGuideFrame(frame, corner, dx, dy, {
-        center: before.centered ? [PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2] : null, minSize: 8 })
+        center: before.centered ? [PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2] : null, keepAspect })
         : { size: frame.size, x: frame.x + Math.round(dx), y: frame.y + Math.round(dy) };
       const centered = before.centered && (Boolean(corner) || (next.x === frame.x && next.y === frame.y));
-      const currentSize = impEls.size.value, currentX = impEls.x.value, currentY = impEls.y.value;
+      const currentX = impEls.x.value, currentY = impEls.y.value;
       const currentCentered = edState.importCentered;
-      impEls.size.value = next.size;
+      const axesChanged = corner && (next.width !== frame.width || next.height !== frame.height);
+      const basis = axesChanged && !keepAspect ? { width: next.width, height: next.height } : before.basis;
+      const sizeChanged = setImportSizing(next.size, basis);
       impEls.x.value = next.x;
       impEls.y.value = next.y;
       edState.importCentered = centered;
-      if (impEls.size.value !== currentSize) buildImportPreview();
+      if (sizeChanged) buildImportPreview();
       else if (impEls.x.value !== currentX || impEls.y.value !== currentY || centered !== currentCentered) placeImportRaster();
     }
 
@@ -11100,6 +11290,21 @@
       } else restoreImportPlacement(before);
       edState.importDrag = null;
       edCanvas.style.cursor = edState.tool === 'move' ? 'grab' : 'crosshair';
+    }
+    function changeImportDimensions() {
+      const raster = edState.importRaster;
+      if (!raster || edState.keepAspect) return;
+      const readDimension = (input, fallback) => {
+        const value = input.valueAsNumber;
+        return Number.isFinite(value) ? Math.max(1, Math.min(PORTRAIT_SIZE, Math.round(value))) : fallback;
+      };
+      const width = readDimension(impEls.width, raster.width), height = readDimension(impEls.height, raster.height);
+      impEls.width.value = width;
+      impEls.height.value = height;
+      if (width === raster.width && height === raster.height) return;
+      rememberImportUndo();
+      setImportSizing(Math.max(width, height), { width, height });
+      buildImportPreview();
     }
     function showImportPreview(grid) {
       const direction = edState.importMirrorFrom;
@@ -11199,18 +11404,26 @@
       for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (fg[y * img.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 < 0) { placeImportRaster(); return; }
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-      const size = Number(impEls.size.value);
-      const sc = size / Math.max(cw, ch);
-      const { width: tw, height: th } = proportionalRasterSize(size, cw, ch);
+      const size = impEls.size.valueAsNumber;
+      const basis = edState.importSizeBasis;
+      const sourceWidth = basis?.width ?? cw, sourceHeight = basis?.height ?? ch;
+      const { width: tw, height: th } = proportionalRasterSize(size, sourceWidth, sourceHeight);
+      impEls.width.value = tw;
+      impEls.height.value = th;
+      const scale = size / Math.max(cw, ch);
+      const scaleX = basis ? tw / cw : scale, scaleY = basis ? th / ch : scale;
       // area-average resample, foreground only
       const cellPx = new Array(tw * th).fill(null);
       const roles = [];
       const matchRole = settings.mode === 'rgb' ? createImportRoleMatcher(settings.codes) : null;
       for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
-        const sx0 = x0 + tx / sc, sx1 = x0 + (tx + 1) / sc, sy0 = y0 + ty / sc, sy1 = y0 + (ty + 1) / sc;
+        const sx0 = x0 + tx / scaleX, sx1 = x0 + (tx + 1) / scaleX;
+        const sy0 = y0 + ty / scaleY, sy1 = y0 + (ty + 1) / scaleY;
         let r = 0, g = 0, b2 = 0, n = 0, tot = 0;
         const roleCounts = matchRole ? new Map() : null;
-        for (let sy = Math.floor(sy0); sy < Math.max(Math.floor(sy0) + 1, Math.ceil(sy1)); sy++) for (let sx = Math.floor(sx0); sx < Math.max(Math.floor(sx0) + 1, Math.ceil(sx1)); sx++) {
+        const endX = Math.max(Math.floor(sx0) + 1, Math.ceil(basis ? Math.min(sx1, x1 + 1) : sx1));
+        const endY = Math.max(Math.floor(sy0) + 1, Math.ceil(basis ? Math.min(sy1, y1 + 1) : sy1));
+        for (let sy = Math.floor(sy0); sy < endY; sy++) for (let sx = Math.floor(sx0); sx < endX; sx++) {
           if (sx < 0 || sy < 0 || sx >= img.w || sy >= img.h) continue;
           tot++;
           const i = sy * img.w + sx;
@@ -11250,7 +11463,7 @@
       const ink = findPixelBounds(local, { x: 0, y: 0, width: tw, height: th }, tw);
       const matchingOutline = settings.material === 'eye' && edState.catId === 'pupilStyle' ? '@eye/deep' : K;
       const outline = settings.outline && (!assisted ? K : matchColors && !local.includes(K) ? matchingOutline : null);
-      if (ink) edState.importRaster = { grid: local, width: tw, height: th, sourceWidth: cw, sourceHeight: ch, size, ink, outline };
+      if (ink) edState.importRaster = { grid: local, width: tw, height: th, sourceWidth, sourceHeight, size, ink, outline };
       placeImportRaster();
     }
 
@@ -11321,6 +11534,10 @@
       };
       im.src = url;
     });
+    for (const checkbox of [chkEdKeepAspect, impEls.keepAspect]) {
+      checkbox.addEventListener('change', () => setResizeAspect(checkbox.checked));
+    }
+    for (const input of [impEls.width, impEls.height]) input.addEventListener('change', changeImportDimensions);
     for (const el of [impEls.bg, impEls.tol, impEls.size, impEls.colors]) el.addEventListener('input', buildImportPreview);
     for (const el of [impEls.mode, impEls.material, impEls.shading, impEls.outline, ...roleFields.values()]) el.addEventListener('change', changeImportSettings);
     for (const el of [impEls.x, impEls.y]) el.addEventListener('input', () => {
@@ -11362,7 +11579,9 @@
       pushEditorUndo(false);
       let number = edState.layers.length + 1;
       while (edState.layers.some(layer => layer.name === `레이어 ${number}`)) number++;
-      edState.layers.splice(edState.activeLayer + 1, 0, { name: name || `레이어 ${number}`, visible: true, grid });
+      edState.layers.splice(edState.activeLayer + 1, 0, {
+        name: name || `레이어 ${number}`, visible: true, depth: drawingLayerDepth(edState.layer), grid
+      });
       edState.activeLayer++;
       refreshEditorLayers();
     }
@@ -11375,8 +11594,8 @@
       setEditorTool('move');
     });
     function moveEditorLayer(offset) {
+      if (!canMoveEditorLayer(offset)) return;
       const next = edState.activeLayer + offset;
-      if (next < 0 || next >= edState.layers.length) return;
       pushEditorUndo(false);
       const [layer] = edState.layers.splice(edState.activeLayer, 1);
       edState.layers.splice(next, 0, layer);

@@ -86,6 +86,19 @@
       scrollbar-width: thin;
       scrollbar-color: #475569 #0f172a;
     }
+    #seg-filter {
+      display: grid;
+      width: 100%;
+      min-width: 0;
+      align-self: stretch;
+      align-content: center;
+      gap: .5rem;
+    }
+    #colorFilterSwatches {
+      display: grid;
+      height: 1rem;
+      overflow: hidden;
+    }
     .tab-btn.active {
       background: #f59e0b;
       color: #0f172a;
@@ -395,7 +408,14 @@
     <div id="seg-shadow" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">그림자 빛</span><div id="shadowModeButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
     <div id="seg-outline" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">윤곽선</span><div id="outlineModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="outlineModeDesc" class="hidden"></span></div>
     <div id="seg-dither" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">디더링</span><div id="ditherModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="ditherModeDesc" class="hidden"></span></div>
-    <div id="seg-filter" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">팔레트</span><div id="colorFilterButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="colorFilterDesc" class="hidden"></span></div>
+    <div id="seg-filter" class="seg">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <label for="colorFilterSelect" class="text-[11px] font-bold text-slate-300">팔레트</label>
+        <select id="colorFilterSelect" aria-describedby="colorFilterDesc" class="min-w-0 max-w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-amber-200 cursor-pointer"></select>
+        <span id="colorFilterDesc" class="text-[11px] text-slate-400"></span>
+      </div>
+      <div id="colorFilterSwatches" class="rounded-md border border-slate-700" aria-hidden="true"></div>
+    </div>
   </div>
 
   <!-- Toast Container -->
@@ -403,7 +423,7 @@
 
 
   <!-- Custom Pixel Part Studio Modal (Draw New / Edit Existing Parts + localStorage Auto-Save) -->
-  <div id="customPartModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="customPartModal" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle" tabindex="-1" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[94vh] overflow-y-auto scrollbar-thin p-4 sm:p-5 flex flex-col gap-3.5">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
@@ -438,17 +458,36 @@
         <div class="md:col-span-5 flex flex-col gap-3">
           <div>
             <div class="text-[11px] font-semibold text-slate-300 mb-1.5">도구 & 브러시</div>
-            <div class="grid grid-cols-4 gap-1 mb-1.5">
+            <div class="grid grid-cols-3 gap-1 mb-1.5">
               <button data-ed-tool="pen" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-amber-500 text-slate-950 border border-amber-400 cursor-pointer">연필</button>
               <button data-ed-tool="eraser" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">지우개</button>
               <button data-ed-tool="fill" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">채우기</button>
               <button data-ed-tool="pick" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">스포이드</button>
+              <button data-ed-tool="select" type="button" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">영역 선택</button>
+              <button data-ed-tool="move" type="button" class="ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">이동</button>
             </div>
             <div class="flex items-center gap-1.5">
               <button data-ed-size="1" class="ed-size-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 border border-amber-400 cursor-pointer">1px</button>
               <button data-ed-size="2" class="ed-size-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">2px</button>
-              <button id="btnEditorUndo" class="ml-auto px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">되돌리기</button>
+              <button id="btnEditorUndo" title="되돌리기 (Ctrl+Z)" aria-keyshortcuts="Control+Z Meta+Z" class="ml-auto px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">되돌리기</button>
               <button id="btnEditorClear" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 hover:bg-rose-900/60 text-rose-300 border border-slate-700 cursor-pointer">지우기</button>
+            </div>
+            <div id="editorTransformTools" class="hidden mt-2 p-2 rounded-lg border border-slate-700 bg-slate-950/60 text-[11px] text-slate-300">
+              <div class="flex justify-between gap-1 items-center mb-1.5">
+                <span id="editorTransformTarget"></span>
+                <button id="btnEditorDeselect" type="button" class="shrink-0 px-1.5 py-1 rounded bg-slate-800 disabled:opacity-40">선택 해제</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1">
+                <button id="btnEditorDuplicate" data-ed-transform type="button" class="px-2 py-1.5 rounded bg-amber-500/15 text-amber-300 font-bold disabled:opacity-40" title="그림을 새 레이어에 복제">복제</button>
+                <button data-ed-transform data-ed-rotate="-90" type="button" class="px-2 py-1.5 rounded bg-slate-800 disabled:opacity-40" aria-label="왼쪽으로 90도 회전">↶ 90°</button>
+                <button data-ed-transform data-ed-rotate="90" type="button" class="px-2 py-1.5 rounded bg-slate-800 disabled:opacity-40" aria-label="오른쪽으로 90도 회전">↷ 90°</button>
+              </div>
+              <div class="flex items-center gap-1 mt-1">
+                <label for="editorRotationAngle">각도</label>
+                <input id="editorRotationAngle" type="number" value="0" step="1" class="w-16 px-1.5 py-1 rounded border border-slate-700 bg-slate-950 text-white">
+                <span aria-hidden="true">°</span>
+                <button id="btnEditorRotateAngle" data-ed-transform type="button" class="px-2 py-1.5 rounded bg-slate-800 disabled:opacity-40">회전</button>
+              </div>
             </div>
           </div>
 
@@ -473,6 +512,9 @@
               <label class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
                 <input id="chkEditorAbove" type="checkbox" checked class="accent-amber-500" />앞쪽 파츠 참고
               </label>
+              <button id="btnEditorCenterLayer" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200" title="선택한 레이어를 캔버스 중앙에 배치">레이어 중앙 정렬</button>
+              <button data-ed-mirror-layer="left" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300" title="현재 레이어의 왼쪽을 뒤집어 오른쪽을 교체">왼쪽 → 오른쪽</button>
+              <button data-ed-mirror-layer="right" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300" title="현재 레이어의 오른쪽을 뒤집어 왼쪽을 교체">오른쪽 → 왼쪽</button>
             </div>
           </div>
 
@@ -490,6 +532,17 @@
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">세로 위치</span><input id="impY" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">색 수</span><input id="impColors" type="range" min="3" max="24" value="10" class="flex-1 accent-amber-500" /></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpOutline" type="checkbox" checked class="accent-amber-500" />윤곽선 넣기 (자동 컬러윤곽선)</label>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <button id="btnImpCenter" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">캔버스 중앙 정렬</button>
+                <label class="inline-flex items-center gap-1">대칭 복사
+                  <select id="impMirrorDirection" class="px-1.5 py-1 rounded-md border border-slate-700 bg-slate-950 text-slate-100 cursor-pointer">
+                    <option value="">원본</option>
+                    <option value="left">왼쪽 → 오른쪽</option>
+                    <option value="right">오른쪽 → 왼쪽</option>
+                  </select>
+                </label>
+              </div>
+              <p id="editorImportSymmetryHint" role="status" class="hidden text-amber-200"></p>
               <div class="flex gap-1.5 pt-0.5">
                 <button id="btnImpApply" class="flex-1 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer">이 레이어에 배치</button>
                 <button id="btnImpCancel" class="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold cursor-pointer">취소</button>
@@ -554,14 +607,11 @@
     ].map(hex => ({ hex, rgb: parseInt(hex.slice(1), 16) }));
     const retroColors = new Map(RETRO_PALETTE.map(({ hex }) => [hex, hex]));
 
-    function retroColor(hex) {
+    function nearestPaletteHex(hex, swatches) {
       if (!hex) return hex;
-      const cached = retroColors.get(hex);
-      if (cached) return cached;
-
       const input = parseInt(hex.slice(1), 16);
       let closest, best = Infinity;
-      for (const swatch of RETRO_PALETTE) {
+      for (const swatch of swatches) {
         const dr = (input >> 16) - (swatch.rgb >> 16);
         const dg = ((input >> 8) & 255) - ((swatch.rgb >> 8) & 255);
         const db = (input & 255) - (swatch.rgb & 255);
@@ -571,6 +621,14 @@
           best = distance;
         }
       }
+      return closest;
+    }
+
+    function retroColor(hex) {
+      if (!hex) return hex;
+      const cached = retroColors.get(hex);
+      if (cached) return cached;
+      const closest = nearestPaletteHex(hex, RETRO_PALETTE);
       retroColors.set(hex, closest);
       return closest;
     }
@@ -643,6 +701,190 @@
       { id: 'classic', name: '클래식 검정', desc: '선명한 1px 검정 윤곽선' }
     ];
 
+    // Color values and credits from https://www.spritefusion.com/pixel-art-color-palettes
+    const SPRITE_FUSION_PALETTES = [
+      {
+        id: 'spritefusion-nintendo-entertainment-system', name: 'NES', author: 'Nintendo',
+        palette: [
+          '#000000', '#FCFCFC', '#F8F8F8', '#BCBCBC', '#7C7C7C', '#A4E4FC', '#3CBCFC', '#0078F8',
+          '#0000FC', '#B8B8F8', '#6888FC', '#0058F8', '#0000BC', '#D8B8F8', '#9878F8', '#6844FC',
+          '#4428BC', '#F8B8F8', '#F878F8', '#D800CC', '#940084', '#F8A4C0', '#F85898', '#E40058',
+          '#A80020', '#F0D0B0', '#F87858', '#F83800', '#A81000', '#FCE0A8', '#FCA044', '#E45C10',
+          '#881400', '#F8D878', '#F8B800', '#AC7C00', '#503000', '#D8F878', '#B8F818', '#00B800',
+          '#007800', '#B8F8B8', '#58D854', '#00A800', '#006800', '#B8F8D8', '#58F898', '#00A844',
+          '#005800', '#00FCFC', '#00E8D8', '#008888', '#004058', '#F8D8F8', '#787878'
+        ]
+      },
+      {
+        id: 'spritefusion-super-nintendo-snes-style', name: 'SNES', author: 'Jehkoba',
+        palette: [
+          '#000000', '#00021C', '#1C284D', '#343473', '#2D5280', '#4D7A99', '#7497A6', '#A3CCD9',
+          '#F0EDD8', '#732866', '#A6216E', '#D94C87', '#D9214F', '#F25565', '#F27961', '#993649',
+          '#B36159', '#F09C60', '#B38F24', '#B3B324', '#F7C93E', '#17735F', '#119955', '#67B31B',
+          '#1BA683', '#47CCA9', '#96E3C9', '#2469B3', '#0B8BE6', '#0BAFE6', '#F28D85', '#F0BB90'
+        ]
+      },
+      {
+        id: 'spritefusion-nintendo-game-boy', name: 'Game Boy', author: 'Black Zero',
+        palette: [
+          '#2E463D', '#385D49', '#577B46', '#7E8416'
+        ]
+      },
+      {
+        id: 'spritefusion-game-boy-color-style', name: 'Game Boy Color', author: 'keyros',
+        palette: [
+          '#F0EEEF', '#F2D3C9', '#F1AEB1', '#ED6D8B', '#EE1764', '#942F55', '#8A7BA5', '#483E5A',
+          '#FDE5A7', '#EBAC7D', '#A7888D', '#7A566D', '#34355A', '#A1EFEE', '#2276A4', '#FECE7C',
+          '#ED8631', '#ED0D0F', '#721D28', '#EFEF80', '#95DE40', '#539A36', '#217319', '#B4561F',
+          '#D0A46D', '#8D7320', '#5A541F', '#E1EBB0', '#B3BD85', '#5D7841', '#1B1020'
+        ]
+      },
+      {
+        id: 'spritefusion-virtual-boy', name: 'Virtual Boy', author: 'Nintendo',
+        palette: [
+          '#EF0000', '#A40000', '#550000', '#000000'
+        ]
+      },
+      {
+        id: 'spritefusion-pokemon-super-game-boy', name: 'Pokémon SGB', author: 'Game Freak / Nintendo',
+        palette: [
+          '#181010', '#84739C', '#F7B58C', '#FFEFFF'
+        ]
+      },
+      {
+        id: 'spritefusion-mario-paint', name: 'Mario Paint', author: 'Nintendo',
+        palette: [
+          '#FF0000', '#FF8200', '#FFFB00', '#00FB00', '#008242', '#00FBFF', '#0000FF', '#C64121',
+          '#846100', '#FFC384', '#C600C6', '#000000', '#848284', '#C6C3C6', '#FFFBFF'
+        ]
+      },
+      {
+        id: 'spritefusion-sega-master-system', name: 'Master System', author: 'SEGA',
+        palette: [
+          '#000000', '#550000', '#AA0000', '#FF0000', '#005500', '#555500', '#AA5500', '#FF5500',
+          '#00AA00', '#55AA00', '#AAAA00', '#FFAA00', '#00FF00', '#55FF00', '#AAFF00', '#FFFF00',
+          '#000055', '#550055', '#AA0055', '#FF0055', '#005555', '#555555', '#AA5555', '#FF5555',
+          '#00AA55', '#55AA55', '#AAAA55', '#FFAA55', '#00FF55', '#55FF55', '#AAFF55', '#FFFF55',
+          '#0000AA', '#5500AA', '#AA00AA', '#FF00AA', '#0055AA', '#5555AA', '#AA55AA', '#FF55AA',
+          '#00AAAA', '#55AAAA', '#AAAAAA', '#FFAAAA', '#00FFAA', '#55FFAA', '#AAFFAA', '#FFFFAA',
+          '#0000FF', '#5500FF', '#AA00FF', '#FF00FF', '#0055FF', '#5555FF', '#AA55FF', '#FF55FF',
+          '#00AAFF', '#55AAFF', '#AAAAFF', '#FFAAFF', '#00FFFF', '#55FFFF', '#AAFFFF', '#FFFFFF'
+        ]
+      },
+      {
+        id: 'spritefusion-sega-mega-drive-genesis-style', name: 'Mega Drive / Genesis', author: 'MetaruPX',
+        palette: [
+          '#2B120D', '#9F1211', '#FC1400', '#FC6A00', '#FCFC00', '#000000', '#330445', '#9C0C9C',
+          '#FF099D', '#00072C', '#040085', '#0000FF', '#0066FF', '#67CDFC', '#004849', '#067826',
+          '#00C908', '#52FF00', '#C6F022', '#352C2E', '#754944', '#AD5950', '#F6757A', '#FAC59B',
+          '#693623', '#B0572B', '#E98E42', '#FCB448', '#FFFCFF', '#666688', '#9892AD', '#B8B8D1',
+          '#DDD9E6', '#FCFCFC'
+        ]
+      },
+      {
+        id: 'spritefusion-atari-2600-pal', name: 'Atari 2600', author: 'Atari',
+        palette: [
+          '#000000', '#805800', '#445C00', '#703400', '#006414', '#700014', '#005C5C', '#70005C',
+          '#003C70', '#580070', '#002070', '#3C0080', '#000088', '#404040', '#947020', '#5C7820',
+          '#885020', '#208034', '#882034', '#207474', '#842074', '#1C5888', '#6C2088', '#1C3C88',
+          '#542094', '#20209C', '#6C6C6C', '#A8843C', '#74903C', '#A0683C', '#3C9850', '#A03C50',
+          '#3C8C8C', '#943C88', '#3874A0', '#803CA0', '#3858A0', '#6C3CA8', '#3C3CB0', '#909090',
+          '#BC9C58', '#8CAC58', '#B48458', '#58B06C', '#B4586C', '#58A4A4', '#A8589C', '#508CB4',
+          '#9458B4', '#5074B4', '#8058BC', '#5858C0', '#B0B0B0', '#CCAC70', '#A0C070', '#C89870',
+          '#70C484', '#C87084', '#70B8B8', '#B470B0', '#68A4C8', '#A470C8', '#6888C8', '#9470CC',
+          '#7070D0', '#C8C8C8', '#DCC084', '#B0D484', '#DCAC84', '#84D89C', '#DC849C', '#84C8C8',
+          '#C484C0', '#7CB8DC', '#B484DC', '#7CA0DC', '#A884DC', '#8484E0', '#DCDCDC', '#ECD09C',
+          '#C0E89C', '#ECC09C', '#9CE8B4', '#EC9CB4', '#9CDCDC', '#D09CD0', '#90CCEC', '#C49CEC',
+          '#90B4EC', '#B89CEC', '#9C9CEC', '#ECECEC', '#FCE0B0', '#D4FCB0', '#FCD4B0', '#B0FCC8',
+          '#FCB0C8', '#B0ECEC', '#E0B0E0', '#A4E0FC', '#D4B0FC', '#A4C8FC', '#C8B0FC', '#B0B0FC'
+        ]
+      },
+      {
+        id: 'spritefusion-commodore-64', name: 'C64', author: 'Commodore',
+        palette: [
+          '#000000', '#626262', '#898989', '#ADADAD', '#FFFFFF', '#9F4E44', '#CB7E75', '#6D5412',
+          '#A1683C', '#C9D487', '#9AE29B', '#5CAB5E', '#6ABFC6', '#887ECB', '#50459B', '#A057A3'
+        ]
+      },
+      {
+        id: 'spritefusion-zx-spectrum', name: 'ZX Spectrum', author: 'Sinclair Research',
+        palette: [
+          '#000000', '#0000D8', '#0000FF', '#D80000', '#FF0000', '#D800D8', '#FF00FF', '#00D800',
+          '#00FF00', '#00D8D8', '#00FFFF', '#D8D800', '#FFFF00', '#D8D8D8', '#FFFFFF'
+        ]
+      },
+      {
+        id: 'spritefusion-ibm-cga', name: 'CGA', author: 'IBM',
+        palette: [
+          '#000000', '#555555', '#AAAAAA', '#FFFFFF', '#0000AA', '#5555FF', '#00AA00', '#55FF55',
+          '#00AAAA', '#55FFFF', '#AA0000', '#FF5555', '#AA00AA', '#FF55FF', '#AA5500', '#FFFF55'
+        ]
+      },
+      {
+        id: 'spritefusion-ega', name: 'EGA', author: 'IBM',
+        palette: [
+          '#000000', '#0000AA', '#00AA00', '#00AAAA', '#AA0000', '#AA00AA', '#AAAA00', '#AAAAAA',
+          '#000055', '#0000FF', '#00AA55', '#00AAFF', '#AA0055', '#AA00FF', '#AAAA55', '#AAAAFF',
+          '#005500', '#0055AA', '#00FF00', '#00FFAA', '#AA5500', '#AA55AA', '#AAFF00', '#AAFFAA',
+          '#005555', '#0055FF', '#00FF55', '#00FFFF', '#AA5555', '#AA55FF', '#AAFF55', '#AAFFFF',
+          '#550000', '#5500AA', '#55AA00', '#55AAAA', '#FF0000', '#FF00AA', '#FFAA00', '#FFAAAA',
+          '#550055', '#5500FF', '#55AA55', '#55AAFF', '#FF0055', '#FF00FF', '#FFAA55', '#FFAAFF',
+          '#555500', '#5555AA', '#55FF00', '#55FFAA', '#FF5500', '#FF55AA', '#FFFF00', '#FFFFAA',
+          '#555555', '#5555FF', '#55FF55', '#55FFFF', '#FF5555', '#FF55FF', '#FFFF55', '#FFFFFF'
+        ]
+      },
+      {
+        id: 'spritefusion-amstrad-cpc', name: 'Amstrad CPC', author: 'Amstrad',
+        palette: [
+          '#040404', '#808080', '#FFFFFF', '#800000', '#FF0000', '#FF8080', '#FF7F00', '#FFFF80',
+          '#FFFF00', '#808000', '#008000', '#01FF00', '#80FF00', '#80FF80', '#01FF80', '#008080',
+          '#01FFFF', '#80FFFF', '#0080FF', '#0000FF', '#00007F', '#7F00FF', '#8080FF', '#FF80FF',
+          '#FF00FF', '#FF0080', '#800080'
+        ]
+      },
+      {
+        id: 'spritefusion-msx', name: 'MSX', author: 'Microsoft / ASCII',
+        palette: [
+          '#000000', '#CACACA', '#FFFFFF', '#B75E51', '#D96459', '#FE877C', '#CAC15E', '#DDCE85',
+          '#3CA042', '#40B64A', '#73CE7C', '#5955DF', '#7E75F0', '#64DAEE', '#B565B3'
+        ]
+      },
+      {
+        id: 'spritefusion-apple-ii', name: 'Apple II', author: 'Apple',
+        palette: [
+          '#000000', '#515C16', '#843D52', '#EA7D27', '#514888', '#E85DEF', '#F5B7C9', '#006752',
+          '#00C82C', '#919191', '#C9D199', '#00A6F0', '#98DBC9', '#C8C1F7', '#FFFFFF'
+        ]
+      },
+      {
+        id: 'spritefusion-pico-8', name: 'PICO-8', author: 'Lexaloffle',
+        palette: [
+          '#000000', '#1D2B53', '#7E2553', '#008751', '#AB5236', '#5F574F', '#C2C3C7', '#FFF1E8',
+          '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF', '#83769C', '#FF77A8', '#FFCCAA'
+        ]
+      },
+      {
+        id: 'spritefusion-tic-80', name: 'TIC-80', author: 'GrafxKid / TIC-80',
+        palette: [
+          '#1A1C2C', '#5D275D', '#B13E53', '#EF7D57', '#FFCD75', '#A7F070', '#38B764', '#257179',
+          '#29366F', '#3B5DC9', '#41A6F6', '#73EFF7', '#F4F4F4', '#94B0C2', '#566C86', '#333C57'
+        ]
+      },
+      {
+        id: 'spritefusion-mac-paint', name: 'MacPaint', author: 'Polyducks',
+        palette: [
+          '#8BC8FE', '#051B2C'
+        ]
+      },
+      {
+        id: 'spritefusion-intellivision', name: 'Intellivision', author: 'Mattel Electronics',
+        palette: [
+          '#0C0005', '#A7A8A8', '#FFFCFF', '#FF3E00', '#FFA600', '#FAEA27', '#00780F', '#00A720',
+          '#6CCD30', '#002DFF', '#5ACBFF', '#BD95FF', '#C81A7D', '#FF3276', '#3C5800', '#C9D464'
+        ]
+      }
+    ];
+
     const COLOR_FILTERS = [
       { id: 'none',     name: '원본',      desc: '기본 원피스 풀컬러 팔레트', palette: null },
       {
@@ -708,7 +950,8 @@
       {
         id: 'sepia',    name: 'SEPIA',    desc: '빈티지 수배지 세피아 모노톤',
         palette: ['#21150D', '#4F341F', '#8A603B', '#C99F6E', '#F3E3C2']
-      }
+      },
+      ...SPRITE_FUSION_PALETTES.map(preset => ({ ...preset, desc: `${preset.palette.length}색 · ${preset.author}` }))
     ].map(f => ({
       ...f,
       swatches: f.palette ? f.palette.map(hex => ({ hex, rgb: parseInt(hex.slice(1), 16) })) : null
@@ -1606,21 +1849,7 @@
         }
         // Crisp flat palette quantization (no dithering) for palette presets when ditherMode === 'none'
         if (hasFilter && effectiveDither === 'none') {
-          const mapToPalette = (hex) => {
-            if (!hex) return hex;
-            const r = parseInt(hex.slice(1, 3), 16);
-            const g = parseInt(hex.slice(3, 5), 16);
-            const b = parseInt(hex.slice(5, 7), 16);
-            let closest = activePalette[0], best = Infinity;
-            for (const sw of activePalette) {
-              const sr = sw.rgb >> 16, sg = (sw.rgb >> 8) & 255, sb = sw.rgb & 255;
-              const dr = r - sr, dg = g - sg, db = b - sb;
-              const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-              if (d < best) { best = d; closest = sw; }
-            }
-            return closest.hex;
-          };
-          for (let i = 0; i < pixels.length; i++) pixels[i] = mapToPalette(pixels[i]);
+          for (let i = 0; i < pixels.length; i++) pixels[i] = nearestPaletteHex(pixels[i], activePalette);
           return;
         }
         const hexToRgb = (hex) => [
@@ -1887,6 +2116,140 @@
     let customPartsStore = { added: {}, overrides: {} };
     const customLayerCache = new Map();
     const emptyPixelGrid = () => new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
+
+    function findPixelBounds(grid, region = { x: 0, y: 0, width: PORTRAIT_SIZE, height: PORTRAIT_SIZE }, stride = PORTRAIT_SIZE) {
+      let left = region.x + region.width, top = region.y + region.height, right = -1, bottom = -1;
+      for (let y = region.y; y < region.y + region.height; y++) {
+        for (let x = region.x; x < region.x + region.width; x++) {
+          if (!grid[y * stride + x]) continue;
+          left = Math.min(left, x); top = Math.min(top, y);
+          right = Math.max(right, x); bottom = Math.max(bottom, y);
+        }
+      }
+      return right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+    }
+
+    const MIRROR_SOURCES = {
+      left: { x: 0, y: 0, width: PORTRAIT_SIZE / 2, height: PORTRAIT_SIZE, label: '왼쪽' },
+      right: { x: PORTRAIT_SIZE / 2, y: 0, width: PORTRAIT_SIZE / 2, height: PORTRAIT_SIZE, label: '오른쪽' }
+    };
+
+    function centeredPixelOffset(bounds) {
+      return {
+        dx: Math.floor((PORTRAIT_SIZE - bounds.width) / 2) - bounds.x,
+        dy: Math.floor((PORTRAIT_SIZE - bounds.height) / 2) - bounds.y
+      };
+    }
+
+    function copyPixelsToOppositeHalf(source, side) {
+      const { x: start, width } = MIRROR_SOURCES[side];
+      const grid = source.slice();
+      for (let y = 0; y < PORTRAIT_SIZE; y++) {
+        const row = y * PORTRAIT_SIZE;
+        for (let x = start; x < start + width; x++) grid[row + PORTRAIT_SIZE - 1 - x] = source[row + x];
+      }
+      return grid;
+    }
+
+    function transformPixelRegion(source, region, { dx = 0, dy = 0, angle = 0, copy = false } = {}) {
+      const size = PORTRAIT_SIZE;
+      const turn = ((angle % 360) + 360) % 360;
+      const rightAngle = turn % 90 === 0;
+      const radians = turn * Math.PI / 180;
+      const cos = rightAngle ? Math.round(Math.cos(radians)) : Math.cos(radians);
+      const sin = rightAngle ? Math.round(Math.sin(radians)) : Math.sin(radians);
+      const width = Math.ceil(region.width * Math.abs(cos) + region.height * Math.abs(sin));
+      const height = Math.ceil(region.width * Math.abs(sin) + region.height * Math.abs(cos));
+      const place = (position, length) => Math.max(Math.min(0, size - length), Math.min(Math.max(0, size - length), position));
+      const left = place(region.x + Math.trunc((region.width - width) / 2) + dx, width);
+      const top = place(region.y + Math.trunc((region.height - height) / 2) + dy, height);
+      const x = Math.max(0, left), y = Math.max(0, top);
+      const bounds = { x, y, width: Math.min(size, left + width) - x, height: Math.min(size, top + height) - y };
+      const grid = copy ? emptyPixelGrid() : source.slice();
+      if (!copy) {
+        for (let row = region.y; row < region.y + region.height; row++) {
+          const start = row * size + region.x;
+          grid.fill(null, start, start + region.width);
+        }
+      }
+
+      const srcCx = (region.width - 1) / 2, srcCy = (region.height - 1) / 2;
+      const dstCx = left + (width - 1) / 2, dstCy = top + (height - 1) / 2;
+      const sampled = rightAngle ? null : new Uint8Array(region.width * region.height);
+      for (let row = y; row < y + bounds.height; row++) {
+        for (let col = x; col < x + bounds.width; col++) {
+          const rx = col - dstCx, ry = row - dstCy;
+          const sx = Math.round(srcCx + rx * cos + ry * sin);
+          const sy = Math.round(srcCy - rx * sin + ry * cos);
+          if (sx < 0 || sy < 0 || sx >= region.width || sy >= region.height) continue;
+          const color = source[(region.y + sy) * size + region.x + sx];
+          if (!color) continue;
+          grid[row * size + col] = color;
+          if (sampled) sampled[sy * region.width + sx] = 1;
+        }
+      }
+      // Preserve isolated source dots that fall between samples at oblique angles.
+      if (sampled) {
+        for (let sy = 0; sy < region.height; sy++) {
+          for (let sx = 0; sx < region.width; sx++) {
+            const color = source[(region.y + sy) * size + region.x + sx];
+            if (!color || sampled[sy * region.width + sx]) continue;
+            const rx = sx - srcCx, ry = sy - srcCy;
+            const col = Math.round(dstCx + rx * cos - ry * sin);
+            const row = Math.round(dstCy + rx * sin + ry * cos);
+            if (col >= 0 && row >= 0 && col < size && row < size && !grid[row * size + col]) grid[row * size + col] = color;
+          }
+        }
+      }
+      return { grid, bounds };
+    }
+
+    function findMirroredMovePair(grid, region, hasSelection) {
+      const middle = MIRROR_SOURCES.right.x;
+      const end = region.x + region.width;
+      const side = end <= middle ? 'left' : region.x >= middle ? 'right' : null;
+      if (side) {
+        if (!hasSelection) return null;
+        const opposite = { ...region, x: PORTRAIT_SIZE - end };
+        if (!findPixelBounds(grid, opposite)) return null;
+        return side === 'left'
+          ? { left: region, right: opposite, selectedSide: side }
+          : { left: opposite, right: region, selectedSide: side };
+      }
+
+      const left = findPixelBounds(grid, { ...region, width: middle - region.x });
+      const right = findPixelBounds(grid, { ...region, x: middle, width: end - middle });
+      if (!left || !right) return null;
+
+      // A contour joined across the center moves as one piece unless a half was explicitly selected.
+      if (left.x + left.width === middle && right.x === middle) {
+        const yEnd = region.y + region.height;
+        for (let y = region.y; y < yEnd; y++) {
+          if (!grid[y * PORTRAIT_SIZE + middle - 1]) continue;
+          for (let row = Math.max(region.y, y - 1); row < Math.min(yEnd, y + 2); row++) {
+            if (grid[row * PORTRAIT_SIZE + middle]) return null;
+          }
+        }
+      }
+      return { left, right, selectedSide: null };
+    }
+
+    function moveMirroredPixelPair(source, pair, side, dx, dy) {
+      const { left, right, selectedSide } = pair;
+      const size = PORTRAIT_SIZE;
+      const middle = MIRROR_SOURCES.right.x;
+      const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+      const offsetX = clamp(side === 'left' ? dx : -dx,
+        Math.max(-left.x, right.x + right.width - size), Math.min(middle - left.x - left.width, right.x - middle));
+      const offsetY = clamp(dy, -Math.min(left.y, right.y), size - Math.max(left.y + left.height, right.y + right.height));
+      const changed = Boolean(offsetX || offsetY);
+      const a = changed ? transformPixelRegion(source, left, { dx: offsetX, dy: offsetY }) : { grid: source, bounds: left };
+      const b = changed ? transformPixelRegion(a.grid, right, { dx: -offsetX, dy: offsetY }) : { grid: source, bounds: right };
+      const x = a.bounds.x, y = Math.min(a.bounds.y, b.bounds.y);
+      const combined = { x, y, width: b.bounds.x + b.bounds.width - x, height: Math.max(a.bounds.y + a.bounds.height, b.bounds.y + b.bounds.height) - y };
+      const movedPair = { left: a.bounds, right: b.bounds };
+      return { grid: b.grid, bounds: movedPair[selectedSide] || combined, pair: movedPair, changed };
+    }
 
     function encodeGridRLE(grid) {
       const palette = [];
@@ -7326,16 +7689,7 @@
       const keep = fid === 'none' || fid === 'pastel' || !(f && f.swatches);
       for (let i = 0; i < out.length; i++) {
         const c = out[i];
-        if (!c) continue;
-        if (keep) { sb.grid[i] = c; continue; }
-        const r = parseInt(c.slice(1, 3), 16), gg = parseInt(c.slice(3, 5), 16), bb = parseInt(c.slice(5, 7), 16);
-        let best = Infinity, pick = c;
-        for (const sw of f.swatches) {
-          const dr = r - (sw.rgb >> 16), dg = gg - ((sw.rgb >> 8) & 255), db = bb - (sw.rgb & 255);
-          const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-          if (d < best) { best = d; pick = sw.hex; }
-        }
-        sb.grid[i] = pick;
+        if (c) sb.grid[i] = keep ? c : nearestPaletteHex(c, f.swatches);
       }
       return sb;
     }
@@ -7697,6 +8051,9 @@
 
       // Layer 2: Cached Character Foreground (only rebuilt when character parts/style/blink change!)
       rebuildForegroundLayer(cfg, blinkNow);
+      const filter = COLOR_FILTERS.find(preset => preset.id === cfg.colorFilter);
+      const frameInk = (cfg.outlineMode || 'gourmet') === 'gourmet' ? '#4E4A62' : '#000000';
+      const frameColor = filter?.author ? nearestPaletteHex(frameInk, filter.swatches) : frameInk;
 
       // Composite Layer 1 (BG) + Optional Cast Shadow + Layer 2 (FG) onto mainCanvas (512x512) & miniCanvas1x (128x128)
       const drawToTarget = (dstCanvas, drawGrid) => {
@@ -7720,7 +8077,7 @@
         // Optional 1px native frame border
         if (showBorder) {
           const bw = Math.max(1, Math.round(dstCanvas.width / PORTRAIT_SIZE));
-          ctx.fillStyle = (cfg.outlineMode || 'gourmet') === 'gourmet' ? '#4E4A62' : '#000000';
+          ctx.fillStyle = frameColor;
           ctx.fillRect(0, 0, dstCanvas.width, bw);
           ctx.fillRect(0, dstCanvas.height - bw, dstCanvas.width, bw);
           ctx.fillRect(0, 0, bw, dstCanvas.height);
@@ -7919,7 +8276,7 @@
           renderShadowModeButtons();
       renderDitherModeButtons();
       renderOutlineModeButtons();
-      renderColorFilterButtons();
+      renderColorFilter();
           updateMainPreview();
         });
         container.appendChild(btn);
@@ -7948,7 +8305,7 @@
           state.cfg.ditherMode = dm.id;
           renderDitherModeButtons();
       renderOutlineModeButtons();
-      renderColorFilterButtons();
+      renderColorFilter();
           updateMainPreview();
         });
         container.appendChild(btn);
@@ -7976,7 +8333,7 @@
         btn.addEventListener('click', () => {
           state.cfg.outlineMode = om.id;
           renderOutlineModeButtons();
-      renderColorFilterButtons();
+      renderColorFilter();
           updateMainPreview();
           renderPartGrid();
         });
@@ -7984,32 +8341,40 @@
       }
     }
 
-    function renderColorFilterButtons() {
-      const container = document.getElementById('colorFilterButtons');
-      const descEl = document.getElementById('colorFilterDesc');
-      if (!container) return;
-      container.innerHTML = '';
+    const colorFilterSelect = document.getElementById('colorFilterSelect');
+    const colorFilterDesc = document.getElementById('colorFilterDesc');
+    const colorFilterSwatches = document.getElementById('colorFilterSwatches');
+    function renderColorFilter() {
       const curId = state.cfg.colorFilter || 'pastel';
       const curObj = COLOR_FILTERS.find(f => f.id === curId) || COLOR_FILTERS[0];
-      if (descEl) descEl.textContent = curObj.desc;
-      for (const cf of COLOR_FILTERS) {
-        const active = curId === cf.id;
-        const btn = document.createElement('button');
-        btn.className = `shrink-0 px-2.5 py-1 rounded-md text-[11px] font-semibold border cursor-pointer transition ${
-          active
-            ? 'bg-amber-500 text-slate-950 border-amber-400'
-            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-        }`;
-        btn.textContent = cf.name;
-        btn.title = cf.desc;
-        btn.addEventListener('click', () => {
-          state.cfg.colorFilter = cf.id;
-          renderColorFilterButtons();
-          updateMainPreview();
-        });
-        container.appendChild(btn);
+      if (!colorFilterSelect.options.length) {
+        const builtIn = document.createElement('optgroup');
+        const spriteFusion = document.createElement('optgroup');
+        builtIn.label = '기본 팔레트';
+        spriteFusion.label = 'Sprite Fusion';
+        for (const filter of COLOR_FILTERS) {
+          const option = new Option(filter.name, filter.id);
+          (filter.author ? spriteFusion : builtIn).appendChild(option);
+        }
+        colorFilterSelect.append(builtIn, spriteFusion);
       }
+      colorFilterSelect.value = curObj.id;
+      colorFilterDesc.textContent = curObj.desc;
+      const colors = curObj.swatches || RETRO_PALETTE;
+      colorFilterSwatches.style.gridTemplateColumns = `repeat(${colors.length}, minmax(0, 1fr))`;
+      colorFilterSwatches.replaceChildren(...colors.map(({ hex }) => {
+        const swatch = document.createElement('span');
+        swatch.style.backgroundColor = hex;
+        swatch.title = hex;
+        return swatch;
+      }));
     }
+    colorFilterSelect.addEventListener('change', () => {
+      state.cfg.colorFilter = colorFilterSelect.value;
+      renderColorFilter();
+      updateMainPreview();
+      drawSpritePreview();
+    });
 
     // Which option segments go in the dock for each tab.
     // partsSegs: chip segments shown in the parts row; palette: segments shown in the palette row;
@@ -8422,7 +8787,7 @@
       renderShadowModeButtons();
       renderDitherModeButtons();
       renderOutlineModeButtons();
-      renderColorFilterButtons();
+      renderColorFilter();
       renderEyelashButtons();
       renderPupilButtons();
       if (chkForeheadGoggles) chkForeheadGoggles.checked = Boolean(state.cfg.foreheadGoggles);
@@ -8996,6 +9361,11 @@
     const edTitle = document.getElementById('editorModalTitle');
     const edNameInput = document.getElementById('editorPartName');
     const edColorInput = document.getElementById('editorColorInput');
+    const edTransformTools = document.getElementById('editorTransformTools');
+    const edRotationAngle = document.getElementById('editorRotationAngle');
+    const edTransformTarget = document.getElementById('editorTransformTarget');
+    const edTransformButtons = edTransformTools.querySelectorAll('[data-ed-transform]');
+    const btnEdDeselect = document.getElementById('btnEditorDeselect');
     const edSwatches = document.getElementById('editorSwatches');
     const chkEdMirror = document.getElementById('chkEditorMirror');
     const chkEdGhost = document.getElementById('chkEditorGhost');
@@ -9038,6 +9408,8 @@
       aboveGrid: null,
       importImg: null,
       importPreview: null,
+      importCentered: false,
+      importMirrorFrom: '',
       editingPartId: null,
       layers: [],
       activeLayer: 0,
@@ -9050,7 +9422,9 @@
       color: '#000000',
       zoomed: true,
       drawing: false,
-      lastPt: null
+      lastPt: null,
+      selection: null,
+      transformDrag: null
     };
 
     const EDITOR_ZOOM_BOX = {
@@ -9077,9 +9451,14 @@
       return EDITOR_ZOOM_BOX[edState.catId] || [0, 0, PORTRAIT_SIZE];
     }
 
-    function pushEditorUndo(copyPixels = true) {
-      edState.undoStack.push({ layers: edState.layers.map(layer => ({ ...layer })), activeLayer: edState.activeLayer });
+    function rememberEditorUndo(entry) {
+      edState.undoStack.push(entry);
       if (edState.undoStack.length > 25) edState.undoStack.shift();
+    }
+
+    function pushEditorUndo(copyPixels = true) {
+      cancelEditorTransform();
+      rememberEditorUndo({ layers: edState.layers.map(layer => ({ ...layer })), activeLayer: edState.activeLayer, selection: edState.selection });
       if (copyPixels) edState.layer.grid = edState.grid.slice();
     }
 
@@ -9113,13 +9492,18 @@
         select.className = 'flex-1 min-w-0 px-2 py-1.5 text-left truncate cursor-pointer';
         select.textContent = layer.name;
         select.setAttribute('aria-pressed', String(selected));
-        select.addEventListener('click', () => { edState.activeLayer = i; renderEditorLayerList(); });
+        select.addEventListener('click', () => {
+          cancelEditorTransform();
+          edState.activeLayer = i;
+          refreshEditorLayers();
+        });
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'shrink-0 mr-1 px-2 py-1 rounded-md bg-slate-800 text-slate-300 cursor-pointer';
         toggle.textContent = layer.visible ? '숨기기' : '표시';
         toggle.setAttribute('aria-label', `${layer.name} ${toggle.textContent}`);
         toggle.addEventListener('click', () => {
+          cancelEditorTransform();
           pushEditorUndo(false);
           layer.visible = !layer.visible;
           renderEditorLayerList();
@@ -9234,7 +9618,10 @@
         }
         edCtx.restore();
       };
-      for (const layer of edState.layers) if (layer.visible) drawOverlay(layer.grid, 1);
+      const moved = edState.transformDrag?.result;
+      edState.layers.forEach((layer, i) => {
+        if (layer.visible) drawOverlay(i === edState.activeLayer && moved ? moved.grid : layer.grid, 1);
+      });
       if (edState.importPreview) drawOverlay(edState.importPreview, 0.9);
       if (chkEdAbove.checked && edState.aboveGrid) drawOverlay(edState.aboveGrid, 0.55);
 
@@ -9248,12 +9635,34 @@
         }
       }
       if (chkEdMirror.checked) {
-        const midX = (64 - vx) * cell;
+        const midX = (MIRROR_SOURCES.right.x - vx) * cell;
         if (midX > 0 && midX < cw) {
           edCtx.strokeStyle = 'rgba(251,191,36,0.45)';
           edCtx.setLineDash([4, 4]);
           edCtx.beginPath(); edCtx.moveTo(midX, 0); edCtx.lineTo(midX, ch); edCtx.stroke();
           edCtx.setLineDash([]);
+        }
+      }
+      if (isEditorTransformTool()) {
+        const region = moved?.bounds || currentEditorRegion();
+        const pair = moved?.pair || (edState.transformDrag ? edState.transformDrag.pair : currentEditorMovePair(region));
+        const outline = moved?.bounds || edState.selection || (edState.tool === 'move' ? region : null);
+        updateEditorTransformControls(region, pair);
+        const outlines = pair ? [pair.left, pair.right] : outline ? [outline] : [];
+        for (const frame of outlines) {
+          const x = Math.floor((frame.x - vx) * cell) - .5;
+          const y = Math.floor((frame.y - vy) * cell) - .5;
+          const width = Math.ceil((frame.x + frame.width - vx) * cell) - x + .5;
+          const height = Math.ceil((frame.y + frame.height - vy) * cell) - y + .5;
+          edCtx.save();
+          edCtx.strokeStyle = '#0f172a';
+          edCtx.lineWidth = 2;
+          edCtx.strokeRect(x, y, width, height);
+          edCtx.strokeStyle = '#fbbf24';
+          edCtx.lineWidth = 1;
+          edCtx.setLineDash([4, 3]);
+          edCtx.strokeRect(x, y, width, height);
+          edCtx.restore();
         }
       }
     }
@@ -9302,13 +9711,18 @@
     }
 
     function setEditorTool(t) {
+      cancelEditorTransform();
       edState.tool = t;
       document.querySelectorAll('.ed-tool-btn').forEach(b => {
         const active = b.dataset.edTool === t;
         b.className = `ed-tool-btn px-1.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap border cursor-pointer ${
           active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-800 text-slate-300 border-slate-700'
         }`;
+        b.setAttribute('aria-pressed', String(active));
       });
+      edCanvas.style.cursor = t === 'move' ? 'grab' : 'crosshair';
+      edTransformTools.classList.toggle('hidden', !isEditorTransformTool());
+      if (edState.layer) renderEditorCanvas();
     }
 
     function setEditorBrushSize(sz) {
@@ -9332,6 +9746,9 @@
       edState.catId = catId;
       edState.editingPartId = mode === 'edit' ? curPartId : null;
       edState.undoStack = [];
+      edState.selection = null;
+      edState.transformDrag = null;
+      edRotationAngle.value = '0';
       edState.zoomed = Boolean(EDITOR_ZOOM_BOX[catId] && EDITOR_ZOOM_BOX[catId][2] < 128);
       chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring', 'pupilStyle', 'eyelashes', 'makeup'].includes(catId);
       const ghosts = renderLayerGhosts(catId);
@@ -9359,8 +9776,8 @@
       setEditorTool('pen');
       setEditorBrushSize(1);
       renderEditorSwatches();
-      renderEditorCanvas();
       edModal.classList.remove('hidden');
+      edModal.focus({ preventScroll: true });
     }
 
     function canvasEventToGrid(e) {
@@ -9371,6 +9788,86 @@
       const gx = Math.max(0, Math.min(PORTRAIT_SIZE - 1, vx + Math.floor(rx * vSize)));
       const gy = Math.max(0, Math.min(PORTRAIT_SIZE - 1, vy + Math.floor(ry * vSize)));
       return [gx, gy];
+    }
+
+    function isEditorTransformTool() {
+      return edState.tool === 'select' || edState.tool === 'move';
+    }
+
+    function currentEditorRegion() {
+      if (!edState.layer.visible) return null;
+      const ink = findPixelBounds(edState.grid, edState.selection || undefined);
+      return ink ? edState.selection || ink : null;
+    }
+
+    function currentEditorMovePair(region) {
+      if (edState.tool !== 'move' || !chkEdMirror.checked || !region) return null;
+      return findMirroredMovePair(edState.grid, region, Boolean(edState.selection));
+    }
+
+    function updateEditorTransformControls(region, pair) {
+      const busy = Boolean(edState.transformDrag);
+      for (const button of edTransformButtons) button.disabled = !region || busy;
+      edRotationAngle.disabled = !region || busy;
+      btnEdDeselect.disabled = !edState.selection || busy;
+      if (region) {
+        const target = pair ? '좌우 대칭 이동' : edState.selection ? '선택 영역' : '레이어 전체';
+        edTransformTarget.textContent = `${target} · ${region.width} × ${region.height} px`;
+      } else {
+        edTransformTarget.textContent = !edState.layer.visible ? '레이어가 숨겨져 있어요' : edState.selection ? '선택 영역에 픽셀이 없어요' : '이 레이어에 픽셀이 없어요';
+      }
+    }
+
+    function startEditorTransform(e, x, y) {
+      if (edState.tool === 'select') {
+        edState.transformDrag = { pointerId: e.pointerId, x, y, selecting: true, previous: edState.selection };
+        edState.selection = { x, y, width: 1, height: 1 };
+      } else {
+        const region = currentEditorRegion();
+        const pair = currentEditorMovePair(region);
+        const side = x < MIRROR_SOURCES.right.x ? 'left' : 'right';
+        const hit = pair ? pair[side] : region;
+        if (!hit || x < hit.x || y < hit.y || x >= hit.x + hit.width || y >= hit.y + hit.height) return;
+        edState.transformDrag = { pointerId: e.pointerId, x, y, region, pair, side, source: edState.grid, result: null };
+        edCanvas.style.cursor = 'grabbing';
+      }
+      renderEditorCanvas();
+    }
+
+    function updateEditorTransform(e) {
+      const drag = edState.transformDrag;
+      const [x, y] = canvasEventToGrid(e);
+      if (drag.selecting) {
+        edState.selection = {
+          x: Math.min(drag.x, x), y: Math.min(drag.y, y), width: Math.abs(drag.x - x) + 1, height: Math.abs(drag.y - y) + 1
+        };
+      } else if (drag.pair) {
+        drag.result = moveMirroredPixelPair(drag.source, drag.pair, drag.side, x - drag.x, y - drag.y);
+      } else {
+        const result = transformPixelRegion(drag.source, drag.region, { dx: x - drag.x, dy: y - drag.y });
+        drag.result = { ...result, changed: result.bounds.x !== drag.region.x || result.bounds.y !== drag.region.y };
+      }
+    }
+
+    function cancelEditorTransform() {
+      const drag = edState.transformDrag;
+      if (!drag) return;
+      if (drag.selecting) edState.selection = drag.previous;
+      edState.transformDrag = null;
+      if (edState.tool === 'move') edCanvas.style.cursor = 'grab';
+    }
+
+    function commitEditorTransform(result) {
+      pushEditorUndo(false);
+      edState.layer.grid = result.grid;
+      if (edState.selection) edState.selection = result.bounds;
+      renderEditorCanvas();
+    }
+
+    function rotateEditorRegion(angle) {
+      const region = currentEditorRegion();
+      if (!region || !Number.isFinite(angle) || angle % 360 === 0) return;
+      commitEditorTransform(transformPixelRegion(edState.grid, region, { angle }));
     }
 
     function paintBrushAt(gx, gy) {
@@ -9428,9 +9925,11 @@
     }
 
     edCanvas.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0 || edState.transformDrag) return;
       e.preventDefault();
       edCanvas.setPointerCapture(e.pointerId);
       const [gx, gy] = canvasEventToGrid(e);
+      if (isEditorTransformTool()) { startEditorTransform(e, gx, gy); return; }
       if (edState.tool === 'pick') {
         const pixel = gy * PORTRAIT_SIZE + gx;
         const top = edState.layers.findLast(layer => layer.visible && layer.grid[pixel]);
@@ -9457,6 +9956,11 @@
     });
 
     edCanvas.addEventListener('pointermove', (e) => {
+      if (edState.transformDrag?.pointerId === e.pointerId) {
+        updateEditorTransform(e);
+        renderEditorCanvas();
+        return;
+      }
       if (!edState.drawing) return;
       const [gx, gy] = canvasEventToGrid(e);
       if (edState.lastPt) paintLine(edState.lastPt[0], edState.lastPt[1], gx, gy);
@@ -9464,11 +9968,48 @@
       renderEditorCanvas();
     });
 
-    const stopEdDraw = () => { edState.drawing = false; edState.lastPt = null; };
+    const stopEdDraw = (e) => {
+      const drag = edState.transformDrag;
+      if (drag?.pointerId === e.pointerId) {
+        if (e.type !== 'pointerup') {
+          cancelEditorTransform();
+        } else {
+          updateEditorTransform(e);
+          edState.transformDrag = null;
+          if (!drag.selecting) {
+            edCanvas.style.cursor = 'grab';
+            if (drag.result.changed) {
+              commitEditorTransform(drag.result);
+              return;
+            }
+          }
+        }
+        renderEditorCanvas();
+      }
+      edState.drawing = false;
+      edState.lastPt = null;
+    };
     edCanvas.addEventListener('pointerup', stopEdDraw);
     edCanvas.addEventListener('pointercancel', stopEdDraw);
+    edCanvas.addEventListener('lostpointercapture', stopEdDraw);
 
     document.querySelectorAll('.ed-tool-btn').forEach(b => b.addEventListener('click', () => setEditorTool(b.dataset.edTool)));
+    document.querySelectorAll('[data-ed-rotate]').forEach(button => {
+      button.addEventListener('click', () => rotateEditorRegion(Number(button.dataset.edRotate)));
+    });
+    document.getElementById('btnEditorRotateAngle').addEventListener('click', () => rotateEditorRegion(edRotationAngle.valueAsNumber));
+    edRotationAngle.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      rotateEditorRegion(edRotationAngle.valueAsNumber);
+    });
+    btnEdDeselect.addEventListener('click', () => { edState.selection = null; renderEditorCanvas(); });
+    edModal.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || (!edState.selection && !edState.transformDrag)) return;
+      if (edState.transformDrag) cancelEditorTransform();
+      else edState.selection = null;
+      renderEditorCanvas();
+    });
     document.querySelectorAll('.ed-size-btn').forEach(b => b.addEventListener('click', () => setEditorBrushSize(Number(b.dataset.edSize))));
     edColorInput.addEventListener('input', (e) => { edState.color = e.target.value; renderEditorSwatches(); });
     chkEdMirror.addEventListener('change', renderEditorCanvas);
@@ -9481,12 +10022,32 @@
       panel: document.getElementById('editorImportPanel'), file: document.getElementById('editorImgFile'),
       bg: document.getElementById('chkImpBg'), tol: document.getElementById('impTol'), size: document.getElementById('impSize'),
       x: document.getElementById('impX'), y: document.getElementById('impY'), colors: document.getElementById('impColors'),
-      outline: document.getElementById('chkImpOutline')
+      outline: document.getElementById('chkImpOutline'), center: document.getElementById('btnImpCenter'),
+      mirror: document.getElementById('impMirrorDirection'), symmetryHint: document.getElementById('editorImportSymmetryHint')
     };
     function closeImageImport() {
       edState.importImg = null; edState.importPreview = null;
+      edState.importCentered = false;
+      edState.importMirrorFrom = '';
+      edState.undoStack = edState.undoStack.filter(entry => !entry.importSettings);
+      impEls.mirror.value = '';
+      impEls.symmetryHint.classList.add('hidden');
       impEls.panel.classList.add('hidden');
       impEls.file.value = '';
+    }
+    function rememberImportUndo() {
+      rememberEditorUndo({ importSettings: {
+        x: impEls.x.value, y: impEls.y.value, mirrorFrom: edState.importMirrorFrom, centered: edState.importCentered, zoomed: edState.zoomed
+      } });
+    }
+    function showImportPreview(grid) {
+      const direction = edState.importMirrorFrom;
+      const half = MIRROR_SOURCES[direction];
+      const source = half && findPixelBounds(grid, half);
+      impEls.symmetryHint.classList.toggle('hidden', !half || Boolean(source));
+      if (half && !source) impEls.symmetryHint.textContent = `${half.label}에 복사할 픽셀이 없어요.`;
+      edState.importPreview = source ? copyPixelsToOppositeHalf(grid, direction) : grid;
+      renderEditorCanvas();
     }
     // foreground mask: flood the background in from the borders (colours close to the dominant border colours)
     function importForegroundMask(img) {
@@ -9562,8 +10123,12 @@
       // crop to the foreground
       let x0 = img.w, y0 = img.h, x1 = -1, y1 = -1;
       for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (fg[y * img.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      const out = new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
-      if (x1 < 0) { edState.importPreview = out; renderEditorCanvas(); return; }
+      const out = emptyPixelGrid();
+      if (x1 < 0) {
+        impEls.center.disabled = true;
+        showImportPreview(out);
+        return;
+      }
       const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
       const size = Number(impEls.size.value);
       const sc = size / Math.max(cw, ch);
@@ -9590,6 +10155,13 @@
       const hex = (c) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
       const local = new Array(tw * th).fill(null);
       opaque.forEach((ci, k) => { let h2 = hex(cents[asg[k]]); if (h2 === K) h2 = '#0A0A0A'; local[ci] = h2; });
+      impEls.center.disabled = opaque.length === 0;
+      if (edState.importCentered && opaque.length) {
+        const bounds = findPixelBounds(local, { x: 0, y: 0, width: tw, height: th }, tw);
+        const { dx, dy } = centeredPixelOffset(bounds);
+        impEls.x.value = dx;
+        impEls.y.value = dy;
+      }
       const ox = Number(impEls.x.value), oy = Number(impEls.y.value);
       const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < PORTRAIT_SIZE && y < PORTRAIT_SIZE) out[y * PORTRAIT_SIZE + x] = c; };
       for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) if (local[ty * tw + tx]) put(ox + tx, oy + ty, local[ty * tw + tx]);
@@ -9600,8 +10172,7 @@
           if (has(tx - 1, ty) || has(tx + 1, ty) || has(tx, ty - 1) || has(tx, ty + 1)) put(ox + tx, oy + ty, K);
         }
       }
-      edState.importPreview = out;
-      renderEditorCanvas();
+      showImportPreview(out);
     }
     document.getElementById('btnEditorImportImg').addEventListener('click', () => impEls.file.click());
     impEls.file.addEventListener('change', () => {
@@ -9617,6 +10188,7 @@
         cx2.drawImage(im, 0, 0, c.width, c.height);
         const d = cx2.getImageData(0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
+        closeImageImport();
         edState.importImg = { w: c.width, h: c.height, data: d.data };
         // default placement: fill the current layer's zoom box
         const [bx, by, bs] = EDITOR_ZOOM_BOX[edState.catId] || [0, 0, PORTRAIT_SIZE];
@@ -9630,7 +10202,24 @@
       im.onerror = () => { URL.revokeObjectURL(url); showToast('이미지를 읽을 수 없어요.'); };
       im.src = url;
     });
-    for (const el of [impEls.bg, impEls.tol, impEls.size, impEls.x, impEls.y, impEls.colors, impEls.outline]) el.addEventListener('input', buildImportPreview);
+    for (const el of [impEls.bg, impEls.tol, impEls.size, impEls.colors, impEls.outline]) el.addEventListener('input', buildImportPreview);
+    for (const el of [impEls.x, impEls.y]) el.addEventListener('input', () => {
+      edState.importCentered = false;
+      buildImportPreview();
+    });
+    impEls.center.addEventListener('click', () => {
+      if (edState.importCentered && !edState.zoomed) return;
+      rememberImportUndo();
+      edState.importCentered = true;
+      edState.zoomed = false;
+      buildImportPreview();
+    });
+    impEls.mirror.addEventListener('input', () => {
+      if (impEls.mirror.value === edState.importMirrorFrom) return;
+      rememberImportUndo();
+      edState.importMirrorFrom = impEls.mirror.value;
+      buildImportPreview();
+    });
     document.getElementById('btnImpApply').addEventListener('click', () => {
       if (!edState.importPreview) return;
       if (!edState.layer.visible) { showToast('이미지를 배치할 레이어를 먼저 표시해 주세요.'); return; }
@@ -9646,13 +10235,21 @@
       renderEditorLayerList();
       renderEditorCanvas();
     }
-    document.getElementById('btnEditorLayerAdd').addEventListener('click', () => {
+    function addEditorLayer(grid, name) {
       pushEditorUndo(false);
       let number = edState.layers.length + 1;
       while (edState.layers.some(layer => layer.name === `레이어 ${number}`)) number++;
-      edState.layers.splice(edState.activeLayer + 1, 0, { name: `레이어 ${number}`, visible: true, grid: emptyPixelGrid() });
+      edState.layers.splice(edState.activeLayer + 1, 0, { name: name || `레이어 ${number}`, visible: true, grid });
       edState.activeLayer++;
       refreshEditorLayers();
+    }
+    document.getElementById('btnEditorLayerAdd').addEventListener('click', () => addEditorLayer(emptyPixelGrid()));
+    document.getElementById('btnEditorDuplicate').addEventListener('click', () => {
+      const region = currentEditorRegion();
+      if (!region) return;
+      const { grid } = transformPixelRegion(edState.grid, region, { copy: true });
+      addEditorLayer(grid, `${edState.layer.name} 복사`);
+      setEditorTool('move');
     });
     function moveEditorLayer(offset) {
       const next = edState.activeLayer + offset;
@@ -9672,12 +10269,64 @@
       edState.activeLayer = Math.min(edState.activeLayer, edState.layers.length - 1);
       refreshEditorLayers();
     });
-    document.getElementById('btnEditorUndo').addEventListener('click', () => {
+    function replaceEditorLayerGrid(grid) {
+      pushEditorUndo(false);
+      edState.layer.grid = grid;
+      edState.selection = null;
+      renderEditorCanvas();
+    }
+    document.getElementById('btnEditorCenterLayer').addEventListener('click', () => {
+      if (!edState.layer.visible) { showToast('정렬할 레이어를 먼저 표시해 주세요.'); return; }
+      const bounds = findPixelBounds(edState.grid);
+      if (!bounds) { showToast('이 레이어에 정렬할 픽셀이 없어요.'); return; }
+      const offset = centeredPixelOffset(bounds);
+      if (offset.dx || offset.dy) replaceEditorLayerGrid(transformPixelRegion(edState.grid, bounds, offset).grid);
+    });
+    function mirrorEditorLayer(direction) {
+      if (!edState.layer.visible) { showToast('복사할 레이어를 먼저 표시해 주세요.'); return; }
+      const half = MIRROR_SOURCES[direction];
+      if (!findPixelBounds(edState.grid, half)) { showToast(`${half.label}에 복사할 픽셀이 없어요.`); return; }
+      const grid = copyPixelsToOppositeHalf(edState.grid, direction);
+      if (grid.some((color, i) => color !== edState.grid[i])) replaceEditorLayerGrid(grid);
+    }
+    document.querySelectorAll('[data-ed-mirror-layer]').forEach(button => {
+      button.addEventListener('click', () => mirrorEditorLayer(button.dataset.edMirrorLayer));
+    });
+
+    function undoEditorChange() {
+      if (edState.transformDrag) {
+        cancelEditorTransform();
+        renderEditorCanvas();
+        return;
+      }
       const prior = edState.undoStack.pop();
       if (!prior) return;
+      edState.drawing = false;
+      edState.lastPt = null;
+      if (prior.importSettings) {
+        const { x, y, mirrorFrom, centered, zoomed } = prior.importSettings;
+        impEls.x.value = x;
+        impEls.y.value = y;
+        impEls.mirror.value = mirrorFrom;
+        edState.importMirrorFrom = mirrorFrom;
+        edState.importCentered = centered;
+        edState.zoomed = zoomed;
+        buildImportPreview();
+        return;
+      }
       edState.layers = prior.layers;
       edState.activeLayer = prior.activeLayer;
+      edState.selection = prior.selection;
       refreshEditorLayers();
+    }
+    document.getElementById('btnEditorUndo').addEventListener('click', undoEditorChange);
+    document.addEventListener('keydown', e => {
+      if (edModal.classList.contains('hidden') || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey || (!e.ctrlKey && !e.metaKey) || e.key.toLowerCase() !== 'z') return;
+      const target = e.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"]'))) return;
+      if (!edState.undoStack.length && !edState.transformDrag) return;
+      e.preventDefault();
+      undoEditorChange();
     });
     document.getElementById('btnEditorClear').addEventListener('click', () => {
       pushEditorUndo();

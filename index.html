@@ -470,6 +470,16 @@
                 <output id="faceEarYValue" for="faceEarY" class="w-8 shrink-0 text-right tabular-nums">0</output>
               </label>
               <label class="flex items-center gap-2">
+                <span class="w-14 shrink-0">귀 회전</span>
+                <input id="faceEarAngle" type="range" min="-60" max="60" value="0" class="min-w-0 flex-1 accent-amber-500" />
+                <output id="faceEarAngleValue" for="faceEarAngle" class="w-8 shrink-0 text-right tabular-nums">0°</output>
+              </label>
+              <label class="flex items-center gap-2">
+                <span class="w-14 shrink-0">귀 크기</span>
+                <input id="faceEarSize" type="range" min="60" max="160" value="100" class="min-w-0 flex-1 accent-amber-500" />
+                <output id="faceEarSizeValue" for="faceEarSize" class="w-8 shrink-0 text-right tabular-nums">100%</output>
+              </label>
+              <label class="flex items-center gap-2">
                 <span class="w-14 shrink-0">겹침 순서</span>
                 <select id="faceEarOrder" class="rounded border border-slate-700 bg-slate-950 px-1.5 py-1">
                   <option value="behind">얼굴 뒤</option>
@@ -558,6 +568,7 @@
                 <span class="shrink-0 font-bold">색상 처리</span>
                 <select id="impColorMode" class="flex-1 min-w-0 px-1.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-100">
                   <option value="auto">파츠 톤 자동 적용</option>
+                  <option value="match">기존 파츠 색상 맞춤</option>
                   <option value="rgb">RGB 역할 지정</option>
                   <option value="original">이미지 색상 사용</option>
                 </select>
@@ -566,8 +577,9 @@
                 <label class="inline-flex items-center gap-1">톤 기준
                   <select id="impMaterial" class="px-1.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-100"></select>
                 </label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="chkImpShading" type="checkbox" checked class="accent-amber-500" />자동 명암</label>
+                <label id="impAutoShading" class="inline-flex items-center gap-1 cursor-pointer"><input id="chkImpShading" type="checkbox" checked class="accent-amber-500" />자동 명암</label>
               </div>
+              <p id="impMatchHelp" class="hidden text-slate-400">원본 명암을 살려 선택한 색에 맞춰요. 저장한 뒤에도 초상화의 색 설정을 따라가요.</p>
               <div id="impRgbSettings" class="hidden rounded-md border border-slate-700 p-1.5">
                 <p class="mb-1.5 text-slate-400">지정한 색과 비슷한 픽셀은 해당 역할로, 그 밖의 색은 파츠 톤으로 변환해요.</p>
                 <div id="impRoleCodes" class="grid grid-cols-2 gap-x-1.5 gap-y-1"></div>
@@ -1166,11 +1178,13 @@
       { id: 'nose',    label: '코',     desc: '정면 작화 스타일의 다양한 콧대와 콧볼' },
       { id: 'mouth',   label: '입',     desc: '웃음, 진지한 입매, 송곳니, 담배·시가' },
       { id: 'hair',    label: '머리',   desc: '숏컷, 장발, 아프로, 모히칸, 빡빡머리 등 (모자와 자유 조합)' },
-      { id: 'hat',     label: '모자',   desc: '밀짚모자, 해적모자, 해군모자, 챙모자, 점박이모, 두건, 터번' },
+      { id: 'hat',     label: '모자',   desc: '밀짚모자, 해적모자, 해군모자, 두건과 거인 투구' },
+      { id: 'horns',   label: '뿔',     desc: '짧은 악마뿔, 굽은 뿔, 거대한 각진 뿔' },
+      { id: 'jawArmor', label: '강철턱', desc: '턱선을 감싸는 리벳 금속판과 겹판 장갑' },
       { id: 'beard',   label: '수염',   desc: '턱수염, 아저씨 수염, 초승달 수염, 해적 수염' },
       { id: 'scar',    label: '흉터',   desc: '꿰맨 흉터, 3줄 할퀴기, 문신, 분장, 주근깨' },
       { id: 'glasses', label: '안경',   desc: '뿔테·무테·둥근안경·선글라스 (하단 슬라이더로 투명도 조절)' },
-      { id: 'ears',    label: '귀',     desc: '인간귀 및 밍크족 수인 귀(토끼·고양이·늑대·곰·여우)·어인지느러미' },
+      { id: 'ears',    label: '귀',     desc: '보통 귀, 큰 귓불 귀, 뾰족귀와 수인·어인 귀' },
       { id: 'earring', label: '귀걸이', desc: '링, 펜듈럼, 큐빅, 십자가, 더블링 귀걸이' },
       { id: 'adjust',  label: '조정',   desc: '턱·눈·눈썹·코·입·안경 미세 조정' },
       { id: 'preset',       label: '캐릭터 프리셋', desc: '원피스 스타일 완성형 프리셋 모음' },
@@ -1189,8 +1203,8 @@
     const MAJOR_CATEGORIES = [
       { id: 'grp_face',   label: '얼굴',  subs: ['face', 'skin_sub', 'ears', 'scar'] },
       { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes', 'makeup'] },
-      { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard'] },
-      { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'hair_color', 'hat'] },
+      { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard', 'jawArmor'] },
+      { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'hair_color', 'hat', 'horns'] },
       { id: 'grp_acc',    label: '장식',  subs: ['outfit', 'outfit_color', 'glasses', 'earring', 'wings'] },
       { id: 'grp_style',  label: '스타일', subs: ['style_bg', 'style_filter', 'adjust'] },
       { id: 'grp_preset', label: '프리셋', subs: ['preset'] }
@@ -1361,7 +1375,20 @@
         { id: 'bandana',   name: '두건',     gender: 'both' },
         { id: 'turban',    name: '터번',     gender: 'both' },
         { id: 'bucket',    name: '벙거지',   gender: 'both' },
-        { id: 'kuma_hat',  name: '쿠마모자', gender: 'both' }
+        { id: 'kuma_hat',  name: '쿠마모자', gender: 'both' },
+        { id: 'giant_spire', name: '거인 첨탑 투구' },
+        { id: 'giant_horned', name: '거인 뿔 투구' }
+      ],
+      horns: [
+        { id: 'none',         name: '없음' },
+        { id: 'demon_horns',  name: '짧은 악마뿔' },
+        { id: 'swept_horns',  name: '긴 굽은 뿔' },
+        { id: 'giant_horns',  name: '거대 각뿔' }
+      ],
+      jawArmor: [
+        { id: 'none',         name: '없음' },
+        { id: 'riveted_jaw',  name: '리벳 강철턱' },
+        { id: 'layered_jaw',  name: '겹판 강철턱' }
       ],
       beard: [
         { id: 'none',          name: '없음',       gender: 'both' },
@@ -1399,6 +1426,8 @@
       ],
       ears: [
         { id: 'human',  name: '인간귀',   gender: 'both' },
+        { id: 'large_lobe', name: '큰 귓불 귀' },
+        { id: 'pointed', name: '뾰족귀' },
         { id: 'rabbit', name: '토끼귀',   gender: 'both' },
         { id: 'rabbit_fold', name: '접힌토끼귀', gender: 'both' },
         { id: 'cat',    name: '고양이귀', gender: 'both' },
@@ -2167,16 +2196,31 @@
     const emptyPixelGrid = () => new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
 
     function normalizeFaceEarPlacement(placement) {
-      const offset = value => Number.isFinite(value) ? Math.max(-20, Math.min(20, Math.round(value))) : 0;
+      const clamp = (value, limit) => Number.isFinite(value) ? Math.max(-limit, Math.min(limit, Math.round(value))) : 0;
       return {
-        gap: offset(placement?.gap),
-        y: offset(placement?.y),
+        gap: clamp(placement?.gap, 20),
+        y: clamp(placement?.y, 20),
+        angle: clamp(placement?.angle, 60),
+        size: Number.isFinite(placement?.size) ? Math.max(60, Math.min(160, Math.round(placement.size))) : 100,
         order: placement?.order === 'front' ? 'front' : 'behind'
       };
     }
 
     function faceEarGeometry(geo, placement) {
-      return { ...geo, earX: geo.earX - placement.gap / PORTRAIT_DENSITY, earY: geo.earY + placement.y / PORTRAIT_DENSITY };
+      return { ...geo, earX: geo.earX - placement.gap / PORTRAIT_DENSITY, earY: geo.earY + placement.y / PORTRAIT_DENSITY,
+        earAngle: placement.angle, earSize: placement.size };
+    }
+
+    function earPointTransform(geo) {
+      const scale = (geo.earSize ?? 100) / 100;
+      if (!geo.earAngle && scale === 1) return (x, y) => [x, y];
+      const radians = (geo.earAngle || 0) * Math.PI / 180;
+      const cos = Math.cos(radians) * scale, sin = Math.sin(radians) * scale;
+      const pivotX = geo.earX + 3, pivotY = geo.earY + 4.5;
+      return (x, y) => {
+        const dx = x - pivotX, dy = y - pivotY;
+        return [pivotX + dx * cos - dy * sin, pivotY + dx * sin + dy * cos];
+      };
     }
 
     const PIXEL_GUIDE_CORNERS = [
@@ -2240,13 +2284,14 @@
         return { base: skin.base, light: skin.light, shade: skin.s1, deep: skin.s2,
           detail: mixHex(skin.mid, skin.shadow, .55), outline: faceOutlineCol(cfg, skin) };
       }
-      let swatch;
+      let swatch, extraTones;
       switch (material) {
         case 'hair': swatch = resolveHair(cfg.hairColor); break;
         case 'beard': swatch = resolveHair(cfg.beardColor, resolveHair(cfg.hairColor)); break;
         case 'eye': {
           const eye = resolveEye(cfg.eyeColor);
           swatch = { base: eye.hex, light: mixHex(eye.hex, '#FFFFFF', .65), dark: eye.rim };
+          extraTones = { core: eye.core, irisLight: mixHex(eye.hex, '#FFFFFF', .42) };
           break;
         }
         case 'outfit': swatch = resolveOutfit(cfg.outfitColor); break;
@@ -2256,19 +2301,22 @@
       return {
         base: swatch.base, light: swatch.light || mixHex(swatch.base, '#FFFFFF', .38),
         shade: mixHex(swatch.base, swatch.dark, .42), deep: swatch.dark,
-        detail: mixHex(swatch.dark, '#14101B', .39), outline: K
+        detail: mixHex(swatch.dark, '#14101B', .39), outline: K, ...extraTones
       };
     }
 
     function createPartPixelResolver(cfg = {}) {
       const tones = new Map();
+      const materials = new Map();
       return pixel => {
         if (!pixel?.startsWith('@')) return pixel;
         if (!tones.has(pixel)) {
           const [material, role] = pixel.slice(1).split('/');
-          const color = Object.hasOwn(IMPORT_MATERIALS, material) && IMPORT_COLOR_ROLES.some(item => item.key === role)
-            ? resolvePartMaterial(material, cfg)[role] : null;
-          tones.set(pixel, color);
+          if (!materials.has(material)) {
+            materials.set(material, Object.hasOwn(IMPORT_MATERIALS, material) ? resolvePartMaterial(material, cfg) : null);
+          }
+          const ramp = materials.get(material);
+          tones.set(pixel, ramp && Object.hasOwn(ramp, role) ? ramp[role] : null);
         }
         return tones.get(pixel);
       };
@@ -2333,6 +2381,69 @@
         }
       }
       return result;
+    }
+
+    function buildMatchedPartPixels(pixels, width, { catId, material }) {
+      const result = new Array(pixels.length).fill(null);
+      const keepWhiteShading = catId === 'eyes' || catId === 'mouth';
+      const keepWhites = keepWhiteShading || catId === 'pupilStyle' || catId === 'glasses';
+      const lightPixels = [];
+      const nearlyWhite = (rgb, floor) => {
+        if (!rgb) return false;
+        const min = Math.min(...rgb);
+        return min >= floor && Math.max(...rgb) - min <= 22;
+      };
+      if (keepWhites) {
+        pixels.forEach((rgb, i) => {
+          if (!nearlyWhite(rgb, 236)) return;
+          result[i] = '#FFFFFF';
+          if (keepWhiteShading) lightPixels.push(i);
+        });
+      }
+      // Keep connected sclera and tooth shading separate from the source color ramp.
+      for (let index = 0; index < lightPixels.length; index++) {
+        const i = lightPixels[index], x = i % width;
+        for (const neighbor of [i - width, i + width, x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1]) {
+          if (result[neighbor] || !nearlyWhite(pixels[neighbor], 212)) continue;
+          result[neighbor] = '#DCDCE2';
+          lightPixels.push(neighbor);
+        }
+      }
+
+      const levels = new Uint8Array(pixels.length);
+      const counts = new Uint32Array(256);
+      const tintedPupil = material === 'eye' && catId === 'pupilStyle';
+      pixels.forEach((rgb, i) => {
+        if (!rgb || result[i]) return;
+        const [r, g, b] = rgb;
+        if (Math.max(r, g, b) <= 26) {
+          result[i] = tintedPupil ? '@eye/core' : K;
+          return;
+        }
+        const level = Math.round(r * .299 + g * .587 + b * .114);
+        levels[i] = level;
+        counts[level]++;
+      });
+      const low = counts.findIndex(Boolean);
+      if (low < 0) return result;
+      const high = counts.findLastIndex(Boolean);
+      const middle = (low + high) / 2;
+      let base = low;
+      for (let level = low + 1; level <= high; level++) {
+        if (counts[level] > counts[base] || (counts[level] === counts[base] && Math.abs(level - middle) <= Math.abs(base - middle))) base = level;
+      }
+      const deepCutoff = base - Math.max(18, (base - low) * .56);
+      const eye = material === 'eye';
+      return result.map((pixel, i) => {
+        if (pixel || !pixels[i]) return pixel;
+        const level = levels[i];
+        let role = 'base';
+        if (level >= base + 8) role = eye ? 'irisLight' : 'light';
+        else if (level <= base - 8) {
+          role = level <= deepCutoff ? (eye ? 'core' : 'deep') : (eye ? 'deep' : 'shade');
+        }
+        return `@${material}/${role}`;
+      });
     }
 
     function findPixelBounds(grid, region = { x: 0, y: 0, width: PORTRAIT_SIZE, height: PORTRAIT_SIZE }, stride = PORTRAIT_SIZE) {
@@ -3661,48 +3772,63 @@
       });
     }
 
-    // --- Layer: Side Ears (Human or Fish-Man Fin Ears; hidden cleanly when Mink top ears are used) ---
+    const HUMAN_EAR_PROFILES = {
+      human: {
+        outline: [[3, 0], [0, 1], [0, 6], [2, 9], [4, 8]],
+        rim: [[3, .5], [.5, 1.2], [.6, 3.4], [2.5, 2.2]],
+        hollow: [[1.2, 3], [3.2, 2.5], [3.2, 7.2], [1.6, 6.8]],
+        fold: [[2.2, 2.5], [1.3, 4.5], [2.4, 6.5]], lobe: [0, 8]
+      },
+      large_lobe: {
+        outline: [[3.8, -.7], [1.1, -.9], [-1.1, .9], [-1.6, 4.2], [-.8, 8.5], [.6, 12.1], [2.6, 13.4], [4.7, 12.4], [5.4, 9.7], [4, 5.1]],
+        rim: [[3.5, -.3], [1.2, -.4], [-.5, 1.2], [-.9, 4], [-.25, 5.8], [.5, 4.7], [.65, 1.9]],
+        hollow: [[2.4, 1.7], [3.6, 3.5], [3.7, 7.6], [2.1, 9], [.6, 7.2], [.25, 4.1]],
+        fold: [[2.7, 2.5], [1.2, 4.9], [2.6, 7.5]], lobe: [1.3, 11.1]
+      },
+      pointed: {
+        outline: [[3.3, .35], [-.45, -1.5], [-5.6, -4.4], [-4.4, .4], [-2.2, 4.7], [1, 8.4], [3.2, 8.8], [4.4, 7.2]],
+        rim: [[-4.95, -3.55], [-.6, -1.05], [3, .7], [2.15, 1.9], [-1.35, .6], [-3.7, -1.2]],
+        hollow: [[-3.7, -1.6], [1.8, 1.5], [3.3, 4.2], [2.9, 7.2], [.4, 6.1], [-1.6, 3.5]],
+        fold: [[-2.7, -.1], [.85, 2.45], [2.05, 5.45]], lobe: [.7, 7.3]
+      }
+    };
+    const SIDE_EAR_TYPES = new Set([...Object.keys(HUMAN_EAR_PROFILES), 'fin']);
+    const MINK_EAR_TYPES = new Set(['rabbit', 'rabbit_fold', 'cat', 'wolf', 'bear', 'fox']);
+
+    // The near side is drawn first, then mirrored across the face.
     function drawEars(b, skin, geo, earType = 'human') {
       const ex = geo.earX;
       const ey = geo.earY;
+      const transform = earPointTransform(geo);
+      const point = (x, y) => transform(ex + x, ey + y);
+      const pair = points => {
+        const left = points.map(([x, y]) => point(x, y));
+        return [left, left.map(([x, y]) => [63 - x, y])];
+      };
       if (earType === 'fin') {
         // Fish-Man webbed fin ears jutting cleanly from sides of head!
-        const finL = [[ex + 3, ey], [ex - 3, ey - 3], [ex - 2, ey + 2], [ex - 3, ey + 5], [ex - 1, ey + 8], [ex + 3, ey + 8]];
-        const finR = finL.map(p => [63 - p[0], p[1]]);
+        const [finL, finR] = pair([[3, 0], [-3, -3], [-2, 2], [-3, 5], [-1, 8], [3, 8]]);
         b.fillPoly(finL, skin.mid); b.fillPoly(finR, skin.mid);
-        b.symLine(ex + 2, ey + 1, ex - 2, ey - 2, K);
-        b.symLine(ex + 2, ey + 4, ex - 2, ey + 4, K);
+        b.symLine(...point(2, 1), ...point(-2, -2), K);
+        b.symLine(...point(2, 4), ...point(-2, 4), K);
         b.strokePoly(finL, K, false); b.strokePoly(finR, K, false);
         return;
       }
-      if (earType !== 'human') {
+      const profile = Object.hasOwn(HUMAN_EAR_PROFILES, earType) ? HUMAN_EAR_PROFILES[earType] : null;
+      if (!profile) {
         // Mink Tribe furred cheek tuft instead of human side ears
         b.symPx(ex + 2, ey + 3, skin.mid);
         return;
       }
-      // Standard Human Ears with 3-tone anime shading (skin.mid body + skin.base upper rim + skin.shadow inner hollow)
-      // Keeps ears clearly separated from bright/parchment/white backgrounds even with soft colored outlines!
-      const earL = [[ex + 3, ey], [ex, ey + 1], [ex, ey + 6], [ex + 2, ey + 9], [ex + 4, ey + 8]];
-      const earR = earL.map(p => [63 - p[0], p[1]]);
-      const earRimL = [[ex + 3, ey + 0.5], [ex + 0.5, ey + 1.2], [ex + 0.6, ey + 3.4], [ex + 2.5, ey + 2.2]];
-      const earRimR = earRimL.map(p => [63 - p[0], p[1]]);
-      const earHolL = [[ex + 1.2, ey + 3], [ex + 3.2, ey + 2.5], [ex + 3.2, ey + 7.2], [ex + 1.6, ey + 6.8]];
-      const earHolR = earHolL.map(p => [63 - p[0], p[1]]);
-      // Base body in skin.mid so ears recede naturally behind the bright front cheeks
-      b.fillPoly(earL, skin.s2 || skin.mid);
-      b.fillPoly(earR, skin.s2 || skin.mid);
-      // Soft top-rim light catch along upper helix
-      b.fillPoly(earRimL, skin.base);
-      b.fillPoly(earRimR, skin.base);
-      // Inner ear concha hollow shadow for 3D depth
-      b.fillPoly(earHolL, skin.mid);
-      b.fillPoly(earHolR, skin.mid);
-      // Soft lighter 1px outer ear silhouette & inner fold accent
+      const outlines = pair(profile.outline);
+      for (const shape of outlines) b.fillPoly(shape, skin.s2 || skin.mid);
+      for (const shape of pair(profile.rim)) b.fillPoly(shape, skin.base);
+      for (const shape of pair(profile.hollow)) b.fillPoly(shape, skin.mid);
       const earOut = mixHex(skin.shadow, '#2D2235', 0.54);
-      b.strokePoly(earL, earOut, false);
-      b.strokePoly(earR, earOut, false);
-      b.symThinLine(ex + 2.2, ey + 2.5, ex + 1.3, ey + 4.5, K);
-      b.symThinLine(ex + 1.3, ey + 4.5, ex + 2.4, ey + 6.5, skin.shadow);
+      for (const shape of outlines) b.strokePoly(shape, earOut, false);
+      const [outerFold, bend, innerFold] = profile.fold.map(([x, y]) => point(x, y));
+      b.symThinLine(...outerFold, ...bend, K);
+      b.symThinLine(...bend, ...innerFold, skin.shadow);
     }
 
     const HAT_STYLES = new Set(['strawhat', 'piratehat', 'marinecap', 'cowboy', 'beanie', 'bandana', 'turban', 'cornrow_gear']);
@@ -3710,7 +3836,7 @@
     // --- Layer: Mink Tribe Animal Top Ears (peeks cleanly BEHIND hats with adjusted position when wearing a hat!) ---
     function drawMinkTopEars(b, cfg, hair, geo, wearingHat = false) {
       const e = cfg.ears || 'human';
-      if (e === 'human' || e === 'fin') return;
+      if (!MINK_EAR_TYPES.has(e)) return;
       const earPal = resolveHair(cfg.earColor, hair);
       const fur = earPal.base;
       const furL = earPal.light;
@@ -3799,9 +3925,11 @@
       const oy = wearingHat ? -2 : (isBald ? 2 : 0);
       let ex = geo.earX;
       let ey = geo.earY + 8; // Default human earlobe
-      if (earType === 'fin') {
-        ex = geo.earX - 1;
-        ey = geo.earY + 7;
+      if (SIDE_EAR_TYPES.has(earType)) {
+        const [x, y] = earType === 'fin' ? [-1, 7] : HUMAN_EAR_PROFILES[earType].lobe;
+        const [ax, ay] = earPointTransform(geo)(geo.earX + x + 1, geo.earY + y);
+        ex = ax - 1;
+        ey = ay;
       } else if (earType === 'rabbit_fold') {
         ex = Math.max(3, 12 + ox);
         ey = 27.5 + (wearingHat ? -1 : 0);
@@ -5896,6 +6024,123 @@
       }
     }
 
+    const HORN_PROFILES = {
+      demon_horns: {
+        edge: [[15.5, 17.5], [12.5, 13], [10.5, 9], [10.8, 5.5], [15.1, 9.2], [19, 11.8], [22.3, 15.4], [20.6, 18.7]],
+        facet: [[10.8, 5.5], [15.1, 9.2], [19, 11.8], [22.3, 15.4], [20.6, 18.7], [17.7, 15.2], [15.1, 11.3]],
+        ridge: [[12.1, 8.3], [13.4, 11.4], [16.7, 14.4]],
+        colors: ['#48445C', '#262334', '#A8AAB8']
+      },
+      swept_horns: {
+        edge: [[15.7, 19], [11.4, 16], [8.6, 11.5], [8, 7.3], [9.4, 2.3], [11.9, 7], [15.4, 10.4], [20, 11.7], [23.2, 15.2], [21.5, 19.4]],
+        facet: [[9.4, 2.3], [11.9, 7], [15.4, 10.4], [20, 11.7], [23.2, 15.2], [21.5, 19.4], [20.4, 15.1], [14.5, 13.2], [11, 9]],
+        ridge: [[9.3, 6.5], [10.8, 10.9], [14.4, 14.9]],
+        colors: ['#747088', '#48445C', '#DCDCE2']
+      },
+      giant_horns: {
+        edge: [[15.2, 21], [10.4, 18.6], [6.1, 14.8], [4.7, 9], [5.6, 3.6], [8.8, 8.9], [13, 11.4], [16.8, 11.7], [23, 16], [21.8, 21.2]],
+        facet: [[5.6, 3.6], [8.8, 8.9], [13, 11.4], [16.8, 11.7], [23, 16], [21.8, 21.2], [17.4, 16.8], [11.6, 15.1], [7.2, 11.2]],
+        ridge: [[6.1, 8.2], [8.7, 13.1], [12.9, 16.1], [16.2, 17.8]],
+        colors: ['#B8935E', '#7A4E22', '#F5E6C4']
+      }
+    };
+    const HELMET_HORNS = {
+      edge: [[14.7, 17.8], [9.1, 17.1], [5.3, 13.7], [3.1, 9], [3.5, 4.7], [7.3, 9.6], [11.2, 11.2], [16.3, 11.5], [20, 14.8], [18.3, 18.6]],
+      facet: [[3.5, 4.7], [7.3, 9.6], [11.2, 11.2], [16.3, 11.5], [20, 14.8], [18.3, 18.6], [14.5, 14.4], [9.1, 13.4], [5.2, 10.7]],
+      ridge: [[5.2, 10.9], [8.4, 14.1], [13.7, 15.7]],
+      colors: ['#F5E6C4', '#B8935E', '#FFF8E4']
+    };
+    const GIANT_HELMETS = new Set(['giant_spire', 'giant_horned']);
+
+    function drawHornPair(b, profile, shift = 0) {
+      const [base, shade, light] = profile.colors;
+      for (const right of [false, true]) {
+        const place = points => points.map(([u, y]) => [right ? 63 - u - shift : u + shift, y]);
+        const outline = place(profile.edge);
+        b.fillPoly(outline, base);
+        b.fillPoly(place(profile.facet), shade);
+        b.strokePoly(place(profile.ridge), light, false);
+        b.strokePoly(outline, K, true);
+      }
+    }
+
+    function drawHorns(b, cfg, geo) {
+      if (!Object.hasOwn(HORN_PROFILES, cfg.horns)) return;
+      const shift = Math.max(-2, Math.min(2, geo.pts[0][0] - 17));
+      drawHornPair(b, HORN_PROFILES[cfg.horns], shift);
+    }
+
+    function drawGiantHelmet(b, horned) {
+      if (horned) drawHornPair(b, HELMET_HORNS, 1.45);
+      const crown = horned
+        ? [[11.5, 19.8], [12.6, 11.7], [17.2, 6.1], [24.6, 3.1], [38.4, 3.1], [45.8, 6.1], [50.4, 11.7], [51.5, 19.8]]
+        : [[12, 21], [13.8, 13.2], [19, 8], [26.7, 5], [31.5, 1.3], [36.3, 5], [44, 8], [49.2, 13.2], [51, 21]];
+      b.fillPoly(crown, horned ? '#747088' : '#A8AAB8');
+      b.fillPoly([[31.5, horned ? 3.4 : 2.1], [38.1, 6], [45, 9.3], [49.4, 13.2], [51, 19.2], [36.6, 18.5], [36, 10]], '#48445C');
+      b.fillPoly([[16.5, 15.3], [20.1, 9.6], [27.4, 6.3], [29.8, 5.4], [27.4, 9.1], [22.9, 11.1], [19.8, 15.3]], '#DCDCE2');
+      b.strokePoly(crown, K);
+      const seam = [[30.3, horned ? 3.5 : 2.9], [32.7, horned ? 3.5 : 2.9], [34, 16.8], [29, 16.8]];
+      b.fillPoly(seam, horned ? '#B8935E' : '#DCDCE2');
+      b.strokePoly(seam, '#48445C');
+      const band = [[11.2, 16.5], [20, 16.4], [31.5, 17.2], [43, 16.4], [51.8, 16.5], [51.4, 21.1], [44, 22.1], [31.5, 21.3], [19, 22.1], [11.6, 21.1]];
+      b.fillPoly(band, horned ? '#B8935E' : '#747088');
+      b.strokePoly(band.slice(0, 5).map(([x, y]) => [Math.max(12, Math.min(51, x)), y + .65]), horned ? '#F5E6C4' : '#DCDCE2', false);
+      b.strokePoly(band, K);
+      for (const x of [14.8, 20.9, 26.4]) {
+        b.symDot(x, 19.4, horned ? '#7A4E22' : '#48445C');
+        b.symDot(x - .35, 18.9, '#FFF8E4');
+      }
+      if (horned) {
+        const badge = [[31.5, 16.4], [34.2, 19], [31.5, 22], [28.8, 19]];
+        b.fillPoly(badge, '#DFC390');
+        b.strokePoly(badge, K);
+        b.dot(31.5, 18.2, '#F5E6C4');
+      } else {
+        const guard = [[29.3, 18.5], [33.7, 18.5], [33.4, 23.8], [31.5, 26], [29.6, 23.8]];
+        b.fillPoly(guard, '#A8AAB8');
+        b.thinVline(30.4, 19.3, 23.8, '#DCDCE2');
+        b.strokePoly(guard, K);
+      }
+    }
+
+    function drawJawArmor(b, cfg, geo, faceGrid) {
+      const layered = cfg.jawArmor === 'layered_jaw';
+      if (!layered && cfg.jawArmor !== 'riveted_jaw') return;
+      let cx = 31.5, chin = geo.chinY, half = cx - geo.pts[3][0] + .8;
+      if (faceGrid) {
+        const bounds = findPixelBounds(faceGrid);
+        if (bounds && bounds.width >= 18 && bounds.height >= 18) {
+          chin = (bounds.y + bounds.height - 1.5) / PORTRAIT_DENSITY;
+          const row = Math.max(0, Math.round((chin - 6) * PORTRAIT_DENSITY));
+          const width = findPixelBounds(faceGrid, { x: 0, y: row, width: PORTRAIT_SIZE, height: 1 }) || bounds;
+          cx = (width.x + width.width / 2 - 1) / PORTRAIT_DENSITY;
+          half = Math.max(4.8, Math.min(16, width.width / (2 * PORTRAIT_DENSITY) + .6));
+        }
+      }
+      const point = ([x, y]) => [cx + x * half, chin + y];
+      const plate = points => points.map(point);
+      const shell = plate([[-1, -8.3], [-.76, -9.3], [-.65, -6.2], [-.31, -4.6], [.31, -4.6], [.65, -6.2], [.76, -9.3], [1, -8.3],
+        [.96, -4.1], [.73, -.8], [.43, 1], [-.43, 1], [-.73, -.8], [-.96, -4.1]]);
+      b.fillPoly(shell, layered ? '#747088' : '#A8AAB8');
+      b.fillPoly(plate([[-.93, -4.3], [-.66, -1.6], [-.32, -.2], [.36, -.2], [.71, -2], [.94, -4.4],
+        [.73, -.8], [.43, 1], [-.43, 1], [-.73, -.8]]), '#48445C');
+      b.strokePoly(shell.slice(0, 8).map(([x, y]) => [x, y + .65]), '#DCDCE2', false);
+      if (layered) {
+        const slat = plate([[-.79, -4.7], [-.54, -2.8], [.54, -2.8], [.79, -4.7], [.69, -1.8], [.44, -.8], [-.44, -.8], [-.69, -1.8]]);
+        b.fillPoly(slat, '#A8AAB8');
+        b.strokePoly(slat, '#48445C');
+        b.strokePoly(slat.slice(0, 4), '#DCDCE2', false);
+      } else {
+        for (const x of [-.49, .49]) b.thinLine(...point([x, -5.2]), ...point([x * .72, -.5]), '#747088');
+      }
+      for (const side of [-1, 1]) {
+        const [rx, ry] = point([side * .82, -6.2]);
+        b.fillEllipse(rx, ry, .95, 1, '#48445C');
+        b.dot(rx - .2, ry - .3, layered ? '#DFC390' : '#DCDCE2');
+      }
+      b.strokePoly(shell, K);
+    }
+
     // --- Dedicated Back Hat Layer (behind head & hair) ---
     function drawBackHat(b, cfg, geo) {
       const hat = cfg.hat || 'none';
@@ -5920,6 +6165,7 @@
     function drawFrontHat(b, cfg, geo) {
       const hat = cfg.hat || 'none';
       if (hat === 'none') return;
+      if (GIANT_HELMETS.has(hat)) { drawGiantHelmet(b, hat === 'giant_horned'); return; }
 
       if (hat === 'strawhat') {
         const dome = [[15,12],[16,8.5],[20,5],[26,3],[37,3],[43,5],[47,8.5],[48,12]];
@@ -6763,17 +7009,35 @@
       }
     }
 
-    const SCRATCH_FINGER_COUNT = 4;
-    const SCRATCH_REACH = [0, .55, 1, .62, .18];
-    const SCRATCH_CYCLE_FRAMES = SCRATCH_REACH.length + SCRATCH_FINGER_COUNT - 1;
+    const SCRATCH_REST_CURL = [.45, .34, .29, .35];
+    const SCRATCH_FINGERS = [
+      { y: .38, lean: -.18 }, { y: -.32, lean: -.12 }, { y: -.65, lean: .02 }, { y: -.40, lean: .15 }
+    ];
+    const SCRATCH_CONTACT_FRAMES = [
+      { ms: 90 },
+      { curl: [.36, .13, .07, .19], ms: 95 },
+      { curl: [.51, .66, .78, .57], dust: [[-1, 0, 2], [-3, -2, 1]], ms: 64 },
+      { curl: [.66, .83, .92, .76], dust: [[-4, -2, 2], [-7, 1, 1], [-2, -5, 1]], ms: 72 },
+      { curl: [.63, .75, .81, .69], dust: [[-8, -2, 1], [-5, -5, 1]], ms: 56 },
+      { curl: [.51, .47, .43, .38], ms: 126 },
+      { curl: [.36, .28, .10, .09], ms: 93 },
+      { curl: [.53, .49, .72, .84], dust: [[-1, 1, 2], [-3, -1, 1]], ms: 63 },
+      { curl: [.7, .67, .87, .91], dust: [[-4, 0, 2], [-6, -3, 1], [-7, 3, 1]], ms: 76 },
+      { curl: [.64, .56, .74, .78], dust: [[-9, 2, 1]], ms: 49 },
+      { ms: 110 }
+    ];
     const SCRATCH_LIFT_STEPS = 12;
     const SCRATCH_LIFT_FRAMES = Array.from({ length: SCRATCH_LIFT_STEPS }, (_, i) => {
       const t = i / SCRATCH_LIFT_STEPS;
-      return { frame: 0, raised: t * t * (3 - 2 * t), ms: 45 };
+      return { raised: t * t * (3 - 2 * t), ms: 45 };
     });
 
-    // Idle scratch: each finger bends from a fixed knuckle, one frame after its neighbor.
-    function drawIdleScratchHand(target, cfg, skin, outfit, geo, frame, raised = 1) {
+    function scratchNailColors(skin) {
+      return { bed: mixHex(skin.base, '#FF9EB5', .38), edge: mixHex(skin.light, '#FFF8E4', .65) };
+    }
+
+    // The wrist holds at the cheek while the fingers curl in overlapping groups.
+    function drawIdleScratchHand(target, cfg, skin, outfit, geo, curl = SCRATCH_REST_CURL, raised = 1) {
       if (raised <= 0) return;
       const tmp = new PortraitBuffer();
       const armX = geo.pts[2][0] + 4.5;
@@ -6786,6 +7050,7 @@
       const P = (x, y) => [cx + x * k, cy + y * k];
       const poly = (pts, col) => tmp.fillPoly(pts.map(([x, y]) => P(x, y)), col);
       const shade = skin.s1 || skin.mid;
+      const nails = scratchNailColors(skin);
       // The wrist follows the hand while the forearm extends below the canvas.
       tmp.fillPoly([P(-4, 7), P(2.5, 8.5), [armX - 1.5 * k + 4, armEndY], [armX - 11 * k + 2, armEndY]], skin.base);
       tmp.fillPoly([P(-0.5, 8), P(2.5, 8.5), [armX - 1.5 * k + 4, armEndY], [armX - 3 * k + 2, armEndY]], shade);
@@ -6798,13 +7063,14 @@
       tmp.fillEllipse(...P(1, 6), 2 * k, 2 * k, shade);
       tmp.fillEllipse(...P(3.1, 4.4), 1.3 * k, 2 * k, skin.base);
       tmp.thinLine(...P(2.4, 5.6), ...P(3.6, 3.2), shade);
-      const phase = frame % SCRATCH_CYCLE_FRAMES;
-      for (let f = 0; f < SCRATCH_FINGER_COUNT; f++) {
-        const reach = SCRATCH_REACH[phase - f] ?? 0;
+      poly([[3.04, 2.9], [3.5, 3.02], [3.59, 3.7], [3.16, 3.62]], nails.bed);
+      tmp.dot(...P(3.26, 3.02), nails.edge);
+      SCRATCH_FINGERS.forEach(({ y, lean }, f) => {
+        const bend = curl[f];
         const fx = -3 + f * 1.55;
-        const tipX = fx + .42 * (1 - reach);
-        const tipY = 1.1 - reach * (f === 1 || f === 2 ? 3.25 : 2.95);
-        const jointY = 2.45 - reach * .77;
+        const tipX = fx + lean + bend * .44;
+        const tipY = y + bend * 1.82;
+        const jointY = 2.34 + bend * .42;
         poly([
           [fx - .66, 3.75], [fx + .68, 3.75], [fx + .69, jointY],
           [tipX + .59, tipY + .53], [tipX + .28, tipY], [tipX - .28, tipY],
@@ -6814,8 +7080,11 @@
           [tipX + .16, tipY + .37], [tipX + .46, tipY + .56],
           [fx + .54, jointY], [fx + .54, 3.42], [fx + .16, 3.42]
         ], shade);
-      }
-      tmp.thinLine(...P(-3.4, 3.5), ...P(2.4, 3.5), shade); // knuckle crease
+        const nailEnd = tipY + 1.09 - bend * .27;
+        poly([[tipX - .24, tipY + .35], [tipX + .29, tipY + .34],
+          [tipX + .24, nailEnd], [tipX - .24, nailEnd]], nails.bed);
+        tmp.dot(...P(tipX, tipY + .32), nails.edge);
+      });
       // 1px ink outline around the whole hand/arm shape, then stamp onto the portrait
       const g = tmp.raster.grid, W = PORTRAIT_SIZE, out = g.slice();
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
@@ -6825,6 +7094,18 @@
       }
       const tg = target.raster.grid;
       for (let i = 0; i < out.length; i++) if (out[i]) tg[i] = out[i];
+    }
+
+    function drawScratchDust(target, geo, particles) {
+      const raster = target.raster;
+      const cheekY = target.inkY(37.5);
+      let edgeX = target.inkX(geo.pts[2][0]);
+      while (edgeX > 0 && raster.get(edgeX, cheekY)) edgeX--;
+      for (const [dx, dy, width] of particles) {
+        const x = edgeX + dx, y = cheekY + dy;
+        if (!raster.get(x, y)) raster.px(x, y, '#DFC390');
+        if (width === 2 && !raster.get(x + 1, y)) raster.px(x + 1, y, '#F6C996');
+      }
     }
 
     function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0) {
@@ -6940,7 +7221,7 @@
       drawBodyAndNeck(target, cfg, skin, outfit, geo);
       const earType = cfg.ears || 'human';
       const customEars = hasCustomLayer('ears', earType);
-      const defaultSideEars = !customEars && (earType === 'human' || earType === 'fin');
+      const defaultSideEars = !customEars && SIDE_EAR_TYPES.has(earType);
       const earPlacement = normalizeFaceEarPlacement(getCustomPartRecord('face', cfg.face)?.earPlacement);
       const earGeo = defaultSideEars ? faceEarGeometry(geo, earPlacement) : geo;
       const earsInFront = defaultSideEars && earPlacement.order === 'front';
@@ -7040,6 +7321,11 @@
           for (let i = 0; i < styled.length; i++) if (styled[i]) tg[i] = styled[i];
         }
       }
+      const armoredJaw = cfg.jawArmor && cfg.jawArmor !== 'none';
+      if (armoredJaw) {
+        if (!customFaceGrid && !cfg._hideFace) drawFaceOutlineOverlay(target, cfg, geo, skin);
+        if (!stampCustomLayer(target, 'jawArmor', cfg.jawArmor, cfg)) drawJawArmor(target, cfg, geo, customFaceGrid);
+      }
       const idle = cfg._idle;
       const yawn = idle?.kind === 'yawn' && idle.opening && canIdleYawn(cfg);
       const mouthTransform = { dy: mouthY, scale: mouthScale, pivotY: 43 };
@@ -7089,11 +7375,11 @@
       }, { dy: eyeY, symDx: eyeGap, scale: eyeScale, pivotY: 29, splitHalf: true });
       stampLayer(target, (b) => { if (!stampCustomLayer(b, 'eyebrows', cfg.eyebrows, cfg)) drawEyebrows(b, cfg, hair); }, { dy: eyeY + (cfg.browY || 0), symDx: eyeGap + (cfg.browGap || 0), splitHalf: true });
       if (hasCustomLayer('scar', cfg.scar)) stampCustomLayer(target, 'scar', cfg.scar, cfg); else stampClippedToFace((b) => drawEyeScars(b, cfg, skin));
-      if (!customFaceGrid && !cfg._hideFace) drawFaceOutlineOverlay(target, cfg, geo, skin);
+      if (!armoredJaw && !customFaceGrid && !cfg._hideFace) drawFaceOutlineOverlay(target, cfg, geo, skin);
       // where the beard meets the face contour, the contour takes the beard line colour
       { const fc = faceOutlineCol(cfg, skin); for (const i of beardLinePx) if (target.raster.grid[i] === fc) target.raster.grid[i] = beardTone.line; }
       if (hasCustomLayer('glasses', cfg.glasses)) stampLayer(target, (b) => stampCustomLayer(b, 'glasses', cfg.glasses, cfg), { dy: glassesY }); else drawGlasses(makeOffsetProxy(target, glassesY), cfg, eyeCol);
-      const isMinkTopEar = earType !== 'human' && earType !== 'fin';
+      const isMinkTopEar = !SIDE_EAR_TYPES.has(earType);
       const stampEarrings = (wearingHat) => {
         if (!stampCustomLayer(target, 'earring', cfg.earring, cfg)) drawEarrings(target, cfg, earGeo, wearingHat);
       };
@@ -7155,6 +7441,7 @@
       const hairIsGeoFit = !hasCustomLayer('hair', cfg.hair) && (cfg.hair === 'marimo' || cfg.hair === 'fade');
       stampTransformed(rawHairBuf, hairBuf, hairIsGeoFit ? 1.0 : hairSx, 0);
       compositeWithSkinCastShadow(hairBuf, 3);
+      if (!stampCustomLayer(target, 'horns', cfg.horns, cfg)) drawHorns(target, cfg, geo);
 
       // 2. Render Mink top ears & independent Hat layer on top!
       if (hasHat) {
@@ -7198,7 +7485,8 @@
       }
 
       // Idle motion: a hand comes up and scratches the cheek
-      if (idle?.kind === 'scratch') drawIdleScratchHand(target, cfg, skin, outfit, geo, idle.frame || 0, idle.raised);
+      const scratch = idle?.kind === 'scratch' && idle.raised !== 0;
+      if (scratch) drawIdleScratchHand(target, cfg, skin, outfit, geo, idle.curl, idle.raised);
 
       // Apply Grand Gourmet darkened-value colored outlines (default) before compositing onto background!
       const outlineMode = cfg.outlineMode || 'gourmet';
@@ -7206,6 +7494,7 @@
       const skinLine = mixHex(skin.mid, skin.shadow, 0.55);
       const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
       const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines) : null;
+      if (scratch && idle.dust) drawScratchDust(target, geo, idle.dust);
 
       // Use one shadow ink and vary the density of its dots.
       if (castShadow) {
@@ -7283,9 +7572,10 @@
         if (catId === 'face') {
           const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', partId)?.earPlacement);
           const earGeo = faceEarGeometry(geo, placement);
-          if (placement.order === 'behind') drawEars(src, skin, earGeo);
+          const earType = SIDE_EAR_TYPES.has(cfg.ears) ? cfg.ears : 'human';
+          if (placement.order === 'behind') drawEars(src, skin, earGeo, earType);
           stampCustomFace(src, testCfg);
-          if (placement.order === 'front') drawEars(src, skin, earGeo);
+          if (placement.order === 'front') drawEars(src, skin, earGeo, earType);
         } else stampCustomLayer(src, catId, partId, testCfg);
         const customCrops = {
           eyes: [16, 14, 32], eyebrows: [16, 10, 32], nose: [18, 22, 28], mouth: [16, 28, 32],
@@ -7334,7 +7624,18 @@
         } else {
           drawBackHat(src, testCfg, geo);
           drawFrontHat(src, testCfg, geo);
-          crop = partId === 'turban' ? [4, 4, 56] : [4, 0, 56];
+          crop = GIANT_HELMETS.has(partId) ? [0, 0, 64, 30] : partId === 'turban' ? [4, 4, 56] : [4, 0, 56];
+        }
+      } else if (catId === 'horns' || catId === 'jawArmor') {
+        if (partId === 'none') {
+          src.line(22, 42, 42, 22, '#94A3B8');
+          crop = [8, 8, 48];
+        } else if (catId === 'horns') {
+          drawHorns(src, testCfg, geo);
+          crop = [0, 0, 64, 25];
+        } else {
+          drawJawArmor(src, testCfg, geo);
+          crop = [14, 33, 36, 24];
         }
       } else if (catId === 'beard') {
         if (partId === 'none') {
@@ -7361,9 +7662,9 @@
         }
       } else if (catId === 'ears') {
         src.clear('#F8FAFC');
-        if (partId === 'human' || partId === 'fin') {
+        if (SIDE_EAR_TYPES.has(partId)) {
           drawEars(src, skin, geo, partId);
-          crop = [6, 22, 26];
+          crop = [4, 22, 29];
         } else {
           drawMinkTopEars(src, testCfg, hair, geo, false);
           crop = [6, 0, 52];
@@ -7846,6 +8147,30 @@
         if (!side) for (const s of [-1, 1]) poly([[cx + s * (hrx - 0.5), hcy], [cx + s * (hrx + 2), hcy - 1], [cx + s * (hrx + 1.5), hcy + 3], [cx + s * (hrx - 0.5), hcy + 2]], { ramp: FIN, z: 6.6, grp: 'fin', I: hairI });
         else poly([[hcx, hcy], [hcx + 3, hcy - 1], [hcx + 2.5, hcy + 3], [hcx, hcy + 2]], { ramp: FIN, z: 7.6, grp: 'fin', I: hairI });
       }
+      if (ears === 'large_lobe' || ears === 'pointed') {
+        const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', cfg.face)?.earPlacement);
+        const size = placement.size / 100;
+        const y = hcy + .75 + placement.y / 12;
+        const p = { ramp: SK, z: 7.3, grp: 'sideear', I: flatLit(.2) };
+        for (const s of side ? [1] : [-1, 1]) {
+          const x = side ? hcx + 1.5 : cx + s * (hrx - 1 + placement.gap / 14);
+          if (ears === 'large_lobe') ell(x, y + .6, 1.2 * size, 2 * size, p);
+          else poly([[x - s, y + 1], [x + s * 1.9 * size, y - 2 * size], [x + s * size, y + 1.6]], p);
+        }
+      }
+
+      const horn = Object.hasOwn(HORN_PROFILES, cfg.horns) ? HORN_PROFILES[cfg.horns] : null;
+      if (horn) {
+        const ramp = spRamp(horn.colors[0]);
+        const short = cfg.horns === 'demon_horns', wide = cfg.horns === 'giant_horns';
+        const y = dy - (short ? 0 : 1.6);
+        for (const s of side ? [1] : [-1, 1]) {
+          const x = hcx + s * (side ? 2.2 : 3.5);
+          const tip = x + s * (wide ? 2.8 : 1.55);
+          poly([[x - s, dy + 4.2], [x + s * 1.75, dy + 4], [tip, y], [x + s * .7, dy + 1.5]],
+            { ramp, z: 9.5, grp: 'horn', I: flatLit(-.45) });
+        }
+      }
 
       // ---------- hats ----------
       let hatBottom = -1; // hair & ears above this row are removed so nothing pokes out of the hat
@@ -7854,7 +8179,22 @@
         const crownP = (ramp, extra = {}) => ({ ramp, z: 11, grp: 'hat', I: sphere(hx - 1.5, 2 + y0, hrx, 4.5), ...extra });
         const brimP = (ramp, extra = {}) => ({ ramp, z: 10.5, grp: 'hatbrim', I: flatLit(-0.4), ...extra });
         const domeKeep = (yb) => (x, y) => y <= yb + y0;
-        if (hat === 'strawhat') {
+        if (GIANT_HELMETS.has(hat)) {
+          const horned = hat === 'giant_horned';
+          const steel = spRamp(horned ? '#747088' : '#A8AAB8');
+          const w = side ? 5.1 : hrx - .3;
+          if (horned) for (const s of side ? [1] : [-1, 1]) {
+            const x = hx + s * 3.6;
+            poly([[x, y0 + 3.9], [x + s * 2, y0 + 3.3], [x + s * 3, y0 - .6], [x + s * .7, y0 + 1.5]],
+              crownP(spRamp('#F5E6C4'), { z: 10.8, grp: 'horn' }));
+          }
+          poly([[hx - w, y0 + 5], [hx - w + .7, y0 + 2.7], [hx - 2, y0 + .4],
+            [hx, y0 - (horned ? 0 : 1.7)], [hx + 2, y0 + .4], [hx + w - .7, y0 + 2.7], [hx + w, y0 + 5]], crownP(steel));
+          rect(hx - w, y0 + 4, hx + w, y0 + 5, brimP(horned ? GOLD : steel, { z: 11.2 }));
+          if (front && !horned) plot(hx, y0 + 6, { ...crownP(steel), level: 1 });
+          if (front) tint(hx - 2, y0 + 4, '#F5E6C4', 'hatbrim');
+          hatBottom = y0 + 5;
+        } else if (hat === 'strawhat') {
           const ST = spRamp('#F0C24A', { hi: 0.5, lt: 0.25 });
           ell(hx, 3.5 + y0, 4.6, 3.2, crownP(ST, { mod: (x, y) => ((x + 2 * y) % 4 === 0 ? 1 : 0) }), domeKeep(4));
           ell(hx, 3.5 + y0, 4.6, 3.2, crownP(RED, { z: 11.2 }), (x, y) => y === 4 + y0);
@@ -7984,6 +8324,16 @@
         if (/cig/.test(m)) { plot(fx - 1, hcy + 5, { ramp: WHITE, z: 7.2, grp: 'cig', level: 1 }); tint(fx - 1, hcy + 5, '#F26C24'); }
         const mk = cfg.makeup || 'none';
         if (mk !== 'none') paint(ex + 1, ey, mk === 'smoky' ? mixHex(SK[3], '#48445C', 0.5) : RED[2]);
+      }
+      if (!back && (cfg.jawArmor === 'riveted_jaw' || cfg.jawArmor === 'layered_jaw')) {
+        const layered = cfg.jawArmor === 'layered_jaw';
+        const metal = spRamp(layered ? '#747088' : '#A8AAB8');
+        const center = side ? hcx - 3 : cx, y = hcy + 5;
+        const p = { ramp: metal, z: 8, grp: 'jaw', I: flatLit(.1) };
+        poly([[center - 3.4, y - 1.2], [center - 1.5, y], [center + 1.5, y], [center + 3.4, y - 1.2],
+          [center + 2.5, y + 1.4], [center - 2.5, y + 1.4]], p);
+        tint(center - 1.5, y + 1, layered ? '#DFC390' : '#DCDCE2', 'jaw');
+        if (openMouth) tint(center - .5, y, MC, 'jaw');
       }
       const gl = cfg.glasses || 'none';
       if (gl !== 'none' && !back) {
@@ -8269,6 +8619,8 @@
       muzzleColor: 'cream',
       hair: 'spiky',
       hat: 'strawhat',
+      horns: 'none',
+      jawArmor: 'none',
       bangs: 'auto',
       foreheadGoggles: false,
       beard: 'none',
@@ -9251,7 +9603,7 @@
       const isMinkRoll = Math.random() < (state.gender === 'female' ? 0.12 : 0.22);
       const humanSkins = SKIN_PALETTES.filter(sk => !sk.id.startsWith('fur_') && sk.id !== 'fishman');
       const minkSkins = SKIN_PALETTES.filter(sk => sk.id.startsWith('fur_') || sk.id === 'tan');
-      const minkEars = PARTS.ears.filter(e => e.id !== 'human' && e.id !== 'fin');
+      const minkEars = PARTS.ears.filter(e => MINK_EAR_TYPES.has(e.id));
       const humanNoses = getVisibleParts('nose').filter(n => !n.id.startsWith('mink_'));
       const minkNoses = PARTS.nose.filter(n => n.id.startsWith('mink_'));
       const humanMouths = getVisibleParts('mouth').filter(m => !m.id.startsWith('mink_'));
@@ -9457,15 +9809,15 @@
       look: [{ ms: 1350 }],
       scratch: [
         ...SCRATCH_LIFT_FRAMES,
-        ...Array.from({ length: SCRATCH_CYCLE_FRAMES * 2 + 1 }, (_, frame) => ({ frame, ms: 110 })),
+        ...SCRATCH_CONTACT_FRAMES,
         ...SCRATCH_LIFT_FRAMES.slice().reverse()
       ],
       yawn: [
-        { lids: 'half', opening: .32, ms: 170 },
-        { lids: 'closed', opening: .65, ms: 170 },
+        { lids: 'half', opening: .32, ms: 65 },
+        { lids: 'closed', opening: .65, ms: 120 },
         { lids: 'closed', opening: 1, ms: 570 },
-        { lids: 'half', opening: .59, ms: 165 },
-        { lids: 'half', opening: .29, ms: 140 }
+        { lids: 'closed', opening: .59, ms: 115 },
+        { lids: 'half', opening: .29, ms: 65 }
       ],
       drowsy: [
         { lids: 'half', ms: 390 },
@@ -9777,6 +10129,10 @@
       gapValue: document.getElementById('faceEarGapValue'),
       y: document.getElementById('faceEarY'),
       yValue: document.getElementById('faceEarYValue'),
+      angle: document.getElementById('faceEarAngle'),
+      angleValue: document.getElementById('faceEarAngleValue'),
+      size: document.getElementById('faceEarSize'),
+      sizeValue: document.getElementById('faceEarSizeValue'),
       order: document.getElementById('faceEarOrder')
     };
 
@@ -9792,6 +10148,7 @@
       { cat: 'skinPattern', hide: { skinPattern: 'none' } },
       { key: 'scar',     label: '흉터',      cat: 'scar',     hide: { scar: 'none' } },
       { key: 'beard',    label: '수염',      cat: 'beard',    hide: { beard: 'none' } },
+      { key: 'jawArmor', label: '강철턱',    cat: 'jawArmor', hide: { jawArmor: 'none' } },
       { key: 'nose',     label: '코',        cat: 'nose' },
       { key: 'mouth',    label: '입',        cat: 'mouth' },
       { cat: 'makeup', hide: { makeup: 'none' } },
@@ -9804,6 +10161,7 @@
       { key: 'mustache', label: '콧수염',    cat: null },
       { key: 'hair',     label: '앞머리',    cat: 'hair',     hide: { hair: 'bald' } },
       { cat: 'bangs', hide: { bangs: 'nobangs' } },
+      { key: 'horns', label: '뿔', cat: 'horns', hide: { horns: 'none' } },
       { key: 'hat',      label: '모자',      cat: 'hat',      hide: { hat: 'none' } }
     ];
     const editorLayerIndex = (catId) => EDITOR_LAYERS.findIndex(l => l.cat === catId);
@@ -9850,6 +10208,7 @@
       scar:     [24, 30, 80],
       earring:  [12, 40, 104],
       beard:    [20, 52, 88],
+      jawArmor: [24, 52, 76],
       hair:     [0, 0, 128],
       hat:      [0, 0, 128],
       ears:     [0, 0, 128]
@@ -9974,12 +10333,14 @@
       else if (catId === 'mouth') drawMouth(buf, tCfg, skin);
       else if (catId === 'hair') { drawBackHair(buf, tCfg, hair, geo); drawFrontHair(buf, tCfg, hair, geo); }
       else if (catId === 'hat') { drawBackHat(buf, tCfg, geo); drawFrontHat(buf, tCfg, geo); }
+      else if (catId === 'horns') drawHorns(buf, tCfg, geo);
+      else if (catId === 'jawArmor') drawJawArmor(buf, tCfg, geo, getCustomLayer('face', tCfg.face));
       else if (catId === 'beard') { drawLowerBeard(buf, tCfg, beard, geo); drawUpperMustache(buf, tCfg, beard); }
       else if (catId === 'scar') { drawSkinScars(buf, tCfg, skin); drawEyeScars(buf, tCfg, skin); }
       else if (catId === 'glasses') drawGlasses(buf, tCfg, eyeCol);
       else if (catId === 'ears' || catId === 'earring') {
         const earType = tCfg.ears || 'human';
-        const sideEars = earType === 'human' || earType === 'fin';
+        const sideEars = SIDE_EAR_TYPES.has(earType);
         const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', tCfg.face)?.earPlacement);
         const earGeo = sideEars && !hasCustomLayer('ears', earType) ? faceEarGeometry(geo, placement) : geo;
         if (catId === 'earring') drawEarrings(buf, tCfg, earGeo, false);
@@ -9990,13 +10351,18 @@
     }
 
     function readFaceEarControls() {
-      return normalizeFaceEarPlacement({ gap: faceEarEls.gap.valueAsNumber, y: faceEarEls.y.valueAsNumber, order: faceEarEls.order.value });
+      return normalizeFaceEarPlacement({
+        gap: faceEarEls.gap.valueAsNumber, y: faceEarEls.y.valueAsNumber,
+        angle: faceEarEls.angle.valueAsNumber, size: faceEarEls.size.valueAsNumber, order: faceEarEls.order.value
+      });
     }
 
     function syncFaceEarControls() {
-      const { gap, y, order } = edState.earPlacement;
+      const { gap, y, angle, size, order } = edState.earPlacement;
       faceEarEls.gap.value = gap;
       faceEarEls.y.value = y;
+      faceEarEls.angle.value = angle;
+      faceEarEls.size.value = size;
       faceEarEls.order.value = order;
     }
 
@@ -10051,10 +10417,12 @@
         const placement = readFaceEarControls();
         faceEarEls.gapValue.value = `${placement.gap}`;
         faceEarEls.yValue.value = `${placement.y}`;
+        faceEarEls.angleValue.value = `${placement.angle}°`;
+        faceEarEls.sizeValue.value = `${placement.size}%`;
         if (faceEarEls.visible.checked) {
           earGuide = new PortraitBuffer();
           const geo = getFaceGeo(state.cfg.face, state.cfg.jawSize || 0);
-          const earType = state.cfg.ears === 'fin' && !hasCustomLayer('ears', 'fin') ? 'fin' : 'human';
+          const earType = SIDE_EAR_TYPES.has(state.cfg.ears) && !hasCustomLayer('ears', state.cfg.ears) ? state.cfg.ears : 'human';
           drawEars(earGuide, resolveSkin(state.cfg.skin), faceEarGeometry(geo, placement), earType);
           earsInFront = placement.order === 'front';
         }
@@ -10229,7 +10597,7 @@
       edState.transformDrag = null;
       edRotationAngle.value = '0';
       edState.zoomed = Boolean(EDITOR_ZOOM_BOX[catId] && EDITOR_ZOOM_BOX[catId][2] < 128);
-      chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring', 'pupilStyle', 'eyelashes', 'makeup'].includes(catId);
+      chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring', 'pupilStyle', 'eyelashes', 'makeup', 'horns', 'jawArmor'].includes(catId);
       const ghosts = renderLayerGhosts(catId);
       edState.ghostGrid = ghosts.below;
       edState.aboveGrid = ghosts.above;
@@ -10555,7 +10923,7 @@
     chkEdGrid.addEventListener('change', renderEditorCanvas);
     chkEdAbove.addEventListener('change', renderEditorCanvas);
     faceEarEls.visible.addEventListener('change', renderEditorCanvas);
-    for (const control of [faceEarEls.gap, faceEarEls.y, faceEarEls.order]) {
+    for (const control of [faceEarEls.gap, faceEarEls.y, faceEarEls.angle, faceEarEls.size, faceEarEls.order]) {
       control.addEventListener('input', renderEditorCanvas);
       control.addEventListener('change', () => {
         const placement = readFaceEarControls();
@@ -10575,6 +10943,7 @@
       mirror: document.getElementById('impMirrorDirection'), symmetryHint: document.getElementById('editorImportSymmetryHint'),
       mode: document.getElementById('impColorMode'), material: document.getElementById('impMaterial'), shading: document.getElementById('chkImpShading'),
       toneSettings: document.getElementById('impToneSettings'), rgbSettings: document.getElementById('impRgbSettings'),
+      autoShading: document.getElementById('impAutoShading'), matchHelp: document.getElementById('impMatchHelp'),
       roleError: document.getElementById('impRoleError'), originalColors: document.getElementById('impOriginalColors'), apply: document.getElementById('btnImpApply')
     };
     const IMPORT_SETTINGS_KEY = 'onepiece_mii_import_assist_v1';
@@ -10622,7 +10991,7 @@
     function loadImportSettings() {
       const catId = edState.catId;
       const saved = importSettingsByPart[catId];
-      impEls.mode.value = ['original', 'auto', 'rgb'].includes(saved?.mode) ? saved.mode : catId === 'face' ? 'auto' : 'original';
+      impEls.mode.value = ['original', 'auto', 'rgb', 'match'].includes(saved?.mode) ? saved.mode : catId === 'face' ? 'auto' : 'original';
       impEls.material.value = Object.hasOwn(IMPORT_MATERIALS, saved?.material) ? saved.material : PART_IMPORT_MATERIALS[catId] || 'neutral';
       impEls.shading.checked = saved?.shading !== false;
       impEls.outline.checked = saved?.outline !== false;
@@ -10814,7 +11183,10 @@
       if (!img) return;
       const settings = importSettings();
       const assisted = settings.mode !== 'original';
+      const matchColors = settings.mode === 'match';
       impEls.toneSettings.classList.toggle('hidden', !assisted);
+      impEls.autoShading.classList.toggle('hidden', matchColors);
+      impEls.matchHelp.classList.toggle('hidden', !matchColors);
       impEls.rgbSettings.classList.toggle('hidden', settings.mode !== 'rgb');
       impEls.originalColors.classList.toggle('hidden', assisted);
       impEls.roleError.textContent = settings.error;
@@ -10859,12 +11231,14 @@
           if (count * 4 >= n) roles[cell] = chosen;
         }
       }
-      const opaque = [];
-      cellPx.forEach((color, i) => { if (color) opaque.push(i); });
       let local;
-      if (assisted) {
+      if (matchColors) {
+        local = buildMatchedPartPixels(cellPx, tw, { catId: edState.catId, material: settings.material });
+      } else if (assisted) {
         local = buildAssistedPartPixels(cellPx, tw, th, roles, settings);
       } else {
+        const opaque = [];
+        cellPx.forEach((color, i) => { if (color) opaque.push(i); });
         const { cents, asg } = kmeansPalette(opaque.map(i => cellPx[i]), Number(impEls.colors.value));
         const toHex = rgb => '#' + rgb.map(value => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('').toUpperCase();
         local = new Array(tw * th).fill(null);
@@ -10874,7 +11248,9 @@
         });
       }
       const ink = findPixelBounds(local, { x: 0, y: 0, width: tw, height: th }, tw);
-      if (ink) edState.importRaster = { grid: local, width: tw, height: th, sourceWidth: cw, sourceHeight: ch, size, ink, outline: !assisted && settings.outline };
+      const matchingOutline = settings.material === 'eye' && edState.catId === 'pupilStyle' ? '@eye/deep' : K;
+      const outline = settings.outline && (!assisted ? K : matchColors && !local.includes(K) ? matchingOutline : null);
+      if (ink) edState.importRaster = { grid: local, width: tw, height: th, sourceWidth: cw, sourceHeight: ch, size, ink, outline };
       placeImportRaster();
     }
 
@@ -10901,7 +11277,7 @@
         const has = (x, y) => x >= 0 && y >= 0 && x < tw && y < th && local[y * tw + x];
         for (let ty = -1; ty <= th; ty++) for (let tx = -1; tx <= tw; tx++) {
           if (has(tx, ty)) continue;
-          if (has(tx - 1, ty) || has(tx + 1, ty) || has(tx, ty - 1) || has(tx, ty + 1)) put(ox + tx, oy + ty, K);
+          if (has(tx - 1, ty) || has(tx + 1, ty) || has(tx, ty - 1) || has(tx, ty + 1)) put(ox + tx, oy + ty, outline);
         }
       }
       showImportPreview(out);

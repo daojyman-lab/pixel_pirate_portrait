@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
+  <style id="portraitStyles">
     * { box-sizing: border-box; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -320,6 +320,10 @@
             <button id="btnPartsExport" class="ml-auto px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-sky-300 cursor-pointer">파일로 내보내기</button>
             <button id="btnPartsImport" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-amber-300 cursor-pointer">파일 불러오기</button>
             <input id="filePartsImport" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-[10px] text-slate-400">저장한 파츠를 배포 페이지에 포함해요.</span>
+            <button id="btnDeploymentExport" type="button" class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-[11px] font-extrabold text-slate-950 cursor-pointer">배포용 index.html 저장</button>
           </div>
         </div>
 
@@ -784,9 +788,15 @@
     </div>
   </div>
 
+  <script id="deployedParts" type="application/json">{}</script>
   <script>
   (() => {
     'use strict';
+
+    // Capture the static markup before the app adds any preview or editor state.
+    const deploymentTemplate = document.documentElement.cloneNode(true);
+    deploymentTemplate.querySelectorAll('head style:not(#portraitStyles)').forEach(style => style.remove());
+    const deployedParts = JSON.parse(document.getElementById('deployedParts').textContent);
 
     // =========================================================================
     // 1. COLOR PALETTES
@@ -2278,7 +2288,7 @@
         const activePalette = [...(hasFilter ? filterObj.swatches : RETRO_PALETTE), ...extraSw];
         const effectiveDither = ditherMode ?? filterObj.autoDither ?? 'none';
         const keepOutlines = !hasFilter || Boolean(filterObj.preserveOutlines);
-        const keepInk = (hex, i) => keepOutlines && (hex === K || outlineMask?.[i]);
+        const isInk = (hex, i) => hex === K || outlineMask?.[i];
         const flatColor = hex => {
           if (extraSet.has(hex)) return hex;
           return hasFilter ? nearestPaletteHex(hex, activePalette) : retroColor(hex);
@@ -2286,7 +2296,7 @@
 
         if (effectiveDither === 'none') {
           for (let i = 0; i < pixels.length; i++) {
-            if (!keepInk(pixels[i], i)) pixels[i] = flatColor(pixels[i]);
+            if (!keepOutlines || !isInk(pixels[i], i)) pixels[i] = flatColor(pixels[i]);
           }
           return;
         }
@@ -2317,8 +2327,9 @@
         const prot = new Uint8Array(w * h);
         for (let i = 0; i < pixels.length; i++) {
           const hex = pixels[i];
-          if (!hex || keepInk(hex, i)) {
+          if (!hex || isInk(hex, i)) {
             prot[i] = 1;
+            if (hex && !keepOutlines) pixels[i] = flatColor(hex);
             continue;
           }
           if (keepOutlines && (hex === '#14101B' || hex === '#FFFFFF' || hex === '#ffffff')) {
@@ -2539,6 +2550,7 @@
     for (const key of Object.keys(DRAW_OPTIONS)) PARTS[key] = [];
     const DRAWABLE_CATS = new Set(Object.keys(PARTS));
     const SPLIT_LAYER_PARTS = new Set(['hair', 'hat']);
+    const PART_STORE_GROUPS = ['added', 'overrides'];
     let customPartsStore = { added: {}, overrides: {} };
     const customLayerCache = new Map();
     const emptyPixelGrid = () => new Array(PORTRAIT_SIZE * PORTRAIT_SIZE).fill(null);
@@ -3285,11 +3297,53 @@
       }
     }
 
+    function partRecords(store, group, category) {
+      const records = store?.[group]?.[category];
+      return new Map(group === 'added'
+        ? (Array.isArray(records) ? records : []).filter(part => part?.rle).map(part => [part.id, part])
+        : Object.entries(records || {}).filter(([, part]) => part?.rle));
+    }
+
+    function writePartRecords(store, group, category, records) {
+      if (!records.size) return;
+      store[group][category] = group === 'added' ? [...records.values()] : Object.fromEntries(records);
+    }
+
+    function mergeBrowserParts(published, saved) {
+      const store = { added: {}, overrides: {} };
+      for (const group of PART_STORE_GROUPS) {
+        for (const category of DRAWABLE_CATS) {
+          const records = partRecords(published, group, category);
+          const removed = saved?.removed?.[group]?.[category];
+          if (Array.isArray(removed)) removed.forEach(id => records.delete(id));
+          for (const [id, part] of partRecords(saved, group, category)) records.set(id, part);
+          writePartRecords(store, group, category, records);
+        }
+      }
+      return store;
+    }
+
+    function browserPartChanges() {
+      const changes = { added: {}, overrides: {}, removed: { added: {}, overrides: {} } };
+      for (const group of PART_STORE_GROUPS) {
+        for (const category of DRAWABLE_CATS) {
+          const defaults = partRecords(deployedParts, group, category);
+          const current = partRecords(customPartsStore, group, category);
+          const edited = new Map([...current].filter(([id, part]) =>
+            JSON.stringify(part) !== JSON.stringify(defaults.get(id))));
+          writePartRecords(changes, group, category, edited);
+          const removed = [...defaults.keys()].filter(id => !current.has(id));
+          if (removed.length) changes.removed[group][category] = removed;
+        }
+      }
+      return changes;
+    }
+
     function saveCustomPartsToStorage() {
       lastFgCacheKey = '';
       try { refreshCustomPartsCount(); } catch (e) { /* UI not ready yet */ }
       try {
-        localStorage.setItem(CUSTOM_PARTS_KEY, JSON.stringify(customPartsStore));
+        localStorage.setItem(CUSTOM_PARTS_KEY, JSON.stringify(browserPartChanges()));
         return true;
       } catch (e) {
         console.warn('localStorage save failed:', e);
@@ -3298,43 +3352,37 @@
     }
 
     function loadCustomPartsFromStorage() {
+      let saved;
       try {
         const raw = localStorage.getItem(CUSTOM_PARTS_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          customPartsStore = {
-            added: parsed.added && typeof parsed.added === 'object' ? parsed.added : {},
-            overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {}
-          };
-          const { scar, nose } = customPartsStore.overrides;
-          if (scar?.clown) {
-            if (!nose?.clown) installCustomPart('nose', { ...scar.clown, id: 'clown' });
-            delete scar.clown;
-          }
-          const outfits = customPartsStore.overrides.outfit;
-          for (const [id, record] of Object.entries(outfits || {})) {
-            if (!Object.hasOwn(OUTFIT_SHEET_ART, id)) continue;
-            const fit = normalizeOutfitFit(record.garmentFit);
-            const fromFemaleSheet = fit && [BODY_SHEETS.femaleStandard, BODY_SHEETS.femaleLarge, BODY_SHEETS.femaleSlim]
-              .some(sheet => Object.keys(fit).every(key => fit[key] === sheet.fit[key]));
-            const variant = outfitForGender(id, fromFemaleSheet ? 'female' : 'male');
-            outfits[variant] ??= record;
-            delete outfits[id];
-          }
-          customLayerCache.clear();
-          for (const [catId, list] of Object.entries(customPartsStore.added)) {
-            if (!DRAWABLE_CATS.has(catId) || !Array.isArray(list)) continue;
-            for (const item of list) {
-              if (catId === 'outfit' && (isRemovedOutfit(item.id) || isLegacyOutfitSheet(item))) continue;
-              if (!PARTS[catId].some(p => p.id === item.id)) {
-                PARTS[catId].push({ id: item.id, name: item.name, gender: 'both', isCustom: true });
-              }
-            }
-          }
-        }
+        if (raw) saved = JSON.parse(raw);
       } catch (e) {
         console.warn('localStorage load failed:', e);
+      }
+      customPartsStore = mergeBrowserParts(structuredClone(deployedParts), saved);
+      const { scar, nose } = customPartsStore.overrides;
+      if (scar?.clown) {
+        if (!nose?.clown) installCustomPart('nose', { ...scar.clown, id: 'clown' });
+        delete scar.clown;
+      }
+      const outfits = customPartsStore.overrides.outfit;
+      for (const [id, record] of Object.entries(outfits || {})) {
+        if (!Object.hasOwn(OUTFIT_SHEET_ART, id)) continue;
+        const fit = normalizeOutfitFit(record.garmentFit);
+        const fromFemaleSheet = fit && [BODY_SHEETS.femaleStandard, BODY_SHEETS.femaleLarge, BODY_SHEETS.femaleSlim]
+          .some(sheet => Object.keys(fit).every(key => fit[key] === sheet.fit[key]));
+        const variant = outfitForGender(id, fromFemaleSheet ? 'female' : 'male');
+        outfits[variant] ??= record;
+        delete outfits[id];
+      }
+      customLayerCache.clear();
+      for (const [catId, list] of Object.entries(customPartsStore.added)) {
+        for (const item of list) {
+          if (catId === 'outfit' && (isRemovedOutfit(item.id) || isLegacyOutfitSheet(item))) continue;
+          if (!PARTS[catId].some(p => p.id === item.id)) {
+            PARTS[catId].push({ id: item.id, name: item.name, gender: 'both', isCustom: true });
+          }
+        }
       }
     }
 
@@ -8455,38 +8503,48 @@
       return '#' + rgb.toString(16).padStart(6, '0').toUpperCase();
     }
 
-    function applyPortraitRim(raster, foreground, light, includeBorder = false) {
+    function applyPortraitRim(raster, foreground, light, { includeBorder = false, outlineMask = null, swatches = null } = {}) {
       if (!light?.rim) return;
       const { w, h, grid } = raster;
+      const outside = new Uint8Array(w * h);
+      const open = [];
+      const visit = i => {
+        if (foreground[i] || outside[i]) return;
+        outside[i] = 1;
+        open.push(i);
+      };
+      for (let x = 0; x < w; x++) { visit(x); visit((h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { visit(y * w); visit(y * w + w - 1); }
+      // Enclosed holes do not receive backlight from the scene.
+      while (open.length) {
+        const i = open.pop();
+        const x = i % w;
+        if (x > 0) visit(i - 1);
+        if (x < w - 1) visit(i + 1);
+        if (i >= w) visit(i - w);
+        if (i < (h - 1) * w) visit(i + w);
+      }
+
       const exposure = new Float32Array(w * h);
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = y * w + x;
           if (!foreground[i]) continue;
+          const nx = (x < w - 1 ? outside[i + 1] : 0) - (x > 0 ? outside[i - 1] : 0);
+          const ny = (y < h - 1 ? outside[i + w] : 0) - (y > 0 ? outside[i - w] : 0);
+          if (!nx && !ny) continue;
           const dx = light.x - x, dy = light.y - y;
-          const nx = x + Math.sign(dx), ny = y + Math.sign(dy);
-          const facingX = nx >= 0 && nx < w && !foreground[y * w + nx] ? dx : 0;
-          const facingY = ny >= 0 && ny < h && !foreground[ny * w + x] ? dy : 0;
-          if (!facingX && !facingY) continue;
           const distance = Math.hypot(dx, dy) || 1;
-          const facing = Math.hypot(facingX, facingY) / distance;
-          exposure[i] = facing * Math.max(.57, 1 - distance / 260);
-        }
-      }
-      // Spread light from the exposed silhouette into nearby surfaces with a gradual falloff.
-      for (const direction of [1, -1]) {
-        for (let row = 0; row < h; row++) {
-          const y = direction === 1 ? row : h - 1 - row;
-          for (let col = 0; col < w; col++) {
-            const x = direction === 1 ? col : w - 1 - col;
-            const i = y * w + x;
-            if (!foreground[i]) continue;
-            if (col > 0) exposure[i] = Math.max(exposure[i], exposure[i - direction] - .036);
-            if (row === 0) continue;
-            const previous = i - direction * w;
-            exposure[i] = Math.max(exposure[i], exposure[previous] - .036);
-            if (x > 0) exposure[i] = Math.max(exposure[i], exposure[previous - 1] - .051);
-            if (x < w - 1) exposure[i] = Math.max(exposure[i], exposure[previous + 1] - .051);
+          const facing = (dx * nx + dy * ny) / (distance * Math.hypot(nx, ny));
+          if (facing < .42) continue;
+          const strength = facing * Math.max(.64, 1 - distance / 280);
+          exposure[i] = Math.max(exposure[i], strength);
+          // Add only the immediately adjacent pixel inside the edge.
+          if (nx && x - nx >= 0 && x - nx < w && foreground[i - nx]) {
+            exposure[i - nx] = Math.max(exposure[i - nx], strength * .72);
+          }
+          if (ny && y - ny >= 0 && y - ny < h && foreground[i - ny * w]) {
+            exposure[i - ny * w] = Math.max(exposure[i - ny * w], strength * .72);
           }
         }
       }
@@ -8495,10 +8553,11 @@
       for (let y = inset; y < h - inset; y++) {
         for (let x = inset; x < w - inset; x++) {
           const i = y * w + x;
-          const wrap = exposure[i];
-          if (!wrap || !grid[i] || foreground[i] === K || grid[i] === K) continue;
-          const intensity = light.rim / 100 * (.62 * wrap + .24 * wrap ** 3);
-          grid[i] = screenPortraitLight(grid[i], tint, intensity);
+          const color = grid[i];
+          if (!exposure[i] || !color || outlineMask?.[i] || foreground[i] === K) continue;
+          const lit = screenPortraitLight(color, tint, light.rim / 100 * exposure[i] * .85);
+          const mapped = swatches ? nearestPaletteHex(lit, swatches) : lit;
+          if (hexBrightness(mapped) > hexBrightness(color)) grid[i] = mapped;
         }
       }
     }
@@ -8566,7 +8625,7 @@
       return lastPortraitOptics;
     }
 
-    function applyPortraitOptics(raster, light, foreground = null, includeBorder = false, pass = 'all') {
+    function applyPortraitOptics(raster, light, foreground = null, includeBorder = false, pass = 'all', outlineMask = null) {
       const useGlow = pass !== 'flare' && (light?.bloom || light?.rays);
       const useFlare = pass !== 'glow' && light?.flare;
       if (!useGlow && !useFlare) return;
@@ -8580,11 +8639,11 @@
           const i = y * w + x;
           const color = grid[i];
           const onPortrait = Boolean(foreground?.[i]);
-          if (!color || (onPortrait && (color === K || foreground[i] === K))) continue;
+          if (!color || (onPortrait && (outlineMask?.[i] || color === K || foreground[i] === K))) continue;
           const glare = useFlare ? flareGlow[i] : 0;
           const spectralStrength = useFlare ? dispersion[i] : 0;
-          const amount = Math.min(96, onPortrait ? Math.round(glare * .55) : (useGlow ? glow[i] : 0) + glare);
-          const chroma = onPortrait ? Math.round(spectralStrength * .58) : spectralStrength;
+          const amount = Math.min(96, onPortrait ? Math.round(glare * .26) : (useGlow ? glow[i] : 0) + glare);
+          const chroma = onPortrait ? Math.round(spectralStrength * .32) : spectralStrength;
           if (!(amount || chroma)) continue;
           const band = spectrum[i];
           const key = color + '/' + amount + '/' + chroma + '/' + band;
@@ -8605,9 +8664,9 @@
       const ditherMode = cfg.ditherMode || DEFAULT_DITHER_MODE;
       // In cell mode, preserve the flare's RGB spectrum over the styled pixels.
       const fullColorFlare = ditherMode === 'none' && light?.flare > 0;
-      applyPortraitOptics(buf.raster, light, foreground, includeBorder, fullColorFlare ? 'glow' : 'all');
+      applyPortraitOptics(buf.raster, light, foreground, includeBorder, fullColorFlare ? 'glow' : 'all', outlineMask);
       buf.applyRetroPalette(ditherMode, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, extraHexes);
-      if (fullColorFlare) applyPortraitOptics(buf.raster, light, foreground, includeBorder, 'flare');
+      if (fullColorFlare) applyPortraitOptics(buf.raster, light, foreground, includeBorder, 'flare', outlineMask);
     }
 
     function keepDarkSkinOutlineContrast(grid, foreground, ramp, ink) {
@@ -9065,6 +9124,12 @@
       const skinLine = lowValueSkin ? darkSkinInk(skin) : mixHex(skin.mid, skin.shadow, 0.55);
       const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
       const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines) : null;
+      if (outlineMask) {
+        const faceInk = faceOutlineCol({ outlineMode }, skin);
+        target.raster.grid.forEach((color, i) => {
+          if (color === faceInk || color === skinLine) outlineMask[i] = 1;
+        });
+      }
       if (scratch && idle.dust) drawScratchDust(target, geo, idle.dust);
 
       // Use one shadow ink and vary the density of its dots.
@@ -9116,13 +9181,14 @@
         buf.raster.vline(0, 0, edge, borderCol);
         buf.raster.vline(edge, 0, edge, borderCol);
       }
-      applyPortraitRim(buf.raster, fgGrid, lighting, includeBorder);
       applyPortraitPalette(buf, cfg, lighting, {
         foreground: fgGrid, includeBorder, outlineMask,
         extraHexes: [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]
       });
       if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine);
-      keepTorsoOutlineContrast(bgGrid, fgGrid, outlineMask, torso, resolveColorFilter(cfg.colorFilter));
+      const filter = resolveColorFilter(cfg.colorFilter);
+      keepTorsoOutlineContrast(bgGrid, fgGrid, outlineMask, torso, filter);
+      applyPortraitRim(buf.raster, fgGrid, lighting, { includeBorder, outlineMask, swatches: filter.swatches });
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
@@ -11733,16 +11799,27 @@
       return n;
     }
     refreshCustomPartsCount();
+    function downloadPartsFile(fileName, blob) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
     document.getElementById('btnPartsExport').addEventListener('click', () => {
       const n = refreshCustomPartsCount();
       if (!n) { showToast('내보낼 커스텀 파츠가 없어요. 메뉴의 직접 그리기로 먼저 만들어 주세요.'); return; }
       const blob = new Blob([JSON.stringify({ format: 'pixel-mii-parts', v: 1, ...customPartsStore })], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `pixel-mii-parts-${n}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      downloadPartsFile(`pixel-mii-parts-${n}.json`, blob);
       showToast(`커스텀 파츠 ${n}개를 파일로 내보냈어요.`);
+    });
+    document.getElementById('btnDeploymentExport').addEventListener('click', () => {
+      // Escape tag delimiters in part names and metadata before serializing the data script.
+      deploymentTemplate.querySelector('#deployedParts').textContent = JSON.stringify(customPartsStore).replaceAll('<', '\\u003c');
+      const html = '<!DOCTYPE html>\n' + deploymentTemplate.outerHTML;
+      downloadPartsFile('index.html', new Blob([html], { type: 'text/html;charset=utf-8' }));
+      showToast('저장한 파츠를 담은 index.html을 다운로드했어요.');
     });
     const filePartsImport = document.getElementById('filePartsImport');
     document.getElementById('btnPartsImport').addEventListener('click', () => filePartsImport.click());
@@ -13936,6 +14013,7 @@
 
     // Initial boot
     loadCustomPartsFromStorage();
+    refreshCustomPartsCount();
     syncCustomBgControls();
     renderCategoryTabs();
     renderAllSwatches();

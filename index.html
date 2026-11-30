@@ -299,6 +299,7 @@
           </div>
           <div class="flex items-center gap-1.5">
             <button id="btnEditPart" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-sky-300 cursor-pointer">현재 파츠 수정</button>
+            <button id="btnImportTattoo" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[11px] font-extrabold text-slate-950 cursor-pointer">타투 이미지 불러오기</button>
             <button id="btnNewPart" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] font-bold text-amber-300 cursor-pointer">직접 그리기</button>
             <button id="btnBodySheet" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-sky-200">몸 클린시트</button>
           </div>
@@ -403,6 +404,20 @@
   <div id="segParking" class="hidden">
     <div id="seg-skin" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">피부</span><div id="skinSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
     <div id="seg-skinpat" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">수인 무늬</span><div id="skinPatternButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
+    <div id="seg-body-tattoo" class="seg">
+      <label id="tattooArmPlacement" class="inline-flex shrink-0 items-center gap-1.5 text-[11px]">
+        팔 위치
+        <select id="tattooArmSide" class="rounded border border-slate-700 bg-slate-950 px-1.5 py-1">
+          <option value="left">화면 왼쪽</option>
+          <option value="right">화면 오른쪽</option>
+        </select>
+      </label>
+      <label id="tattooLetteringField" class="inline-flex shrink-0 items-center gap-1.5 text-[11px]">
+        레터링
+        <input id="tattooLettering" type="text" maxlength="6" autocomplete="off" placeholder="영문·숫자" class="w-24 rounded border border-slate-700 bg-slate-950 px-1.5 py-1" />
+      </label>
+      <span class="shrink-0 text-[10px] text-slate-400">의상으로 덮인 부분은 가려져요.</span>
+    </div>
     <div id="seg-hair" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">머리색</span><div id="hairSwatches" class="flex flex-nowrap items-center gap-2"></div>
       <label id="syncBeardLabel" class="shrink-0 inline-flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer"><input id="chkSyncBeard" type="checkbox" checked class="accent-amber-500" /><span>수염 동기화</span></label></div>
     <div id="seg-bangs" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">앞머리</span><div id="bangsButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
@@ -480,9 +495,13 @@
               <input id="chkEditorMirror" type="checkbox" checked class="accent-amber-500" />
               <span>좌우 대칭</span>
             </label>
-            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
+            <label id="editorGhostOption" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
               <input id="chkEditorGhost" type="checkbox" checked class="accent-amber-500" />
               <span>밑그림 표시</span>
+            </label>
+            <label id="editorTattooAboveOption" class="hidden inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
+              <input id="chkEditorTattooAbove" type="checkbox" class="accent-amber-500" />
+              <span>의상과 앞쪽 파츠 보기</span>
             </label>
             <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
               <input id="chkEditorGrid" type="checkbox" checked class="accent-amber-500" />
@@ -629,7 +648,7 @@
               <button id="btnEditorLayerUp" type="button" class="px-2 py-1 rounded-md bg-slate-800 text-[11px] text-slate-200 disabled:opacity-40" aria-label="선택한 레이어 위로">↑ 위로</button>
               <button id="btnEditorLayerDown" type="button" class="px-2 py-1 rounded-md bg-slate-800 text-[11px] text-slate-200 disabled:opacity-40" aria-label="선택한 레이어 아래로">↓ 아래로</button>
               <button id="btnEditorLayerDelete" type="button" class="px-2 py-1 rounded-md bg-slate-800 text-[11px] text-rose-300 disabled:opacity-40" aria-label="선택한 레이어 삭제">삭제</button>
-              <label class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+              <label id="editorAboveOption" class="inline-flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
                 <input id="chkEditorAbove" type="checkbox" checked class="accent-amber-500" />앞쪽 파츠 참고
               </label>
               <button id="btnEditorCenterLayer" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200" title="높이를 유지하고 선택한 레이어를 가로 중앙에 배치">레이어 가로 중앙</button>
@@ -644,6 +663,17 @@
               몸 위에 의상으로 합성
             </label>
             <p class="text-slate-400">저장한 의상은 얼굴형의 목과 어깨에 맞춰 자동 조절돼요.</p>
+            <button id="btnEditorOutfitHuePick" type="button" aria-pressed="false" class="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-amber-200 aria-pressed:bg-amber-500 aria-pressed:text-slate-950 disabled:opacity-40">색조 스포이드</button>
+            <p id="editorOutfitHueHint" class="hidden text-slate-400">바꿀 색을 찍으면 현재 레이어의 같은 색만 바뀌어요. 영역 선택으로 범위를 줄일 수 있어요.</p>
+            <div id="editorOutfitHueControls" class="hidden flex flex-wrap items-center gap-1.5">
+              <span id="editorOutfitHueColor" class="h-5 w-5 shrink-0 rounded border border-slate-600" aria-hidden="true"></span>
+              <label class="flex min-w-24 flex-1 items-center gap-1">
+                <span>색조</span>
+                <input id="editorOutfitHueAngle" type="range" min="-180" max="180" step="1" value="0" class="min-w-0 flex-1 accent-amber-500" />
+                <output id="editorOutfitHueValue" for="editorOutfitHueAngle" class="w-8 text-right tabular-nums">0°</output>
+              </label>
+              <button id="btnEditorApplyOutfitHue" type="button" class="rounded bg-amber-500 px-2 py-1 font-semibold text-slate-950 disabled:opacity-40">색조 적용</button>
+            </div>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -811,6 +841,31 @@
         const b = parseInt(to.slice(i, i + 2), 16);
         return Math.round(a + (b - a) * amount).toString(16).padStart(2, '0');
       }).join('');
+    }
+
+    function hexBrightness(hex) {
+      const rgb = parseInt(hex.slice(1), 16);
+      return (rgb >> 16) * .299 + ((rgb >> 8) & 255) * .587 + (rgb & 255) * .114;
+    }
+
+    function isLowValueSkin(skin) {
+      return hexBrightness(skin.base) < 100;
+    }
+
+    function darkSkinInk(skin) {
+      return mixHex(skin.shadow, '#000000', .53);
+    }
+
+    function shiftHexHue(hex, degrees) {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      const min = Math.min(r, g, b), max = Math.max(r, g, b), chroma = max - min;
+      if (!degrees || !chroma) return hex;
+      const hue = max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+      const sector = ((hue + degrees / 60) % 6 + 6) % 6;
+      const second = chroma * (1 - Math.abs(sector % 2 - 1));
+      const channels = [[chroma, second, 0], [second, chroma, 0], [0, chroma, second],
+        [0, second, chroma], [second, 0, chroma], [chroma, 0, second]][Math.floor(sector)];
+      return '#' + channels.map(c => Math.round(c + min).toString(16).padStart(2, '0')).join('').toUpperCase();
     }
 
     const SKIN_PALETTES = [
@@ -1339,6 +1394,8 @@
       { id: 'hair_color',   label: '머리색·앞머리', desc: '머리색, 여성 앞머리 스타일, 이마 고글' },
       { id: 'wings',        label: '날개',         desc: '스카이피아·비르카·루나리아족 날개 (등 뒤 장식)' },
       { id: 'outfit',       label: '의상',         desc: '몸 위에 올리는 티셔츠·조끼·정장·기모노·코트 등' },
+      { id: 'tattooChest',  label: '가슴 타투',    desc: '가슴에 찍는 해적단 문양과 레터링' },
+      { id: 'tattooArm',    label: '팔 타투',      desc: '팔에 찍는 해적단 문양과 레터링' },
       { id: 'outfit_color', label: '의상색',       desc: '상의 및 라운드 넥라인 색상 선택' },
       { id: 'style_bg',     label: '배경·빛',      desc: '테마 배경, 조명 효과와 그림자 방향 설정' },
       { id: 'style_filter', label: '팔레트·디더링', desc: '윤곽선 스타일, 디더링, 컬러 팔레트 프리셋' }
@@ -1349,10 +1406,21 @@
       { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes', 'makeup'] },
       { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard', 'jawArmor'] },
       { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'mane', 'hair_color', 'hat', 'horns'] },
-      { id: 'grp_acc',    label: '장식',  subs: ['outfit', 'outfit_color', 'glasses', 'earring', 'wings'] },
+      { id: 'grp_acc',    label: '장식',  subs: ['outfit', 'outfit_color', 'tattooChest', 'tattooArm', 'glasses', 'earring', 'wings'] },
       { id: 'grp_style',  label: '스타일', subs: ['style_bg', 'style_filter', 'adjust'] },
       { id: 'grp_preset', label: '프리셋', subs: ['preset'] }
     ];
+
+    const TATTOO_STYLES = [
+      { id: 'none', name: '없음' },
+      { id: 'whitebeard', name: '흰수염 해적단' },
+      { id: 'nami', name: '나미 귤과 바람개비' },
+      { id: 'sun', name: '태양 해적단' },
+      { id: 'arlong', name: '아론 해적단' },
+      { id: 'ace', name: '에이스 ASCE' },
+      { id: 'lettering', name: '레터링' }
+    ];
+    const TATTOO_SLOTS = ['tattooChest', 'tattooArm'];
 
     const PARTS = {
       face: [
@@ -1605,6 +1673,8 @@
         { id: 'smoky',  name: '스모키' }
       ],
       body: [], // Face-linked body artwork is stored as overrides.
+      tattooChest: TATTOO_STYLES.slice(),
+      tattooArm: TATTOO_STYLES.slice(),
       mane: [
         { id: 'none', name: '없음' },
         { id: 'wolf', name: '늑대 갈기' },
@@ -1988,10 +2058,8 @@
           if (lum > 240 && Math.max(r, gC, b) - Math.min(r, gC, b) < 12) {
             return '#747088';
           }
-          // Already very dark (dark hair, navy, mouth interior): rich deep plum-charcoal (NEVER pure black!)
-          if (lum < 56) {
-            return '#443248';
-          }
+          // Keep the hue on dark materials without lifting their brightness above the fill.
+          if (lum < 92) return mixHex(hex, K, .52);
           // Darken value cleanly (~50-60% brightness) with warm Grand Gourmet richness & non-black floor
           const factor = lum > 190 ? 0.58 : (lum > 120 ? 0.56 : 0.64);
           const nr = Math.max(58, Math.min(255, Math.round(r * factor * 1.05)));
@@ -2058,7 +2126,7 @@
         return mask;
       }
 
-      applyRetroPalette(ditherMode = 'none', outlineMask = null, colorFilterId = 'none', extraHexes = null) {
+      applyRetroPalette(ditherMode = null, outlineMask = null, colorFilterId = 'none', extraHexes = null) {
         const pixels = this.raster.grid;
         const w = this.raster.w;
         const h = this.raster.h;
@@ -2069,9 +2137,7 @@
         const extraSw = keepExtra ? extraHexes.filter(Boolean).map(hex => ({ hex, rgb: parseInt(hex.slice(1), 16) })) : [];
         const extraSet = new Set(extraSw.map(e => e.hex));
         const activePalette = [...(hasFilter ? filterObj.swatches : RETRO_PALETTE), ...extraSw];
-        const effectiveDither = (hasFilter && filterObj.autoDither && (!ditherMode || ditherMode === 'none'))
-          ? filterObj.autoDither
-          : (ditherMode || 'none');
+        const effectiveDither = ditherMode ?? filterObj.autoDither ?? 'none';
         const keepOutlines = !hasFilter || Boolean(filterObj.preserveOutlines);
         const keepInk = (hex, i) => keepOutlines && (hex === K || outlineMask?.[i]);
         const flatColor = hex => {
@@ -2989,6 +3055,10 @@
       const m = customPartsStore.added.face?.find(p => p.id === faceId);
       return m ? (m.baseFace || 'luffy') : faceId;
     }
+
+    function isFemalePortrait(cfg) {
+      return cfg.gender ? cfg.gender === 'female' : Boolean(builtInFaceOf(cfg.face)?.startsWith('f_'));
+    }
     const skinRampOf = (skinId) => { const k2 = resolveSkin(skinId); return [k2.light, k2.base, k2.s1, k2.s2, k2.mid, k2.shadow]; };
     function stampCustomFace(buf, cfg) {
       const grid = getCustomLayer('face', cfg.face);
@@ -3123,6 +3193,51 @@
     // 4. FACE SHAPE GEOMETRY & CHARACTER RENDERER
     // =========================================================================
     const K = '#000000'; // Ink marker for single-pixel strokes and solid features.
+
+    // The supplied body PNGs, aligned to the portrait neck and reduced to linked skin tones.
+    // Each art string stores base64 pairs of [run length, tone index] in 128×128 canvas order.
+    const BODY_SHEETS = {
+      maleStandard: {
+        name: "남자 기본형",
+        fit: {neckHalf: 10, torsoHalf: 47, join: 104, drop: 12, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AGMAAgEPAAEBbgABAQEDAQENAAEBAQMBAW0AAQEBBwECAgEJAAIBAQIBBgEBbQABAQEHAwIBAQYAAgECAgEDAQYBAW0AAQECBgMCBgEEAgEGAQMBAW0AAQEBBgEHDAIBBQEEAQMBAW0AAQECBgEHAQYIAgEDAQUBBgIDAQFtAAEBAgYCBwEEBgIBAwIHAQQCAwEBbQABAQQGBwcBBgEFBAMBAW0AAQEGBgUHAQYFAwEBbQABAQwGBQMBAWwAAQENBgUDAQFsAAEBDQYFAwEBbAABAQ0GBQMBAWwAAQENBgYDAQFqAAEBAQQNBgMDAQQDAwEBaAABAQEFAQMNBgMDAQQDAwEBZQADAQIGAQUMBgEEAgMCBgEEAwMDAV8AAwECBwMGAQUEBgEFBwYCAwEEAgYBBQQDAgYDAVsAAQEFBwMGAQQFBgEEBQYBBQEDAQQDBgEFAwMGBgIBVgADAQQHBAYBBQEDBQYBBAQGAQUCAwQGAQUDAwgGAgFRAAMBBgcEBgEEAgMGBgIEAgYCAwEEBAYBBQMDCgYDAUsAAwEGBwYGAQMDBAYGAwMDBAUGAQUEAwEECwYDAUMABQEKBgIFAQQDAwEEAQMHBgEFAwMCBAYGAQQDAwMEAQYBBQoGBgE5AAQBCgYEBwMGAwQEAwIEAwMDBgIDAQUCBgEFAQQFAwMEAgMBBQEEAQUPBgQBMgADAQgHBAYDBQYGCAcCBgMDAQUFBgIDAQUBBgYHCgYEBAsGAgEuAAIBCQcHBgEEBAMDBA4GAQUDBgUHCQYBBQIEBgMPBgIBKwABAQkHCgYBBAMDAQQCAwEEDgYFBw0GAQUBBAUDAQURBgEBKQABAQEGBwcLBgQDAQQTBgIHEwYBBAMDEgYBAScAAQEBBgYHDAYBAwEEBAYJBwoGAQcXBgIEEQYBBQEBJQABAQIGAwcNBgEFAQQDBg0HNQYBASUAAQEUBg0HOQYBASQAAQESBg0HOwYBASMAAQESBg0HPAYBBAEBIgABAREGDQc9BgEDAQEhAAEBDQYBBAQGCwcyBgIFCwYBBAEBIQABAQsGAQQCAwUGBgc2BgEFAgMBBAkGAQQBASEAAQEKBgEFAwNABgEFBAMBBAgGAQMBASEAAQEBBAgGAQQEAwEEPwYCAwQEAQMBBAYGAQMBASEAAQEBAwcGAwQDAwECAQQ9BgIEAQIHBAQGAgQBAREA'
+      },
+      maleLarge: {
+        name: "남자 대형",
+        fit: {neckHalf: 10, torsoHalf: 58, join: 104, drop: 10, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AGUAAQEMAAEBcgACAQsAAQFyAAEBAQIBAQkAAgFyAAEBAQMBAgEBBgACAQECAQYBAXEAAQEBAwECAQEGAAEBAgIBBgEBcQABAQEFAgIGAQMCAQUBAXEAAQEBBwEECQIBBQEEAQFxAAEBAQYBBwgCAQUBBgEDAQFwAAEBAgYBBwEGBgIBAwEGAQUBAwEBcAABAQMGAQcBBQQCAQQBBwEFAQQBAwEBcAABAQQGAQcBBgEFAgYBBwEGAgQCAwEBbgABAQEDBQYEBwEGAQQEAwECAQFsAAEBAQQBAwkGAQUEAwEEAQIBAWwAAQEBBAEDCQYBBQQDAQQBAgEBawABAQIFAQMKBgQDAQQBAgEDAQFpAAEBAgYBBQEDCgYEAwEEAQICAwEBZwABAQMGAQUBBAoGBAMBBAECAQQBAwEFAQFiAAQBBQYBBAkGAQUDAwEFAgMBBAMGBQFZAAQBAwcFBgEDCgYBBAIDAQUBBgEEAQMBBAgGAwFTAAMBBAcHBgIDBAYBBAUGAgMDBgEFAgMBBAoGBAFLAAQBBQcGBgIEAgMBBAQGAgUDBgEFAQMBBAQGBgMLBgMBRgACAQcHBAYEAwECAgMBAgYGAQMDBgEEAQMFBgEFAQMDAgIDAQQBAwEECgYCAToACgEBBQEGBAcEBgEEBAMFAgcGAgQBBgEFAgMGBgIDBAIBAwECAwMJBgEECgEsAAQBBAcCBgEEAwMEBQEEAQUEBgEFAQQBAwMCAQMBBAoGBAMIBgEHAgQBAwMCAQMCBAUGBgUBBAIDAQQFBgQBJgACAQcHAQYBBAUGAQcUBgYDAgYBBQEEAgYBBAIDAwQCBRIGBAcLBgMBIAADAQcHAwYIBwUGAwMCBA0GAQUCAwEFAwYCAwEEAQULBgIFAwMCBAIGCgcLBgIBHQABAQkHAgYIBwUGAQMCBAMDAgQPBgEDAgYBBAEFDgYBBAMDAQQDAwMGCgcLBgIBGQACAQgHAgYJBwQGAQQDAwEEAgYFByUGBAMBBBgGAQEXAAEBCAcDBgcHBQYBBAIDAQYLBycGAQUCAwEEFwYBARUAAQEHBwUGBQcGBgEDAQULBy0GAQQYBgEBEwABAQEGBAcDBgEEDgYBBQsHEAYBBDAGAQUGBgEFAQESAAEBBwYBAw8GCwcSBgIEAgMdBgEFDgYCBAYGAQERAAEBBgYCAwEFDAYBAwsHFQYBBAEDAwYIBxUGAQUNBgIDAQQEBgEEAQEQAAEBBQYCBAEDCwYBAwEECQcbBgYHGgYBAwEFCwYEAwIGAQQBAwEBEAABAQEFAwYBAwEEAgMIBgEDAwQBBgUHHwYEBxwGAQQDAwgGAQQFAwEEAgMBARAAAQEBAwEFAQYFAwEFBAYBAwMEAQMBAkcGAQQBAwEEAgMBBAUGCQMBARAAAQEGAwEEAgMBBAcDAgIjBgEFIgYBBAEDAgIRAwEBEAABAQ8DBAIBAyIGAQQiBgIDBAIOAwECAQEPAAEBAQYKAwEEBQMDAgEEAQMhBgEEIAYBBQIDAQQEAgIDAQIKAwICAQMBAQwAAgEEBgEDBgQGBgEEAQMCAgEDAwQeBgEDAQQBBgEDHQYBAwMEAQMCAgIEBgYBBAQDAQQBAgEDAQUBBgEEAQEGAA=='
+      },
+      maleRound: {
+        name: "남자 뚱뚱형",
+        fit: {neckHalf: 21, torsoHalf: 62, join: 104, drop: 8, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AGEAAQEUAAEBagABARQAAQFqAAIBEwACAWgAAQEBBgEHAQERAAEBAQYBAWgAAQEBBgEHAQERAAEBAQYBAWgAAQEBBgEHAQERAAEBAQYBAWgAAQECBgEBEAABAQEHAQYBAWcAAQEBBQIGAQcBAQ4AAQECBwIGAQFjAAMBAQMBBQMGAQcBAQwAAQECBwMGAQMCAWAAAQECBQEEAgUDBgIHAgEJAAEBAQYBBwQGAgMBBQIBWwADAQMGAQUBBgEFBAYDBwkBAgcFBgIEAQYCBQIBWAABAQEFBQYBBQEGAQQFBgMHBgYEBwUGAgUFBgIBVgABAQEFBQYBBQEGAQQFBgMHBgYEBwUGAgUFBgEEAQFVAAEBAQUBBgIHAwYBBQEGAQQHBgkHBgYCBQcGAQUBAVMAAQECBgQHBAYBBAgGBgcIBgEFBAYEBwEGAQUBAVEAAQEBBQEGBAcFBgIFFQYBBAUGBAcBBgEFAQFPAAEBAQUBBgUHBQYCBRUGAQQGBgQHAQYBBQEBSwADAQIGAgcLBgEEAQUFBgcEEQYDBwEGAwFCAAYBKAYBBQ8GBgE3AAUBAwcTBgEFAQQBBREGAQQBBRUGAwcFAS8AAwEBBgcHGQYDBQUGAgUBBAEFGgYGBwEGAgErAAIBAgYHBwkGAgcUBgEEAwUVBgEHCQYHBwEGAwEmAAIBAgYFB0oGBQcCBgIBIgACAQQGAQdSBgEHBAYBASAAAQFfBgIBHQABAWIGAQEbAAEBEwYBBDwGAgUSBgEBGQABAQEFDQYBBQIGAgVABgEFAQQDBgEFDAYBBAEBFgACAQ0GAQUBAwEGAQUBBAEFQgYBBwIEAQYCBAsGAQUBBgEBEwACAQ8GAQQBAwEEAQNGBgEFAQMBBQEDAQUNBgIBEAABAQMGAgcLBgEEAQMBBEoGAQUBAwIFDAYBBwEGAgEMAAIBAgYDBwgGBAUBA04GAQQEBQkGAwcBBgEBCwABAQ8GAgUBAwkGBAc3BgQHCAYBBQEEAgUMBgEHAQYBAQkAAQEQBgEFAQQIBgUHOQYGBwYGAQUBBBAGAQEHAAEBEQYBAwgGAQdDBgEHBwYBBAEFEAYBAQYAAQEQBgEDAQVVBgEDEAYBAQUAAQEQBgEFAQMBBSEGAQURBgEEIAYBBQEEAQUPBgEBBQABAQ8GAQUBAwEEAgUaBgIFAQQBBRcGAgQCBRoGAQQBBQEDAQQPBgEBBAABAQgGAQUFBgIFAQMBBAIFAQQRBgcFAQQeBgcFEgYBBAEFAgQBAwIEDgYBAQMAAQEBBQoGAQQEBQEEAgMIBQUGCQUBBAEFJgYBBQEECQUFBggFAgMBBAIFAwYCBQgGAQECAA=='
+      },
+      maleSlim: {
+        name: "남자 마른형",
+        fit: {neckHalf: 8, torsoHalf: 37, join: 104, drop: 10, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AOQAAwELAAMBbwABAQEHAQICAQgAAQEBAgEFAQFvAAEBAQcDAggBAQIBBQEGAQFvAAEBAQYBBwoCAQMBBQEDAQFvAAEBAgYCBwcCAgYCAwEBbwABAQQGCAcDAwEBbwABAQsGAQQDAwEBbwABAQsGAQUDAwEBbwABAQsGAQUCAwEEAQFvAAEBCwYBBQIDAQQBAW8AAQEKBgEFAwMBBAEBbwABAQoGAQUEBAEBbgABAQsGAQUCAwEGAQQBAW4AAQELBgEEAgMBBgEDAQFuAAEBCwYBBAEDAQQBBQEDAQIBAWwAAQEBBAsGAgMCBQMDAQFpAAIBBAYBBQgGAgMBBgEFAgMCBAEBZgACAQMHAwYBAwcGAQUBBAIGAQQFAwIBYgACAQUHAwYBBAcGAQQDBgYDAgQDAVwAAwEFBwUGAQMBBQoGAwMBBAcGAgFYAAIBBgcHBgEDAQQJBgEFAQQBAwEECgYCAVIABAEFBwYGAQUBBAIDAwQIBgMDAgQBBQoGBAFLAAMBCAYBBQEEAQMBBAoDBwYBBAMDAwQEAwEFCQYEAUQAAwEGBwsGBgcCBgEDBQYBBQEGBAcUBgIBQAACAQkHGQYCBwgGAQUBBAUDCwYCAT0AAQEKBwMGAQQIAwEEAQUOBgEFBQMBBAYDAQUOBgEBOwABAQEGCAcGBgEFAgMCBAEDEgYCAwEEAQUDBgIFAgQSBgEBOQABAQEGBgcfBgEFHgYBBQEBOAABAQEGBAcPBgkHKQYBATcAAQEDBgEHDwYJBysGAQUBATUAAQEBBBEGCgctBgEBNQABAQEFEAYJBy8GAQE1AAEBEQYIBzAGAQE1AAEBDAYBAwIGCAclBgEEAQMLBgEBNQABAQEFCQYBBAIDAQUDBgMHKAYBBQIDAQQIBgEFAQE1AAEBAQQIBgQDAQUuBgEDAQICBAEDBwYBBAEBNQABAQEDBwYBBAMDAQIBAy0GAQUBAwECAQQCAwEEBQYBBQEEAQE1AAEBAQMBBAUGBAMBBAICLQYBBAICBAMBBAQGAgQBATYAAQECBAQGAwMCBAICAQMrBgIEAgIFBAQGAQMBARwA'
+      },
+      maleAthletic: {
+        name: "남자 잔근육형",
+        fit: {neckHalf: 10, torsoHalf: 48, join: 104, drop: 8, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AHUAAQFtAAEBEQABAW0AAgEPAAIBbQACAQ4AAQEBBQEBbQABAQEGAQENAAEBAQUBAW0AAQEBBgEFAgEJAAIBAgYBAW0AAQEBBgIFAQEIAAEBAgQCBgEBbQABAQEGAwUCAQQAAgEDBAIGAQFtAAEBAgYEBQQBBAQBBQIGAQFtAAEBAgYDBQEEAgUBBAIFAgQCBQIGAQFtAAEBAgYKBQEEAQUDBgEBbQABAQMGCgUBBAMGAQFsAAEBAQUEBgUFAQQEBQMGAQMBAWsAAQEFBgEECAUEBgEDAQFqAAEBAQQDBgEFAQYBBQEEBgUFBgEDAQFqAAEBAQQDBgEFAwYGBQUGAgQBAWgAAQEBBgEFAwYBBQMGBAUHBgIEAQFlAAMBAQcGBgEFCQYBBQYGBAFeAAMBAgcRBgEFCQYCBwMBVwAEAQMHHwYDBwMBUQADAQEGAwcLBgEFGQYDBwMBSAAGAQMHAgYDBQkGAQUBBAwGAwUKBgEFAQQBBQEGAgcGATsABwENBgsHAQYBBAEFAgYBBAoGCgcMBgcBMgACAQgHCAYFBRAGAQQCBQIGAQcOBgUFCQYBBwEGAwcCAS4AAgEIBwoGBQULBgIFCQYBBQsGBgUKBgcHAgErAAEBAQYGBw0GAQUPBgQFBgYBBAEFEAYBBAEFDAYGBwEBKQABAQEGAwdPBgMHAQEnAAEBAQYDB1IGAgcBASYAAQEBBgIHVAYBBwEGAQEjAAIBAQYCB1YGAQcBBgEBIgABAVwGAQEiAAEBEAYBBToGAQUQBgEFAQEhAAEBDQYDBR4GAQUcBgMFDgYBASIAAQEBBQoGBQUeBgEFHQYEBQsGAQUBASIAAQEBBQgGBgUeBgIFHQYHBQgGAQUBASIAAQEBBQYGBAUBBAIDAgUdBgIFHQYCBQIDAQQEBQUGAgUBASIAAQEBBAEFBQYBBAEFAgYBBAEFAgQBBR0GAgUcBgEFAQQBAwMFAgYCBQUGAgUBASIAAQECBQQGAQUFBgIFAgMBBRwGAgUbBgIFAQIBBAIFBQYBBQQGAgUBASEAAQENBgMEAQMBBAIFGgYBBAIFGAYDBQIDAwUNBgEBHwABAQ4GAwUBAwECAQQEBRYGBQUVBgQFAQQBAgEDAwUNBgEBEAA='
+      },
+      femaleStandard: {
+        name: "여자 기본형",
+        fit: {neckHalf: 9, torsoHalf: 45, join: 104, drop: 8, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AHQAAQFvAAIBDgABAW8AAQEBAgIBCQAEAW8AAQEBBQICAgEGAAEBAwIBAW8AAQEBBwEEAwIGAQMCAQQBAW8AAQEBBgEHAQUKAgEHAQUBAW8AAQECBgEHAQQIAgIFAQMBAW8AAQEDBgEHAQYBAwQCAQMBBQEGAQQBAwEBbwABAQMGAwcEBgIHAQQCAwEBbwABAQwGBAMBAW4AAQEMBgQDAQFtAAEBDQYEAwEBbQABAQ0GBAMBAW0AAQENBgEEAwMBBAEBbAABAQ0GAQQEAwEBawABAQ4GAgQBAwEEAQMBAWoAAQEOBgEEAwMBBgEDAQQBAWUABAECBw0GAgMBBQUGBAFcAAUBBAcOBgEFAQMBBQoGBQFSAAUBBgcQBgEFAQMRBgUBRAAJAQcGAQUBBAEFCgQLBgEFAQQBAwkEAQUHBgkBOAADAQcHEQYDBwEGAgQBAwEEBgYBBAEDAgUBBwoGAwUNBgMBMgADAQcHCgYBBAQDAwQXBgEFAgQFAwEEEgYCAS8AAQEHB0kGAgErAAIBBQdOBgEBKgABAQEGAQdTBgEBKAABAVYGAQEoAAEBDgYBBTgGAQQBBQ0GAQUBASYAAQENBgEEAQMBBDkGAgQMBgEFAQElAAEBAQMLBgMDAQQCBgEFOAYBAgEDAQQKBgEFAQElAAEBAQMKBgMDAQICBAMGBQcwBgEEAQMBAgMECQYBBAEBJgABAQkGAQQCAwEEAQIBBAEGBwcSBgEFBgYBBRkGAgIBAwEEAQUIBgEDAQEmAAEBAQQIBgMDAQIBBggHFAYCBAIFAgMbBgIDAQQBBQcGAgQBASYAAQEBBAEFBwYBBQIDAQYGBxgGAwMBBB0GAQMBAgcGAgMBASgAAQEBAwEEBwYBAgEGBQcaBgEEAgIfBgEEAQMFBgEFAgMBASgAAQEIBgEDAQUgBgEEAgIfBgEEAQMGBgEFAQMBAScAAQEBBQgGAQIBBSAGAwMBBB4GAgQBAwcGAQEnAAEBCAYBBQECAQMfBgEDAQQBAwECAgMcBgEFAgMBAgcGAQUBASYAAQEIBgEEAQICAwEFGwYEAwICAQQCAwEEGQYBBQMDAQIBBQcGAQElAAEBCQYBBQECAwQBAxcGAQQBAwMEAgMCAgIEBAMBBBUGAQQCAwEEAQMBAgEEBwYBARMA'
+      },
+      femaleLarge: {
+        name: "여자 대형",
+        fit: {neckHalf: 8, torsoHalf: 57, join: 104, drop: 8, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AGYAAQELAAEBcwACAQkAAgFzAAIBCQACAXMAAQEBAgIBBQACAQECAQFzAAEBAgIBAQUAAQECAgEBcgABAQIGAgIFAQICAQUBAwEBcQABAQEGAQcBAwgCAQUBAwEBcQABAQIGAQcBAwYCAQYCAwEBcQABAQMGAQcBBgECAgMBBAEGAQQCAwEBcQABAQQGBAcBBgEFAwMBAXEAAQEJBgQDAQFwAAEBCgYBBAQDAQFvAAEBCgYBBAQDAQFvAAEBCgYBBAQDAQFuAAEBAQMKBgEEBAMBAgEBbAABAQEFAQMKBgEEBAMBAgEDAQFqAAEBAgUBAwoGAQQEAwECAgMBAWIABwECBgEEAQUKBgMDAQQCAwEEAQMBBgcBVQAGAQQHEAYCBAEDAgYDAwkGBQFEAAwBAQUCBgEHFgYBBAEFAwYEAwEECAYBBQEEAgMNATMABAEFBwkGAQUBBAIGAQUBBAgDAQQIBgEEBAYFAwEEAQMCBAIDAgQSBgQBLAADAQcHFwYCBQQDCAYBBQIDAgQBBR8GAgEoAAIBCAcgBgEFBQYBBScGAwEiAAMBBgdVBgIBHwABAQEGBAdbBgEBHQABAQEGAQdgBgEBGwABARAGAQUGBgEEAQU0BgEDAQUFBgIEDgYBARkAAQEQBgEFAQMDBgEFAQQ5BgIDBAYBAwEEDgYBARcAAQEQBgEEAgMBBgEDAQQEBgYHEAYBAwEEBgYBBAEFGQYCBAEDAQYDAw0GAQMBARUAAQEPBgEFAgMBAgIEAwYIBxIGAQUEAwIEBgYCBxUGAwMBAgIDCwYBBQEDAQEVAAEBAQQMBgEEBAMBAgEDAgYKBxMGAQMDBAEDAwYGBxYGAQUCAgEEAgMBBAgGAQUDAwEBFAABAQMEAQUFBgEFBAMCBAICAgYLBxUGAQIBBAEDAQUCBgUHGgYCAgUDAQUDBgEEBQMBARQAAQEBAwMEAQMBBAEFBQYBBAQDAQYLBxcGAQUCAgMGAgceBgEDAgIMAwEBFAABAQ4GAQUBAwIGCQcbBgECAQUkBgEEAQICAwEEBQYBBAQDAQESAAEBDgYCAwEEAgYGBx0GAQUBAgEFJAYBBQEEAQIBAwsGAQUBARAAAQEMBgEFAwMBAiYGAQQBAgEFJAYBBQIDAgQMBgEBDwABAQYGAgUHAwECAQMBBSQGAQUBAwECAQQkBgMDAQIBBAEDAQULBgEBDQABAQ0GAQQBAwICAgMBBSIGAwQBAgIDIgYDAwEEAgICAwEEAQUJBgEBDQABAQEEDQYBBAEDAQIDAwEEIAYEAwECAwMBBR8GBQMCAgEDCwYBBQEBDQABAQEDAQQMBgEDAwIFBBsGAQUCAwEEAwMCAgMEAQMBBBsGBAQBAwEEAgIBAwsGAQUBBAEBBwA='
+      },
+      femaleSlim: {
+        name: "여자 마른형",
+        fit: {neckHalf: 8, torsoHalf: 37, join: 104, drop: 8, slope: 0.42},
+        art: '/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AGUAAQENAAIBbwABAQEHAwEIAAIBAQYBAW8AAQEBBgMCAQEFAAIBAgIBBwEBbwABAQEFAQcDAgUBAwIBBgEEAQFvAAEBAQUBBgIHBwIBBQEHAQUBAwEBbwABAQQGAQcFBgEHAgYBBAEDAQFvAAEBDAYBBQIDAQFvAAEBDAYBBQIDAQFvAAEBAQULBgEFAgMBAW8AAQEMBgEFAgMBAW8AAQEMBgEFAgMBAW8AAQEMBgEEAgMBAW8AAQEMBgMDAQFvAAEBDAYCAwEEAQFuAAEBDAYFAwEBbQABAQwGBAMBBAEBbAABAQ0GAgMCBAEDAQFpAAMBAgcMBgIDAgYBBQEDBAFhAAQBBAcMBgEEAQMBBAgGBAFYAAUBBgcOBgEDDgYFAUwABwEYBgEFDAYBBQcGBwFCAAMBBwcJBgQHAQUBBgEFAQQCAwEFBgYBBAIDAgUVBgMBPQACAQcHCAYBBQIEAgMCBAEFBwYBBQQGAwcEBgIFAQMCBAEDEQYBATsAAQEBBgYHDgYBBQQGAQUQBgEFGAYCATgAAQECBgMHQQYBATgAAQFHBgEBNgABAUgGAQE1AAEBAQVIBgEBNQABAQEFFQYCBzEGAQE1AAEBAQUMBgEDBAYFByYGAQMLBgEBNQABAQEECwYBBAEDAgYGByYGAQUBAwEECgYBATYAAQEKBgMEAQYFBykGAQIBAwEFCQYBATcAAQEJBgIDAQYEBywGAQIBAwgGAQQBATcAAQEJBgECAgYCBy4GAQMBAgcGAQUBAwEBNwABAQgGAQQBBTIGAQQBAgcGAQMBATgAAQEBBQcGAQIzBgMEBgYBAwEBOAABAQEEBwYBAgEFFwYBBQMGAQUWBgMEBgYBBQEBOQABAQcGAQIBAwEEFQYBBAEFBAYBAxQGAgQCAwcGAQE5AAEBBwYBAgEDAgQSBgEEAgMFBgEEAQMBBBAGAQUBAwIEAQMBBAcGAQE4AAEBCAYBBAECAgMBBAEDAQQMBgEEAQMCBAEDBwYEAwEECwYBBAMDAQQCAgEEBwYBARwA'
+      }
+    };
 
     function getFaceGeo(faceId, jawSize = 0) {
       faceId = builtInFaceOf(faceId);
@@ -4002,23 +4117,62 @@
       }
     }
 
-    function getBodyFit(b, geo) {
+    function getBodyFit(b, geo, reference = null) {
       const bottom = PORTRAIT_SIZE - 1;
       const mid = bottom / 2;
-      const neckLeft = b.inkX(31 - geo.neckW);
-      const neckHalf = mid - neckLeft;
+      const neckHalf = reference?.neckHalf ?? mid - b.inkX(31 - geo.neckW);
       const chin = b.inkY(geo.chinY);
       const build = geo.shoulderType || geo.bodyType;
       const broad = build === 'chubby';
       const thin = build === 'gaunt';
-      const torsoHalf = broad ? 61.5 : thin ? 42.5 : 53.5 + (neckHalf - 17.5) * .48;
-      const join = Math.min(bottom - 11, chin + (broad ? 2 : thin ? 7 : 4));
-      const drop = Math.round((bottom - join) * (thin ? .88 : .77));
-      const slope = broad ? .54 : thin ? .83 : .65;
-      const neckTop = b.inkY(45);
+      const torsoHalf = reference?.torsoHalf ?? (broad ? 61.5 : thin ? 42.5 : 53.5 + (neckHalf - 17.5) * .48);
+      const join = reference?.join ?? Math.min(bottom - 11, chin + (broad ? 2 : thin ? 7 : 4));
+      const drop = reference?.drop ?? Math.round((bottom - join) * (thin ? .88 : .77));
+      const slope = reference?.slope ?? (broad ? .54 : thin ? .83 : .65);
       const leftAt = y => Math.round(mid - neckHalf - (torsoHalf - neckHalf) * Math.min(1, Math.max(0, (y - join) / drop)) ** slope);
       const shoulderAt = x => join + Math.round(drop * (Math.max(0, Math.abs(x - mid) - neckHalf) / (torsoHalf - neckHalf)) ** (1 / slope));
-      return { bottom, mid, neckLeft, neckHalf, chin, torsoHalf, join, drop, slope, neckTop, leftAt, shoulderAt };
+      return { bottom, mid, neckHalf, torsoHalf, join, drop, slope, leftAt, shoulderAt };
+    }
+
+    function bodySheetFor(cfg) {
+      const face = builtInFaceOf(cfg.face);
+      const large = ['wb', 'franky', 'kuma'].includes(face);
+      if (isFemalePortrait(cfg)) {
+        if (large || face === 'chubby') return BODY_SHEETS.femaleLarge;
+        if (['gaunt', 'f_slim', 'f_petite', 'f_cat'].includes(face)) return BODY_SHEETS.femaleSlim;
+        return BODY_SHEETS.femaleStandard;
+      }
+      if (large) return BODY_SHEETS.maleLarge;
+      if (face === 'chubby') return BODY_SHEETS.maleRound;
+      if (face === 'gaunt' || face === 'sanji') return BODY_SHEETS.maleSlim;
+      if (face === 'zoro' || face === 'doffy') return BODY_SHEETS.maleAthletic;
+      return BODY_SHEETS.maleStandard;
+    }
+
+    const decodedBodySheets = new WeakMap();
+    function bodySheetGrid(sheet) {
+      if (!decodedBodySheets.has(sheet)) {
+        const tones = [null, K, '@skin/shadow', '@skin/mid', '@skin/deep', '@skin/shade', '@skin/base', '@skin/light'];
+        const runs = atob(sheet.art);
+        const grid = emptyPixelGrid();
+        let offset = 0;
+        for (let i = 0; i < runs.length; i += 2) {
+          const end = offset + runs.charCodeAt(i);
+          grid.fill(tones[runs.charCodeAt(i + 1)], offset, end);
+          offset = end;
+        }
+        decodedBodySheets.set(sheet, grid);
+      }
+      return decodedBodySheets.get(sheet);
+    }
+
+    function getActiveBodyFit(b, cfg, geo = getFaceGeo(cfg.face, cfg.jawSize || 0)) {
+      const record = getCustomPartRecord('body', cfg.face);
+      return getBodyFit(b, geo, !record || record.sheetFit ? bodySheetFor(cfg).fit : null);
+    }
+
+    function getBodyArtwork(b, cfg) {
+      return getFittedTorsoGrid(b, cfg, 'body', cfg.face) || bodySheetGrid(bodySheetFor(cfg));
     }
 
     function outfitFitReference({ neckHalf, torsoHalf, join, drop, slope }) {
@@ -4096,7 +4250,7 @@
     function getFittedTorsoGrid(b, cfg, catId, partId, adjustment = catId === 'outfit' ? getBodyGarmentAdjust(cfg.face) : null) {
       const grid = getCustomLayer(catId, partId);
       if (!grid) return null;
-      const target = outfitFitReference(getBodyFit(b, getFaceGeo(cfg.face, cfg.jawSize || 0)));
+      const target = outfitFitReference(getActiveBodyFit(b, cfg));
       const key = JSON.stringify([target, adjustment]);
       const cached = fittedTorsoParts.get(grid);
       if (cached?.key === key) return cached.grid;
@@ -4132,37 +4286,115 @@
       return source ? fitOutfitGrid(grid, source, target) : grid;
     }
 
-    function drawBodyBase(b, skin, fit, neckOnly = false) {
-      const r = b.raster;
-      const { bottom, mid, neckLeft, neckHalf, chin, torsoHalf, join, neckTop, leftAt, shoulderAt } = fit;
-      const skinShade = skin.s1 || skin.mid;
-      const skinDeep = skin.s2 || skin.mid;
-      for (let y = neckTop; y <= (neckOnly ? join + 3 : bottom); y++) {
-        const left = neckOnly ? neckLeft : leftAt(y);
-        const outline = neckOnly ? left : Math.max(left, leftAt(y - 1) - 1);
-        for (let x = left; x <= bottom - left; x++) {
-          const d = Math.abs(x - mid);
-          const shadowEnd = chin + 2 + Math.max(0, 1 - (d / neckHalf) ** 2) * 4;
-          let color = skin.base;
-          if (y <= shadowEnd) color = y <= chin + 2 ? skinDeep : skinShade;
-          else if (y < join + 3 && d > neckHalf - 2) color = skinShade;
-          else if (!neckOnly && y >= join) {
-            const edge = Math.min(x - left, bottom - left - x);
-            const collar = join + 5 + Math.round(2 * (1 - d / neckHalf));
-            if (edge < 4) color = skinDeep;
-            else if (y - shoulderAt(x) < 3 || (d < 2 && y > join + 11)) color = skinShade;
-            else if (d > 3 && d < neckHalf + (torsoHalf - neckHalf) * .16) {
-              if (y === collar) color = skinShade;
-              else if (y === collar + 1) color = skin.light;
-            }
-          }
-          r.px(x, y, x <= outline || x >= bottom - outline ? K : color);
+    // Original pixel versions of the insignia, kept small enough for a 128px portrait.
+    const TATTOO_PIXELS = {
+      whitebeard: [
+        'xx.............xx', '.xx...xxxxx...xx.', '..x..xwwwwwx..x..',
+        '...xxwwwwwwwxx...', '....xwxwwwxwx....', '.....xwxwxwx.....',
+        '.....xwwwwwx.....', '..x..xxwxwxx..x..', '..wx...xxx...xw..',
+        '...wwx.....xww...', '....wwwwwwwww....', '.....wwwwwww.....',
+        '..xx.........xx..', '.xx...........xx.', 'xx.............xx'
+      ],
+      nami: [
+        '......g....', '....oog....', '...ooo.....', '...oo......', '....o......',
+        '.....b.....', '.bb..b.....', '.b.b.b..bb.', '..bbbbbb.b.', '....bbb.b..',
+        '..bb.bbb...', '..b..b.....', '.....b.bb..', '.....bbb...'
+      ],
+      sun: [
+        '......r......', '......r......', '..r...r...r..', '...r.rrr.r...',
+        '....rrrrr....', '...rr...rr...', 'rrrrr...rrrrr', '...rr...rr...',
+        '....rrrrr....', '...r.rrr.r...', '..r...r...r..', '......r......', '......r......'
+      ],
+      arlong: [
+        '.........b...', '........bb...', '.....b.bbb...', '....bbbbbb...',
+        '...bbbbbb.b..', 'bbbbbbwbwbbb.', '.bbbbbbbbbbb.', '..bbbbbbbbb..',
+        '......bb.....', '.....bb......', '..b..b..b....', '..bb...bb....'
+      ]
+    };
+    const TATTOO_INKS = { x: '#343473', w: '#A3CCD9', b: '#2469B3', o: '#F7C93E', g: '#17735F', r: '#D9214F' };
+
+    function cleanTattooText(value) {
+      return String(value ?? '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 6);
+    }
+
+    function bodyTattooCenter(cfg, slot, fit, body) {
+      const chest = slot === 'tattooChest';
+      const y = Math.min(119, Math.round(fit.join + (fit.bottom - fit.join) * (chest ? .46 : .59)));
+      const row = findPixelBounds(body, { x: 0, y, width: PORTRAIT_SIZE, height: 1 });
+      if (!row) return null;
+      const x = chest ? fit.mid : row.x + (row.width - 1) * (cfg.tattooArmSide === 'left' ? .19 : .81);
+      return { x, y };
+    }
+
+    function bodyTattooGrid(cfg, slot, fit, body) {
+      const id = cfg[slot];
+      if (!id || id === 'none') return null;
+      const custom = getCustomLayer(slot, id);
+      if (custom) return custom;
+      const center = bodyTattooCenter(cfg, slot, fit, body);
+      if (!center) return null;
+      const rows = Object.hasOwn(TATTOO_PIXELS, id) ? TATTOO_PIXELS[id] : null;
+      let source;
+      if (rows) {
+        source = new PixelBuffer(rows[0].length, rows.length);
+        rows.forEach((line, y) => [...line].forEach((pixel, x) => {
+          if (TATTOO_INKS[pixel]) source.px(x, y, TATTOO_INKS[pixel]);
+        }));
+      } else if (id === 'lettering' || id === 'ace') {
+        const text = id === 'ace' ? 'ASCE' : cleanTattooText(cfg[slot + 'Text'] ?? 'ACE');
+        if (!text.trim()) return null;
+        source = new PixelBuffer(text.length * 6 - 1, 7);
+        drawPixelTextCentered(source, text, 0, TATTOO_INKS.x);
+        if (id === 'ace') {
+          source.line(6, 0, 10, 6, TATTOO_INKS.r);
+          source.line(10, 0, 6, 6, TATTOO_INKS.r);
         }
+      } else return null;
+      const width = Math.min(slot === 'tattooChest' ? 33 : 25, source.w);
+      const height = source.h;
+      const left = Math.round(center.x - (width - 1) / 2);
+      const top = Math.round(center.y - (height - 1) / 2);
+      const grid = new PixelBuffer(PORTRAIT_SIZE, PORTRAIT_SIZE);
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const ink = source.get(Math.floor((x + .5) * source.w / width), y);
+        if (ink) grid.px(left + x, top + y, ink);
+      }
+      return grid.grid;
+    }
+
+    function canInkBody(body, index) {
+      return Boolean(body[index] && body[index] !== K);
+    }
+
+    function drawBodyTattoos(b, cfg, fit, body) {
+      for (const slot of TATTOO_SLOTS) {
+        const grid = bodyTattooGrid(cfg, slot, fit, body);
+        if (!grid) continue;
+        const resolve = createPartPixelResolver(cfg, cfg._faceSkinAt);
+        const dst = b.raster.grid;
+        grid.forEach((pixel, i) => {
+          if (!pixel || !canInkBody(body, i) || !dst[i]) return;
+          const ink = resolve(pixel, i);
+          if (ink) dst[i] = mixHex(dst[i], ink, .92);
+        });
       }
     }
 
     function drawBuiltInGarment(b, style, outfit, fit) {
       if (style === 'none') return;
+      if (style === 'underwear') {
+        const { bottom, mid, join, leftAt } = fit;
+        const top = join + Math.round((bottom - join) * .54);
+        for (let y = top; y <= bottom; y++) {
+          const left = Math.max(leftAt(y) + 1, Math.ceil(mid - fit.torsoHalf * .86));
+          for (let x = left; x <= bottom - left; x++) {
+            const edge = Math.min(x - left, bottom - left - x);
+            const color = y === top || edge === 0 ? K : y === top + 1 ? '#4D7A99' : edge < 4 ? '#1C284D' : '#343473';
+            b.raster.px(x, y, color);
+          }
+        }
+        return;
+      }
       const { bottom, join, leftAt, shoulderAt } = fit;
       const layer = new PixelBuffer(PORTRAIT_SIZE, PORTRAIT_SIZE);
       const light = mixHex(outfit.base, '#FFF8E4', .33);
@@ -4191,17 +4423,23 @@
     }
 
     function drawBodyAndNeck(b, cfg, skin, outfit, geo) {
-      const fit = getBodyFit(b, geo);
+      const fit = getActiveBodyFit(b, cfg, geo);
       const custom = !cfg._hideOutfit && getCustomPartRecord('outfit', cfg.outfit);
       // Older custom outfits may carry their own skin and shoulder outline.
       const neckOnly = custom && !custom.garmentOnly;
-      if (!cfg._hideBody && (neckOnly || !stampCustomLayer(b, 'body', cfg.face, cfg))) drawBodyBase(b, skin, fit, neckOnly);
+      if (!cfg._hideBody) {
+        const body = getBodyArtwork(b, cfg);
+        const visibleBody = neckOnly ? body.slice(0, (fit.join + 4) * PORTRAIT_SIZE) : body;
+        stampPartPixels(b, visibleBody, 'body', cfg);
+        drawBodyTattoos(b, cfg, fit, visibleBody);
+      }
       if (cfg._hideOutfit) return;
       drawGarmentLayer(b, cfg, outfit, fit);
     }
 
     function drawGarmentLayer(b, cfg, outfit, fit, adjustment = getBodyGarmentAdjust(cfg.face)) {
-      const style = cfg.outfit || 'tee';
+      const selected = cfg.outfit || 'tee';
+      const style = selected === 'none' && isFemalePortrait(cfg) ? 'underwear' : selected;
       const custom = getFittedTorsoGrid(b, cfg, 'outfit', style, adjustment);
       if (custom) {
         stampPartPixels(b, custom, 'outfit', cfg);
@@ -4428,7 +4666,7 @@
       for (const shape of outlines) b.fillPoly(shape, skin.s2 || skin.mid);
       for (const shape of pair(profile.rim)) b.fillPoly(shape, skin.base);
       for (const shape of pair(profile.hollow)) b.fillPoly(shape, skin.mid);
-      const earOut = outlineMode === 'gourmet' ? mixHex(skin.shadow, '#2D2235', 0.54) : K;
+      const earOut = faceOutlineCol({ outlineMode }, skin);
       for (const shape of outlines) b.strokePoly(shape, earOut, false);
       const [outerFold, bend, innerFold] = profile.fold.map(([x, y]) => point(x, y));
       b.symThinLine(...outerFold, ...bend, K);
@@ -4608,6 +4846,7 @@
     // --- Layer: Face Silhouette ---
     function faceOutlineCol(cfg, skin) {
       if (cfg.outlineMode !== 'gourmet') return K;
+      if (isLowValueSkin(skin)) return darkSkinInk(skin);
       // Rich crisp 1px colored contour matched in depth to hair outlines (warm deep cocoa-plum!)
       return mixHex(skin.shadow, '#2D2235', 0.58);
     }
@@ -5080,9 +5319,9 @@
       return '#' + [n(1), n(3), n(5)].map(v => c(v).toString(16).padStart(2, '0')).join('');
     }
     // Warm dark-brown nose ink derived from the current skin shadow (softer than pure black)
-    function noseInk(skin) { return mixHex(skin.shadow, '#5C3B47', 0.45); }
+    function noseInk(skin) { return isLowValueSkin(skin) ? darkSkinInk(skin) : mixHex(skin.shadow, '#5C3B47', 0.45); }
     // Darker, crisper nostril ink so nostrils read clearly against the softer nose-bridge shading!
-    function nostrilInk(skin) { return mixHex(skin.shadow, '#2D2235', 0.72); }
+    function nostrilInk(skin) { return isLowValueSkin(skin) ? darkSkinInk(skin) : mixHex(skin.shadow, '#2D2235', 0.72); }
 
     function stampMap(b, rows, x0, y0, pal, mirror = false) {
       const h = rows.length;
@@ -8042,6 +8281,26 @@
       }
     }
 
+    function keepDarkSkinOutlineContrast(grid, foreground, ramp, ink) {
+      const w = PORTRAIT_SIZE, gap = 11;
+      for (let i = 0; i < foreground.length; i++) {
+        const line = foreground[i];
+        if (line !== K && line !== ink) continue;
+        const x = i % w;
+        const adjacent = [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1];
+        let darkest = Infinity;
+        for (const j of adjacent) {
+          if (!grid[j] || !ramp.has(foreground[j])) continue;
+          if (hexBrightness(grid[j]) < gap) grid[j] = foreground[j];
+          darkest = Math.min(darkest, hexBrightness(grid[j]));
+        }
+        if (darkest === Infinity || hexBrightness(grid[i]) <= darkest - gap) continue;
+        const target = Math.max(0, darkest - gap - 1);
+        const brightness = hexBrightness(line);
+        grid[i] = brightness <= target ? line : mixHex(line, K, 1 - target / brightness);
+      }
+    }
+
     function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null,
       lighting = overrideBgHex === undefined ? getPortraitLighting(cfg) : null) {
       const faceSkinAt = createFaceSkinSampler(cfg);
@@ -8451,7 +8710,8 @@
       // Color the outline before compositing onto the background when that mode is selected.
       const outlineMode = cfg.outlineMode || DEFAULT_OUTLINE_MODE;
       // Lines drawn over skin (eyes, nose, mouth, neck, collar) use a soft skin line tone instead of the darkest one
-      const skinLine = mixHex(skin.mid, skin.shadow, 0.55);
+      const lowValueSkin = isLowValueSkin(skin);
+      const skinLine = lowValueSkin ? darkSkinInk(skin) : mixHex(skin.mid, skin.shadow, 0.55);
       const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
       const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines) : null;
       if (scratch && idle.dust) drawScratchDust(target, geo, idle.dust);
@@ -8508,6 +8768,7 @@
       applyPortraitRim(buf.raster, fgGrid, lighting, includeBorder);
       applyPortraitOptics(buf.raster, lighting, fgGrid, includeBorder);
       buf.applyRetroPalette(cfg.ditherMode || DEFAULT_DITHER_MODE, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]);
+      if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine);
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
@@ -8530,7 +8791,21 @@
       // Crop window [x, y, width, height = width] in the original part coordinates.
       let crop = [0, 0, 64];
 
-      if (catId === 'mane') {
+      if (TATTOO_SLOTS.includes(catId)) {
+        src.clear(skin.base);
+        const fit = getActiveBodyFit(src, testCfg);
+        const tattoo = bodyTattooGrid(testCfg, catId, fit, getBodyArtwork(src, testCfg));
+        const bounds = tattoo && findPixelBounds(tattoo);
+        if (bounds) {
+          stampPartPixels(src, tattoo, catId, testCfg);
+          const size = (Math.max(bounds.width, bounds.height) + 8) / 2;
+          const place = (start, dimension) => Math.max(0, Math.min(64 - size, (start + dimension / 2) / 2 - size / 2));
+          crop = [place(bounds.x, bounds.width), place(bounds.y, bounds.height), size];
+        } else {
+          src.thinLine(29, 57, 35, 51, '#94A3B8');
+          crop = [24, 46, 16];
+        }
+      } else if (catId === 'mane') {
         if (!stampCustomLayer(src, 'mane', partId, testCfg)) drawMinkMane(src, testCfg, hair, geo);
         drawFace(src, { ...testCfg, skinPattern: 'none' }, skin, geo);
         crop = [0, 4, 64, 60];
@@ -8644,8 +8919,8 @@
         }
       } else if (catId === 'outfit') {
         src.clear('#F8FAFC');
-        const fit = getBodyFit(src, geo);
-        if (partId === 'none') src.thinLine(30, 51, 34, 56, '#94A3B8');
+        const fit = getActiveBodyFit(src, testCfg, geo);
+        if (partId === 'none' && !isFemalePortrait(testCfg)) src.thinLine(30, 51, 34, 56, '#94A3B8');
         else drawGarmentLayer(src, testCfg, resolveOutfit(cfg.outfitColor), fit);
         crop = [0, 44, 64, 20];
       } else if (catId === 'wings') {
@@ -8841,7 +9116,7 @@
       const eyeP = resolveEye(cfg.eyeColor);
       const outfit = resolveOutfit(cfg.outfitColor);
       const CL = spRamp(outfit.base, { hi: 0.42, lt: 0.2 });
-      const female = state.gender === 'female';
+      const female = isFemalePortrait(cfg);
       const PT = spRamp(mixHex(outfit.dark, '#2E4470', 0.55));
       const SKIRT = spRamp(mixHex(outfit.base, outfit.dark, 0.45));
       const SH = spRamp(female ? '#8C2B3A' : '#4A4E6A');
@@ -8977,6 +9252,10 @@
 
       // ---------- outfit details ----------
       const torsoPx = (fn) => forEachGrp('torso', fn);
+      if (female && os === 'none') {
+        const underTop = spRamp('#343473');
+        torsoPx((x, y) => { if (y >= top + 1) reramp(x, y, underTop, 'torso'); });
+      }
       if (os === 'stripe') for (const g of ['torso', 'arm-1', 'arm1', 'armN', 'armF']) forEachGrp(g, (x, y) => { if ((y - top) % 2 === 1 && rampA[at(x, y)] === CL) reramp(x, y, INNER); });
       if (!female && os !== 'kimono') torsoPx((x, y) => { if (y === waist) reramp(x, y, spRamp('#4A3428')); });
       if (os === 'kimono') torsoPx((x, y) => { if (y === waist - 1 || y === waist) reramp(x, y, spRamp('#EADBB8')); });
@@ -9583,6 +9862,7 @@
     // 5. APP STATE & UI CONTROLLER
     // =========================================================================
     const DEFAULT_STATE = {
+      gender: 'male',
       face: 'luffy',
       eyes: 'luffy',
       eyebrows: 'auto',
@@ -9609,6 +9889,11 @@
       ears: 'human',
       earColor: 'black',
       skinPattern: 'none',
+      tattooChest: 'none',
+      tattooArm: 'none',
+      tattooArmSide: 'right',
+      tattooChestText: 'ACE',
+      tattooArmText: 'ACE',
       earring: 'none',
       wings: 'none',
       outfit: 'tee',
@@ -10118,6 +10403,8 @@
         earring: { palette: ['seg-earring'] },
         wings: { palette: [] },
         outfit: { palette: ['seg-outfit'] },
+        tattooChest: { palette: ['seg-body-tattoo'] },
+        tattooArm: { palette: ['seg-body-tattoo'] },
         outfit_color: { custom: 'outfit', palette: ['seg-outfit'] },
         style_bg: { partsSegs: ['seg-bg'], palette: ['seg-lighting', 'seg-shadow', 'solidBgControls', 'gradBgControls'] },
         style_filter: { partsSegs: ['seg-filter'], palette: ['seg-outline', 'seg-dither'] },
@@ -10129,6 +10416,23 @@
 
     const segParking = document.getElementById('segParking');
     const optionRow = document.getElementById('optionRow');
+    const tattooArmPlacement = document.getElementById('tattooArmPlacement');
+    const tattooArmSide = document.getElementById('tattooArmSide');
+    const tattooLetteringField = document.getElementById('tattooLetteringField');
+    const tattooLettering = document.getElementById('tattooLettering');
+    tattooArmSide.addEventListener('change', () => {
+      state.cfg.tattooArmSide = tattooArmSide.value;
+      updateMainPreview();
+      renderPartGrid();
+    });
+    tattooLettering.addEventListener('input', () => {
+      const slot = state.activeCategory;
+      if (!TATTOO_SLOTS.includes(slot)) return;
+      const text = cleanTattooText(tattooLettering.value);
+      if (tattooLettering.value !== text) tattooLettering.value = text;
+      state.cfg[slot + 'Text'] = text;
+      updateMainPreview();
+    });
     const chkNoseInFront = document.getElementById('chkNoseInFront');
     chkNoseInFront.addEventListener('change', () => {
       state.cfg.noseInFront = chkNoseInFront.checked;
@@ -10147,6 +10451,12 @@
         if (el) optionRow.appendChild(el);
       }
       chkNoseInFront.checked = state.cfg.noseInFront === true;
+      if (TATTOO_SLOTS.includes(ac)) {
+        tattooArmPlacement.classList.toggle('hidden', ac !== 'tattooArm' || hasCustomLayer(ac, state.cfg[ac]));
+        tattooArmSide.value = state.cfg.tattooArmSide === 'left' ? 'left' : 'right';
+        tattooLetteringField.classList.toggle('hidden', state.cfg[ac] !== 'lettering' || hasCustomLayer(ac, state.cfg[ac]));
+        tattooLettering.value = state.cfg[ac + 'Text'] ?? 'ACE';
+      }
       const eyeHeading = document.getElementById('eyeColorHeading');
       if (eyeHeading) eyeHeading.textContent = ac === 'glasses' ? '렌즈색' : '눈동자색';
       const syncBeardLabel = document.getElementById('syncBeardLabel');
@@ -10225,10 +10535,15 @@
       updateVisibleColorPanels();
       const drawKey = DRAW_OPTION_TABS[ac]?.key || ac;
       const canDraw = DRAWABLE_CATS.has(drawKey);
+      const tattoo = TATTOO_SLOTS.includes(ac);
       const btnNewP = document.getElementById('btnNewPart');
       const btnEditP = document.getElementById('btnEditPart');
       if (btnNewP) btnNewP.classList.toggle('hidden', !canDraw);
-      if (btnEditP) btnEditP.classList.toggle('hidden', !canDraw);
+      if (btnEditP) {
+        btnEditP.textContent = tattoo ? '타투 위치 수정' : '현재 파츠 수정';
+        btnEditP.classList.toggle('hidden', !canDraw || (tattoo && state.cfg[ac] === 'none'));
+      }
+      document.getElementById('btnImportTattoo').classList.toggle('hidden', !tattoo);
       document.getElementById('btnBodySheet').classList.toggle('hidden', ac !== 'face');
 
       const layout = getDockLayout(ac);
@@ -10295,7 +10610,7 @@
             renderCharacter(pb, p.cfg, true, false);
             pb.renderToCanvas(cv, false);
           }, () => {
-            state.cfg = { ...DEFAULT_STATE, hat: 'none', ...p.cfg, earColor: p.cfg.earColor || p.cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
+            state.cfg = { ...DEFAULT_STATE, hat: 'none', ...p.cfg, gender: state.gender, earColor: p.cfg.earColor || p.cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
             state.syncBeard = p.cfg.hairColor === p.cfg.beardColor;
             document.getElementById('chkSyncBeard').checked = state.syncBeard;
             state.name = p.name.replace('풍', ' MII');
@@ -10662,6 +10977,7 @@
 
       state.cfg = {
         ...DEFAULT_STATE,
+        gender: state.gender,
         face: pick(getVisibleParts('face')),
         eyes: pick(getVisibleParts('eyes')),
         eyelashes: state.gender === 'female' ? Math.floor(Math.random() * 3) : 0,
@@ -10727,7 +11043,7 @@
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
-      state.cfg = { ...DEFAULT_STATE };
+      state.cfg = { ...DEFAULT_STATE, gender: state.gender };
       state.syncBeard = true;
       document.getElementById('chkSyncBeard').checked = true;
       updateMainPreview();
@@ -10984,6 +11300,7 @@
       if (catId === 'body') {
         record.bodyFit = normalizeOutfitFit(part.bodyFit);
         record.garmentAdjust = normalizeGarmentAdjust(part.garmentAdjust);
+        record.sheetFit = part.sheetFit === true;
       }
       if (catId === 'outfit') {
         record.garmentOnly = part.garmentOnly === true;
@@ -11019,7 +11336,7 @@
       saveCustomPartsToStorage();
       const g = data.g === 'female' ? 'female' : 'male';
       if (state.gender !== g) setGender(g);
-      state.cfg = { ...DEFAULT_STATE, ...data.c };
+      state.cfg = { ...DEFAULT_STATE, ...data.c, gender: g };
       state.cfg.colorFilter = resolveColorFilter(state.cfg.colorFilter).id;
       if (state.cfg.scar === 'clown') {
         state.cfg.nose = 'clown';
@@ -11157,7 +11474,7 @@
         btnGenderFemale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-bold bg-pink-500 text-white cursor-pointer transition';
         btnGenderMale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
         if (state.activeCategory === 'beard') state.activeCategory = 'face';
-        state.cfg = { ...DEFAULT_STATE, hat: 'none', ...FEMALE_PRESETS[0].cfg, earColor: FEMALE_PRESETS[0].cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
+        state.cfg = { ...DEFAULT_STATE, hat: 'none', ...FEMALE_PRESETS[0].cfg, gender: g, earColor: FEMALE_PRESETS[0].cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
         state.name = 'NAMI MII';
         state.bounty = '366,000,000-';
       }
@@ -11196,6 +11513,15 @@
     const edSwatches = document.getElementById('editorSwatches');
     const edSkinSwatches = document.getElementById('editorSkinSwatches');
     const edOutfitMode = document.getElementById('editorOutfitMode');
+    const outfitHueEls = {
+      pick: document.getElementById('btnEditorOutfitHuePick'),
+      hint: document.getElementById('editorOutfitHueHint'),
+      controls: document.getElementById('editorOutfitHueControls'),
+      color: document.getElementById('editorOutfitHueColor'),
+      angle: document.getElementById('editorOutfitHueAngle'),
+      value: document.getElementById('editorOutfitHueValue'),
+      apply: document.getElementById('btnEditorApplyOutfitHue')
+    };
     const bodyGarmentGuide = document.getElementById('editorBodyGarmentGuide');
     const bodyGarmentSample = document.getElementById('bodyGarmentSample');
     const chkBodyGarmentGuide = document.getElementById('chkBodyGarmentGuide');
@@ -11210,6 +11536,9 @@
     const chkEdGhost = document.getElementById('chkEditorGhost');
     const chkEdGrid = document.getElementById('chkEditorGrid');
     const chkEdAbove = document.getElementById('chkEditorAbove');
+    const chkEdTattooAbove = document.getElementById('chkEditorTattooAbove');
+    const edModalSub = document.getElementById('editorModalSub');
+    const edDefaultSubtitle = edModalSub.textContent;
     const btnEdOverwrite = document.getElementById('btnEditorSaveOverwrite');
     const btnEdSaveNew = document.getElementById('btnEditorSaveNew');
     const btnEdResetBuiltIn = document.getElementById('btnEditorResetBuiltIn');
@@ -11235,6 +11564,8 @@
       { key: 'hatback',  label: '모자 (뒤)', cat: null },
       { key: 'hairback', label: '뒷머리',    cat: null },
       { cat: 'body', hide: { _hideBody: true } },
+      { cat: 'tattooChest', hide: { tattooChest: 'none' } },
+      { cat: 'tattooArm', hide: { tattooArm: 'none' } },
       { cat: 'outfit', hide: { _hideOutfit: true } },
       { cat: 'mane', hide: { mane: 'none' } },
       { key: 'ears',     label: '귀',        cat: 'ears',     hide: { ears: 'human' } },
@@ -11274,6 +11605,7 @@
       importMirrorFrom: '',
       editingPartId: null,
       torsoEdit: null,
+      outfitHue: null,
       sampleFaceSkin: null,
       pupilBaseSize: 'normal',
       earPlacement: normalizeFaceEarPlacement(),
@@ -11282,6 +11614,7 @@
       get layer() { return this.layers[this.activeLayer]; },
       get grid() { return this.layer.grid; },
       ghostGrid: null,
+      tattooBody: null,
       middleGrid: null,
       undoStack: [],
       keepAspect: true,
@@ -11336,6 +11669,7 @@
     // below: the character without this layer and without anything stacked above it; above: only the layers above it
     function renderLayerGhosts(catId) {
       const base = { ...state.cfg, bg: 'white', shadowMode: 'none', ditherMode: 'none', colorFilter: 'none' };
+      const tattoo = TATTOO_SLOTS.includes(catId);
       if (catId === 'body') base._hideOutfit = true;
       if (SPLIT_LAYER_PARTS.has(catId)) {
         const preview = { part: catId };
@@ -11354,11 +11688,11 @@
       const withSelfHidden = { ...base, ...self };
       const allHidden = { ...withSelfHidden };
       layers.forEach((l, i) => { if (i > idx && l.hide) Object.assign(allHidden, l.hide); });
-      const render = (cfg, bg = '#FFFFFF') => { const g = new PortraitBuffer(); renderCharacter(g, cfg, false, false, bg); return g.raster.grid; };
+      const render = (cfg, bg = tattoo ? null : '#FFFFFF') => { const g = new PortraitBuffer(); renderCharacter(g, cfg, false, false, bg); return g.raster.grid; };
       if (catId === 'bg') return { below: null, above: render(base, null) };
       const below = render(allHidden);
       const full = render(withSelfHidden);
-      const above = full.map((c, i) => (c && c !== below[i] && c !== '#FFFFFF' ? c : null));
+      const above = full.map((c, i) => (c && c !== below[i] && (tattoo || c !== '#FFFFFF') ? c : null));
       return { below, above };
     }
 
@@ -11466,15 +11800,16 @@
         draw(without, { ...tCfg, ...baseline });
         return buf.raster.grid.map((color, i) => color === without.raster.grid[i] ? null : color);
       };
-      if (catId === 'body') {
-        drawBodyBase(buf, {
-          base: '@skin/base', light: '@skin/light', s1: '@skin/shade', s2: '@skin/deep'
-        }, getBodyFit(buf, geo));
-      } else if (catId === 'face') drawFace(buf, tCfg, skin, getFaceGeo(partId, state.cfg.jawSize || 0));
+      if (catId === 'body') return bodySheetGrid(bodySheetFor(state.cfg)).slice();
+      if (TATTOO_SLOTS.includes(catId)) {
+        const fit = getActiveBodyFit(buf, tCfg, geo);
+        return bodyTattooGrid(tCfg, catId, fit, getBodyArtwork(buf, tCfg))?.slice() || buf.raster.grid;
+      }
+      else if (catId === 'face') drawFace(buf, tCfg, skin, getFaceGeo(partId, state.cfg.jawSize || 0));
       else if (catId === 'eyes') drawEyes(buf, tCfg, skin, eyeCol, false);
       else if (catId === 'makeup') drawEyeMakeup(buf, tCfg, skin);
       else if (catId === 'bg') drawThemedBackground(buf, partId, 0, tCfg);
-      else if (catId === 'outfit') drawBuiltInGarment(buf, partId, resolveOutfit(tCfg.outfitColor), getBodyFit(buf, geo));
+      else if (catId === 'outfit') drawBuiltInGarment(buf, partId, resolveOutfit(tCfg.outfitColor), getActiveBodyFit(buf, tCfg, geo));
       else if (catId === 'skinPattern') return captureDifference((target, cfg) => drawFace(target, cfg, skin, geo), { skinPattern: 'none' });
       else if (catId === 'pupilStyle') return captureDifference((target, cfg) => drawEyes(target, cfg, skin, eyeCol), { pupilStyle: 'none' });
       else if (catId === 'eyelashes') return captureDifference((target, cfg) => drawEyes(target, cfg, skin, eyeCol), { eyelashes: 0 });
@@ -11539,7 +11874,62 @@
       renderEditorCanvas();
     }
 
+    function outfitHueDraft() {
+      const draft = edState.outfitHue;
+      return edState.catId === 'outfit' && !edState.importImg && draft && draft.layer === edState.layer && draft.layer.visible ? draft : null;
+    }
+
+    function previewOutfitHue(grid, draft, color) {
+      if (!draft || color === draft.source) return grid;
+      const result = grid.slice();
+      const { x, y, width, height } = draft.bounds;
+      for (let row = y; row < y + height; row++) {
+        for (let col = x; col < x + width; col++) {
+          const i = row * PORTRAIT_SIZE + col;
+          if (grid[i]?.toUpperCase() === draft.source) result[i] = color;
+        }
+      }
+      return result;
+    }
+
+    function pickOutfitHue(x, y) {
+      const bounds = edState.selection || { x: 0, y: 0, width: PORTRAIT_SIZE, height: PORTRAIT_SIZE };
+      if (x < bounds.x || x >= bounds.x + bounds.width || y < bounds.y || y >= bounds.y + bounds.height) return;
+      const source = edState.grid[y * PORTRAIT_SIZE + x]?.toUpperCase();
+      if (!/^#[0-9A-F]{6}$/.test(source || '') || shiftHexHue(source, 120) === source) {
+        showToast('현재 의상 레이어에서 채도가 있는 색을 찍어 주세요.');
+        return;
+      }
+      edState.outfitHue = { layer: edState.layer, source, bounds };
+      outfitHueEls.angle.value = 0;
+      setEditorTool('pen');
+    }
+
+    function applyOutfitHue() {
+      const draft = outfitHueDraft();
+      if (!draft) return;
+      const color = shiftHexHue(draft.source, outfitHueEls.angle.valueAsNumber);
+      const grid = previewOutfitHue(edState.grid, draft, color);
+      edState.outfitHue = null;
+      if (grid !== edState.grid) replaceEditorLayerGrid(grid);
+      else renderEditorCanvas();
+    }
+
     function renderEditorCanvas() {
+      const hue = outfitHueDraft();
+      const hueColor = hue ? shiftHexHue(hue.source, outfitHueEls.angle.valueAsNumber) : null;
+      if (edState.catId === 'outfit') {
+        const picking = edState.tool === 'outfit-hue-pick';
+        outfitHueEls.pick.disabled = Boolean(edState.importImg) || !edState.layer?.visible || !edState.grid.some(Boolean);
+        outfitHueEls.pick.setAttribute('aria-pressed', String(picking));
+        outfitHueEls.hint.classList.toggle('hidden', !picking);
+        outfitHueEls.controls.classList.toggle('hidden', !hue);
+        outfitHueEls.apply.disabled = !hue || hueColor === hue.source;
+        if (hue) {
+          outfitHueEls.color.style.backgroundColor = hueColor;
+          outfitHueEls.value.value = outfitHueEls.angle.value + '°';
+        }
+      }
       edPupilLink.classList.toggle('hidden', edState.catId !== 'eyes' || Boolean(edState.importImg));
       btnEdRebuildEyeMask.disabled = edState.catId !== 'eyes' || !edState.layer?.visible || !edState.grid.some(Boolean);
       const [vx, vy, vSize] = getEditorViewport();
@@ -11554,24 +11944,8 @@
         }
       }
 
-      if (chkEdGhost.checked && edState.ghostGrid) {
-        edCtx.save();
-        edCtx.globalAlpha = 0.35;
-        for (let py = 0; py < vSize; py++) {
-          const gy = vy + py;
-          for (let px = 0; px < vSize; px++) {
-            const gx = vx + px;
-            const col = edState.ghostGrid[gy * PORTRAIT_SIZE + gx];
-            if (!col) continue;
-            edCtx.fillStyle = col;
-            edCtx.fillRect(Math.floor(px * cell), Math.floor(py * cell), Math.ceil(cell), Math.ceil(cell));
-          }
-        }
-        edCtx.restore();
-      }
-
       const resolvePixel = createPartPixelResolver(state.cfg, edState.sampleFaceSkin);
-      const drawOverlay = (grid, alpha, coverage = null, opaqueOver = null) => {
+      const drawOverlay = (grid, alpha, coverage = null, opaqueOver = null, surface = null) => {
         edCtx.save();
         edCtx.globalAlpha = alpha;
         for (let py = 0; py < vSize; py++) {
@@ -11583,12 +11957,16 @@
             if (!col) continue;
             if (coverage) coverage[i] = 1;
             if (opaqueOver) edCtx.globalAlpha = opaqueOver[i] ? 1 : alpha;
+            if (surface) edCtx.globalAlpha = canInkBody(surface, i) ? alpha : alpha * .25;
             edCtx.fillStyle = col;
             edCtx.fillRect(Math.floor(px * cell), Math.floor(py * cell), Math.ceil(cell), Math.ceil(cell));
           }
         }
         edCtx.restore();
       };
+      const tattooBody = edState.tattooBody;
+      if ((tattooBody || chkEdGhost.checked) && edState.ghostGrid) drawOverlay(edState.ghostGrid, tattooBody ? 1 : .35);
+      const drawArtwork = (grid, alpha, coverage) => drawOverlay(grid, alpha, coverage, null, tattooBody);
       let earGuide = null;
       let earsInFront = false;
       if (edState.catId === 'face') {
@@ -11612,8 +11990,11 @@
         edState.layers.forEach((layer, i) => {
           if (depth && drawingLayerDepth(layer) !== depth) return;
           const selected = i === edState.activeLayer;
-          if (layer.visible && !(selected && bodyImport)) drawOverlay(selected && moved ? moved.grid : layer.grid, 1, coverage);
-          if (depth && selected && edState.importPreview) drawOverlay(edState.importPreview, 0.9, coverage);
+          if (layer.visible && !(selected && bodyImport)) {
+            const grid = selected && moved ? moved.grid : layer.grid;
+            drawArtwork(selected ? previewOutfitHue(grid, hue, hueColor) : grid, 1, coverage);
+          }
+          if (depth && selected && edState.importPreview) drawArtwork(edState.importPreview, 0.9, coverage);
         });
       };
       const coverage = edState.middleGrid && chkEdAbove.checked ? new Uint8Array(PORTRAIT_SIZE ** 2) : null;
@@ -11625,7 +12006,7 @@
         drawLayers('front', coverage);
       } else {
         drawLayers();
-        if (edState.importPreview) drawOverlay(edState.importPreview, bodyImport ? 1 : 0.9);
+        if (edState.importPreview) drawArtwork(edState.importPreview, bodyImport ? 1 : 0.9);
       }
       if (edState.catId === 'body') {
         for (const { key, input, output } of bodyGarmentControls) {
@@ -11637,7 +12018,7 @@
         if (style && chkBodyGarmentGuide.checked) {
           const guide = new PortraitBuffer();
           const cfg = { ...state.cfg, outfit: style };
-          const fit = getBodyFit(guide, getFaceGeo(cfg.face, cfg.jawSize || 0));
+          const fit = getActiveBodyFit(guide, cfg);
           drawGarmentLayer(guide, cfg, resolveOutfit(cfg.outfitColor), fit, readBodyGarmentAdjust());
           drawOverlay(guide.raster.grid, .8);
         }
@@ -11657,7 +12038,9 @@
         }
       }
       if (earGuide && earsInFront) drawOverlay(earGuide.raster.grid, 1);
-      if (chkEdAbove.checked && edState.aboveGrid) drawOverlay(edState.aboveGrid, 0.55, null, coverage);
+      if ((tattooBody ? chkEdTattooAbove.checked : chkEdAbove.checked) && edState.aboveGrid) {
+        drawOverlay(edState.aboveGrid, tattooBody ? 1 : .55, null, coverage);
+      }
 
       if (chkEdGrid.checked && cell >= 4) {
         edCtx.strokeStyle = 'rgba(255,255,255,0.08)';
@@ -11826,6 +12209,7 @@
       if (!DRAWABLE_CATS.has(catId)) return;
       markInteract();
       const body = catId === 'body';
+      const tattoo = TATTOO_SLOTS.includes(catId);
       const label = body ? '몸 클린시트' : tab?.label || CATEGORIES.find(c => c.id === catId).label;
       const curPartId = body ? state.cfg.face
         : catId === 'pupilStyle' ? effectivePupilStyle(state.cfg.pupilStyle, state.cfg.eyes) : state.cfg[catId];
@@ -11835,12 +12219,21 @@
       edState.sampleFaceSkin = catId === 'face' ? null : createFaceSkinSampler(state.cfg);
       if (!edState.sampleFaceSkin && edState.color === FACE_SKIN_COVER) edState.color = '@skin/base';
       edState.editingPartId = mode === 'edit' ? curPartId : null;
+      edState.outfitHue = null;
       edState.undoStack = [];
       edState.selection = null;
       edState.transformDrag = null;
       edRotationAngle.value = '0';
       edState.zoomed = Boolean(EDITOR_ZOOM_BOX[catId] && EDITOR_ZOOM_BOX[catId][2] < 128);
       chkEdMirror.checked = ['face', 'eyes', 'eyebrows', 'glasses', 'ears', 'earring', 'pupilStyle', 'eyelashes', 'makeup', 'horns', 'jawArmor'].includes(catId);
+      edState.tattooBody = tattoo ? getBodyArtwork(new PortraitBuffer(), state.cfg) : null;
+      chkEdTattooAbove.checked = false;
+      document.getElementById('editorGhostOption').classList.toggle('hidden', tattoo);
+      document.getElementById('editorAboveOption').classList.toggle('hidden', tattoo);
+      document.getElementById('editorTattooAboveOption').classList.toggle('hidden', !tattoo);
+      edModalSub.textContent = tattoo
+        ? '몸 위로 타투를 끌어 놓으세요. 피부 밖으로 나간 부분은 연하게 표시되고 저장 후 가려져요.'
+        : edDefaultSubtitle;
       const ghosts = renderLayerGhosts(catId);
       edState.ghostGrid = ghosts.below;
       edState.middleGrid = ghosts.middle || null;
@@ -11852,7 +12245,10 @@
       if (body || catId === 'outfit') {
         const b = new PortraitBuffer();
         const cfg = state.cfg;
-        edState.torsoEdit = { fit: outfitFitReference(getBodyFit(b, getFaceGeo(cfg.face, cfg.jawSize || 0))) };
+        edState.torsoEdit = {
+          fit: outfitFitReference(getActiveBodyFit(b, cfg)),
+          sheetFit: body && (!record || record.sheetFit === true)
+        };
       }
       edOutfitMode.classList.toggle('hidden', catId !== 'outfit');
       bodyGarmentGuide.classList.toggle('hidden', !body);
@@ -11886,7 +12282,7 @@
           name: names[i], visible: true, depth, grid: captureExistingPartPixels(catId, source, depth)
         }));
       } else {
-        edState.layers = [{ name: '레이어 1', visible: true, grid: captureExistingPartPixels(catId, source) }];
+        edState.layers = [{ name: body ? bodySheetFor(state.cfg).name : '레이어 1', visible: true, grid: captureExistingPartPixels(catId, source) }];
       }
       edState.activeLayer = edState.layers.length - 1;
       document.getElementById('editorLayerList').scrollTop = 0;
@@ -11905,7 +12301,7 @@
       btnEdResetBuiltIn.classList.toggle('hidden', !(canOverwrite && isOverriddenBuiltIn(catId, curPartId)));
       btnEdDeleteCustom.classList.toggle('hidden', !(canOverwrite && isCustomAddedPart(catId, curPartId)));
 
-      setEditorTool('pen');
+      setEditorTool(tattoo && mode === 'edit' ? 'move' : 'pen');
       setEditorBrushSize(1);
       renderEditorSwatches();
       edModal.classList.remove('hidden');
@@ -12129,6 +12525,7 @@
         return;
       }
       if (!edState.layer.visible) { showToast('선택한 레이어를 표시한 뒤 그려 주세요.'); return; }
+      if (edState.tool === 'outfit-hue-pick') { pickOutfitHue(gx, gy); return; }
       if (edState.tool === 'skin-link') { linkEditorSkinColor(gx, gy); return; }
       pushEditorUndo();
       if (edState.tool === 'fill') {
@@ -12218,6 +12615,9 @@
     });
     document.querySelectorAll('.ed-size-btn').forEach(b => b.addEventListener('click', () => setEditorBrushSize(Number(b.dataset.edSize))));
     btnEdLinkSkin.addEventListener('click', () => setEditorTool(edState.tool === 'skin-link' ? 'pen' : 'skin-link'));
+    outfitHueEls.pick.addEventListener('click', () => setEditorTool(edState.tool === 'outfit-hue-pick' ? 'pen' : 'outfit-hue-pick'));
+    outfitHueEls.angle.addEventListener('input', renderEditorCanvas);
+    outfitHueEls.apply.addEventListener('click', applyOutfitHue);
     edColorInput.addEventListener('input', (e) => {
       edState.color = e.target.value;
       if (edState.tool === 'skin-link') setEditorTool('pen');
@@ -12227,6 +12627,7 @@
     chkEdGhost.addEventListener('change', renderEditorCanvas);
     chkEdGrid.addEventListener('change', renderEditorCanvas);
     chkEdAbove.addEventListener('change', renderEditorCanvas);
+    chkEdTattooAbove.addEventListener('change', renderEditorCanvas);
     faceEarEls.visible.addEventListener('change', renderEditorCanvas);
     for (const control of [faceEarEls.gap, faceEarEls.y, faceEarEls.angle, faceEarEls.size, faceEarEls.order]) {
       control.addEventListener('input', renderEditorCanvas);
@@ -12307,7 +12708,7 @@
       impEls.mode.value = catId === 'outfit' ? 'original' : ['original', 'auto', 'rgb', 'match'].includes(saved?.mode) ? saved.mode : catId === 'face' ? 'auto' : 'original';
       impEls.material.value = Object.hasOwn(IMPORT_MATERIALS, saved?.material) ? saved.material : PART_IMPORT_MATERIALS[catId] || 'neutral';
       impEls.shading.checked = saved?.shading !== false;
-      impEls.outline.checked = saved?.outline ?? (catId !== 'outfit');
+      impEls.outline.checked = saved?.outline ?? (catId !== 'outfit' && !TATTOO_SLOTS.includes(catId));
       for (const { key, hex } of IMPORT_COLOR_ROLES) roleFields.get(key).value = saved?.codes?.[key] || hex;
     }
 
@@ -12647,6 +13048,7 @@
       }
       let local;
       const body = edState.catId === 'body';
+      const tattoo = TATTOO_SLOTS.includes(edState.catId);
       const eyeMask = edState.catId === 'eyes' && impEls.eyeMask.checked;
       if (edState.catId === 'outfit' || (body && !assisted)) {
         const skin = body ? resolvePartMaterial('skin', { skin: 'oda' }) : null;
@@ -12668,12 +13070,12 @@
         local = new Array(tw * th).fill(null);
         opaque.forEach((cell, i) => {
           const color = toHex(cents[asg[i]]);
-          local[cell] = color === K && !eyeMask ? '#0A0A0A' : color;
+          local[cell] = color === K && !eyeMask && !tattoo ? '#0A0A0A' : color;
         });
       }
       if (eyeMask) local = buildImportedEyeMask(local, cellPx, tw);
       if (body && edState.importCanvasAligned && tw === PORTRAIT_SIZE && th === PORTRAIT_SIZE) {
-        local = fitImportedBody(local, getBodyFit(new PortraitBuffer(), getFaceGeo(state.cfg.face, state.cfg.jawSize || 0)));
+        local = fitImportedBody(local, getActiveBodyFit(new PortraitBuffer(), state.cfg));
       }
       const ink = findPixelBounds(local, { x: 0, y: 0, width: tw, height: th }, tw);
       const coloredPupil = matchColors && state.cfg.outlineMode === 'gourmet' && settings.material === 'eye' && edState.catId === 'pupilStyle';
@@ -12735,6 +13137,11 @@
         edState.importCentered = edState.catId === 'face' && impEls.mode.value !== 'original';
         const torsoLayer = body || edState.catId === 'outfit';
         const eyeLayer = edState.catId === 'eyes';
+        const tattooSlot = TATTOO_SLOTS.includes(edState.catId) ? edState.catId : null;
+        if (tattooSlot && d.data.some((value, i) => i % 4 === 3 && value < 128)) {
+          edState.importPreviousBg = impEls.bg.checked;
+          impEls.bg.checked = false;
+        }
         const square = sourceWidth === im.height;
         impEls.sheetPosition.classList.toggle('hidden', !(torsoLayer || eyeLayer) || !square);
         // default placement: fill the current layer's zoom box
@@ -12742,9 +13149,10 @@
         let size = Math.max(8, Math.min(128, Math.round(bs * 0.8)));
         if (torsoLayer) {
           const cfg = state.cfg;
-          const fit = getBodyFit(new PortraitBuffer(), getFaceGeo(cfg.face, cfg.jawSize || 0));
+          const fit = getActiveBodyFit(new PortraitBuffer(), cfg);
           size = Math.min(PORTRAIT_SIZE, Math.round(fit.torsoHalf * 2 + 1));
         }
+        if (tattooSlot) size = tattooSlot === 'tattooArm' ? 14 : 20;
         impEls.size.value = size;
         impEls.x.value = Math.round(bx + (bs - size) / 2);
         impEls.y.value = Math.round(by + (bs - size) / 2);
@@ -12765,6 +13173,16 @@
           const eyeY = opening ? 59 - opening.y - (opening.height - 1) / 2 : by + (bs - height) / 2;
           impEls.y.value = torsoLayer ? PORTRAIT_SIZE - height : Math.round(eyeY);
           placeImportRaster();
+        }
+        if (tattooSlot && edState.importRaster) {
+          const b = new PortraitBuffer(), cfg = state.cfg;
+          const center = bodyTattooCenter(cfg, tattooSlot, getActiveBodyFit(b, cfg), getBodyArtwork(b, cfg));
+          if (center) {
+            const { width, height } = edState.importRaster;
+            impEls.x.value = Math.round(center.x - (width - 1) / 2);
+            impEls.y.value = Math.round(center.y - (height - 1) / 2);
+            placeImportRaster();
+          }
         }
       };
       im.onerror = () => {
@@ -12925,6 +13343,10 @@
     });
     document.getElementById('btnCloseEditor').addEventListener('click', () => edModal.classList.add('hidden'));
     document.getElementById('btnNewPart').addEventListener('click', () => openPartEditor('new'));
+    document.getElementById('btnImportTattoo').addEventListener('click', () => {
+      openPartEditor('new');
+      impEls.file.click();
+    });
     document.getElementById('btnEditPart').addEventListener('click', () => openPartEditor('edit'));
     document.getElementById('btnBodySheet').addEventListener('click', () => openPartEditor('edit', 'body'));
     for (const { input } of bodyGarmentControls) {
@@ -12958,12 +13380,14 @@
       const body = edState.catId === 'body';
       const art = torso.source && JSON.stringify(drawing.layers) === torso.opening
         ? torso.source : { ...drawing, [body ? 'bodyFit' : 'garmentFit']: torso.fit };
-      return body ? { ...art, garmentAdjust: readBodyGarmentAdjust() } : { ...art, garmentOnly: chkEdGarmentOnly.checked };
+      return body ? { ...art, sheetFit: torso.sheetFit, garmentAdjust: readBodyGarmentAdjust() } : { ...art, garmentOnly: chkEdGarmentOnly.checked };
     }
 
     btnEdSaveNew.addEventListener('click', () => {
       const catId = edState.catId;
       if (catId === 'body') return;
+      if (TATTOO_SLOTS.includes(catId) && edState.importImg && !applyEditorImport()) return;
+      if (catId === 'outfit') applyOutfitHue();
       const label = DRAW_OPTIONS[catId]?.label || CATEGORIES.find(c => c.id === catId).label;
       const name = (edNameInput.value || '').trim() || `내 ${label}`;
       const id = `custom_${crypto.randomUUID?.() || `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`}`;
@@ -12983,7 +13407,8 @@
       const catId = edState.catId;
       const partId = edState.editingPartId;
       if (!partId || partId === 'none') return;
-      if (catId === 'body' && edState.importImg && !applyEditorImport()) return;
+      if ((catId === 'body' || TATTOO_SLOTS.includes(catId)) && edState.importImg && !applyEditorImport()) return;
+      if (catId === 'outfit') applyOutfitHue();
       const name = (edNameInput.value || '').trim();
       const meta = catId === 'face' ? { skin: state.cfg.skin, earPlacement: edState.earPlacement } : {};
       if (catId === 'pupilStyle') meta.pupilBaseSize = edState.pupilBaseSize;

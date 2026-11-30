@@ -81,6 +81,29 @@
     }
     .seg { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .seg + .seg { border-left: 1px solid #334155; padding-left: 8px; }
+    #optionRow:has(> #seg-lighting) {
+      height: auto;
+      max-height: 35dvh;
+      flex-wrap: wrap;
+      padding-block: .5rem;
+      overflow-y: auto;
+    }
+    #seg-lighting {
+      display: grid;
+      flex-basis: 100%;
+      min-width: 0;
+      gap: .375rem .75rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #seg-lighting > .lighting-heading { grid-column: 1 / -1; }
+    #seg-lighting label {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) 2.2rem;
+      align-items: center;
+      gap: .3rem;
+      min-width: 0;
+    }
+    #seg-lighting input { width: 100%; min-width: 0; }
     .seg.hidden { display: none; }
     .part-strip-scroll {
       scrollbar-width: thin;
@@ -384,6 +407,7 @@
     <div id="seg-bangs" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">앞머리</span><div id="bangsButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
     <div id="seg-goggles" class="seg"><label class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer select-none"><input id="chkForeheadGoggles" type="checkbox" class="accent-amber-500" /><span>이마 고글</span></label></div>
     <div id="seg-beard" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">수염색</span><div id="beardSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
+    <div id="seg-glasses-color" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">안경색</span><div id="glassesSwatches" class="flex flex-nowrap items-center gap-2"></div><button type="button" id="glassesOriginal" class="text-xs shrink-0">원래 색</button></div>
     <div id="seg-eye" class="seg"><span id="eyeColorHeading" class="text-[10px] font-bold text-slate-400 shrink-0">눈동자색</span><div id="eyeSwatches" class="flex flex-nowrap items-center gap-2"></div></div>
     <div id="seg-pupilsize" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">크기</span><div id="pupilSizeButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
     <div id="seg-pupilshine" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">반짝임</span><div id="pupilShineButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
@@ -411,6 +435,12 @@
       <span class="text-[10px] font-bold text-slate-400 shrink-0">아래</span>
       <input id="inputGradBot" type="color" value="#FFD0DC" class="w-7 h-7 rounded border border-slate-600 bg-transparent cursor-pointer" />
       <div id="gradQuickPresets" class="flex flex-nowrap gap-1"></div></div>
+    <div id="seg-lighting" class="seg" role="group" aria-labelledby="portraitLightingHeading">
+      <div class="lighting-heading flex items-center justify-between gap-2">
+        <span id="portraitLightingHeading" class="text-xs font-semibold text-slate-200">조명</span>
+        <button id="resetPortraitLighting" type="button" class="rounded-md border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800 disabled:opacity-40">테마 기본값</button>
+      </div>
+    </div>
     <div id="seg-shadow" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">그림자 빛</span><div id="shadowModeButtons" class="flex flex-nowrap items-center gap-1.5"></div></div>
     <div id="seg-outline" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">윤곽선</span><div id="outlineModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="outlineModeDesc" class="hidden"></span></div>
     <div id="seg-dither" class="seg"><span class="text-[10px] font-bold text-slate-400 shrink-0">디더링</span><div id="ditherModeButtons" class="flex flex-nowrap items-center gap-1.5"></div><span id="ditherModeDesc" class="hidden"></span></div>
@@ -543,7 +573,7 @@
 
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-semibold text-slate-300">색상 (검정=#000000 자동 컬러윤곽선)</span>
+              <span class="text-[11px] font-semibold text-slate-300">색상 (윤곽선 #000000)</span>
               <input id="editorColorInput" type="color" value="#000000" class="w-6 h-6 rounded border border-slate-600 bg-transparent cursor-pointer" title="직접 색상 선택" />
             </div>
             <div id="editorSwatches" class="flex flex-wrap gap-1.5"></div>
@@ -615,7 +645,7 @@
               <label class="flex items-center gap-2"><span class="w-14 shrink-0">세로 위치</span><input id="impY" type="range" min="-64" max="128" value="40" class="flex-1 accent-amber-500" /></label>
               <p class="text-slate-400">가이드 모서리로 크기를 조절하고 안쪽을 끌어 위치를 옮기세요.</p>
               <label id="impOriginalColors" class="flex items-center gap-2"><span class="w-14 shrink-0">색 수</span><input id="impColors" type="range" min="3" max="24" value="10" class="flex-1 accent-amber-500" /></label>
-              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpOutline" type="checkbox" checked class="accent-amber-500" />윤곽선 넣기 (자동 컬러윤곽선)</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkImpOutline" type="checkbox" checked class="accent-amber-500" />윤곽선 넣기 (기본 #000000)</label>
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <button id="btnImpCenter" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">캔버스 중앙 정렬</button>
                 <label class="inline-flex items-center gap-1">대칭 복사
@@ -780,9 +810,10 @@
       { id: 'atkinson', name: '아킨슨',       desc: '매킨토시풍 고대비 6/8 확산' }
     ];
 
+    const DEFAULT_OUTLINE_MODE = 'classic';
     const OUTLINE_MODES = [
-      { id: 'gourmet', name: '컬러 윤곽선', desc: '파츠 색에 맞춘 부드러운 컬러 윤곽선' },
-      { id: 'classic', name: '클래식 검정', desc: '선명한 1px 검정 윤곽선' }
+      { id: DEFAULT_OUTLINE_MODE, name: '클래식 검정', desc: '선명한 1px 검정 윤곽선 (#000000)' },
+      { id: 'gourmet', name: '컬러 윤곽선', desc: '파츠 색에 맞춘 부드러운 컬러 윤곽선' }
     ];
 
     // Color values and credits from https://www.spritefusion.com/pixel-art-color-palettes
@@ -1112,6 +1143,33 @@
       { id: 'trans',    name: '투명',            hex: null }
     ];
 
+    const PORTRAIT_LIGHT_STRENGTHS = [
+      ['rim', '림라이트'], ['bloom', '블룸'], ['rays', '빛줄기'], ['flare', '렌즈 플레어']
+    ];
+    const PORTRAIT_LIGHT_PRESETS = {
+      sky:      { x: 94,  y: 19, color: '#E3FAFF', radius: 39, rim: 60, bloom: 52, rays: 32, flare: 24 },
+      wanted:   { x: 23,  y: 19, color: '#FFE7B7', radius: 43, rim: 45, bloom: 32, rays: 15, flare: 8 },
+      sunset:   { x: 106, y: 76, color: '#FFDD8E', radius: 46, rim: 83, bloom: 84, rays: 65, flare: 70 },
+      gbc:      { x: 18,  y: 18, color: '#B9D8FF', radius: 35, rim: 74, bloom: 57, rays: 30, flare: 33 },
+      solid:    { x: 93,  y: 20, color: '#F5F9FF', radius: 39, rim: 48, bloom: 32, rays: 20, flare: 12 },
+      gradient: { x: 69,  y: 13, color: '#DBF4FF', radius: 47, rim: 56, bloom: 45, rays: 24, flare: 18 }
+    };
+
+    function getPortraitLighting(cfg, bg = cfg.bg || 'sky') {
+      if (bg === 'trans') return null;
+      const preset = Object.hasOwn(PORTRAIT_LIGHT_PRESETS, bg) ? PORTRAIT_LIGHT_PRESETS[bg] : PORTRAIT_LIGHT_PRESETS.solid;
+      const light = { ...preset };
+      const customTint = bg === 'solid' ? cfg.solidBgColor : bg === 'gradient' ? cfg.gradTopColor : null;
+      if (typeof customTint === 'string' && /^#[0-9a-f]{6}$/i.test(customTint)) {
+        light.color = mixHex(customTint, '#FFFFFF', .56);
+      }
+      for (const [key] of PORTRAIT_LIGHT_STRENGTHS) {
+        const value = cfg.portraitLighting?.[key];
+        if (Number.isFinite(value)) light[key] = Math.max(0, Math.min(100, Math.round(value)));
+      }
+      return light;
+    }
+
 
     // Universal Palette Resolvers (support both named presets & any custom sRGB '#RRGGBB' color!)
     // Every skin gets two extra midtones between base and mid (s1 lighter, s2 deeper)
@@ -1219,7 +1277,7 @@
       { id: 'wings',        label: '날개',         desc: '스카이피아·비르카·루나리아족 날개 (등 뒤 장식)' },
       { id: 'outfit',       label: '의상',         desc: '티셔츠·열린조끼·정장·기모노·해군코트·후드·줄무늬·민소매' },
       { id: 'outfit_color', label: '의상색',       desc: '상의 및 라운드 넥라인 색상 선택' },
-      { id: 'style_bg',     label: '배경·빛',      desc: '테마 배경과 그림자 빛 방향 설정' },
+      { id: 'style_bg',     label: '배경·빛',      desc: '테마 배경, 조명 효과와 그림자 방향 설정' },
       { id: 'style_filter', label: '팔레트·디더링', desc: '윤곽선 스타일, 디더링, 컬러 팔레트 프리셋' }
     ];
 
@@ -1943,14 +2001,17 @@
         const effectiveDither = (hasFilter && filterObj.autoDither && (!ditherMode || ditherMode === 'none'))
           ? filterObj.autoDither
           : (ditherMode || 'none');
+        const keepOutlines = !hasFilter || Boolean(filterObj.preserveOutlines);
+        const keepInk = (hex, i) => keepOutlines && (hex === K || outlineMask?.[i]);
+        const flatColor = hex => {
+          if (extraSet.has(hex)) return hex;
+          return hasFilter ? nearestPaletteHex(hex, activePalette) : retroColor(hex);
+        };
 
-        if (!hasFilter && effectiveDither === 'none') {
-          for (let i = 0; i < pixels.length; i++) pixels[i] = extraSet.has(pixels[i]) ? pixels[i] : retroColor(pixels[i]);
-          return;
-        }
-        // Crisp flat palette quantization (no dithering) for palette presets when ditherMode === 'none'
-        if (hasFilter && effectiveDither === 'none') {
-          for (let i = 0; i < pixels.length; i++) pixels[i] = nearestPaletteHex(pixels[i], activePalette);
+        if (effectiveDither === 'none') {
+          for (let i = 0; i < pixels.length; i++) {
+            if (!keepInk(pixels[i], i)) pixels[i] = flatColor(pixels[i]);
+          }
           return;
         }
         const hexToRgb = (hex) => [
@@ -1958,12 +2019,6 @@
           parseInt(hex.slice(3, 5), 16),
           parseInt(hex.slice(5, 7), 16)
         ];
-        const keepOutlines = !hasFilter || Boolean(filterObj.preserveOutlines);
-        const isProtected = (hex) => {
-          if (!hex) return true;
-          if (!keepOutlines) return false;
-          return hex === '#000000' || hex === '#14101B' || hex === '#FFFFFF' || hex === '#ffffff';
-        };
         const nearestRgb = (r, g, b) => {
           const cr = Math.max(0, Math.min(255, Math.round(r)));
           const cg = Math.max(0, Math.min(255, Math.round(g)));
@@ -1986,16 +2041,17 @@
         const prot = new Uint8Array(w * h);
         for (let i = 0; i < pixels.length; i++) {
           const hex = pixels[i];
-          if (isProtected(hex) || (keepOutlines && outlineMask && outlineMask[i])) {
+          if (!hex || keepInk(hex, i)) {
             prot[i] = 1;
-            if (hex) {
-              const [r, g, b] = hexToRgb(hex);
-              srcR[i] = r; srcG[i] = g; srcB[i] = b;
-            }
-          } else {
-            const [r, g, b] = hexToRgb(hex);
-            srcR[i] = r; srcG[i] = g; srcB[i] = b;
+            continue;
           }
+          if (keepOutlines && (hex === '#14101B' || hex === '#FFFFFF' || hex === '#ffffff')) {
+            prot[i] = 1;
+            pixels[i] = flatColor(hex);
+            continue;
+          }
+          const [r, g, b] = hexToRgb(hex);
+          srcR[i] = r; srcG[i] = g; srcB[i] = b;
         }
 
         const bufR = new Float32Array(srcR);
@@ -2054,11 +2110,7 @@
           for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
               const idx = y * w + x;
-              if (prot[idx]) {
-                if (!pixels[idx]) continue;
-                pixels[idx] = extraSet.has(pixels[idx]) ? pixels[idx] : (hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]));
-                continue;
-              }
+              if (prot[idx]) continue;
               const bias = ((mat[y % n][x % n] + 0.5) / denom - 0.5) * spread;
               const sw = nearestRgb(bufR[idx] + bias, bufG[idx] + bias, bufB[idx] + bias);
               pixels[idx] = sw.hex;
@@ -2075,11 +2127,7 @@
           for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
               const idx = y * w + x;
-              if (prot[idx]) {
-                if (!pixels[idx]) continue;
-                pixels[idx] = extraSet.has(pixels[idx]) ? pixels[idx] : (hasFilter ? nearestRgb(srcR[idx], srcG[idx], srcB[idx]).hex : retroColor(pixels[idx]));
-                continue;
-              }
+              if (prot[idx]) continue;
               const oldR = bufR[idx], oldG = bufG[idx], oldB = bufB[idx];
               const sw = nearestRgb(oldR, oldG, oldB);
               pixels[idx] = sw.hex;
@@ -2372,6 +2420,11 @@
       };
     }
 
+    function isForegroundEdge(pixels, width, i) {
+      const x = i % width;
+      return x === 0 || x === width - 1 || !pixels[i - 1] || !pixels[i + 1] || !pixels[i - width] || !pixels[i + width];
+    }
+
     function buildAssistedPartPixels(pixels, width, height, roles, { material, shading, outline }) {
       const bounds = findPixelBounds(pixels, { x: 0, y: 0, width, height }, width);
       if (!bounds) return pixels.map(() => null);
@@ -2396,7 +2449,7 @@
           const i = start + x, rgb = pixels[i];
           if (!rgb) continue;
           let role = roles[i] || 'base';
-          if (autoOutline && (!roles[i] || role === 'base') && (x === 0 || x === width - 1 || !pixels[i - 1] || !pixels[i + 1] || !pixels[i - width] || !pixels[i + width])) {
+          if (autoOutline && (!roles[i] || role === 'base') && isForegroundEdge(pixels, width, i)) {
             role = 'outline';
           } else if (!roles[i] && shading) {
             if (range >= 24) {
@@ -2416,7 +2469,7 @@
       return result;
     }
 
-    function buildMatchedPartPixels(pixels, width, { catId, material }) {
+    function buildMatchedPartPixels(pixels, width, { catId, material, matchHair }) {
       const result = new Array(pixels.length).fill(null);
       const keepWhiteShading = catId === 'eyes' || catId === 'mouth';
       const keepWhites = keepWhiteShading || catId === 'pupilStyle' || catId === 'glasses';
@@ -2446,10 +2499,13 @@
       const levels = new Uint8Array(pixels.length);
       const counts = new Uint32Array(256);
       const tintedPupil = material === 'eye' && catId === 'pupilStyle';
+      const isNearBlack = rgb => Math.max(...rgb) <= 26;
+      const hasLighterHair = matchHair && pixels.some(rgb => rgb && !isNearBlack(rgb));
       pixels.forEach((rgb, i) => {
         if (!rgb || result[i]) return;
         const [r, g, b] = rgb;
-        if (Math.max(r, g, b) <= 26) {
+        // Interior dark hair is a shade. Keep dark edge ink when the source also has lighter fill.
+        if (isNearBlack(rgb) && (!matchHair || (hasLighterHair && isForegroundEdge(pixels, width, i)))) {
           result[i] = tintedPupil ? '@eye/core' : K;
           return;
         }
@@ -2772,11 +2828,39 @@
       return grid;
     }
 
+    function createGlassesPixelResolver(cfg) {
+      const original = createPartPixelResolver(cfg);
+      if (!cfg.glassesColor) return original;
+      const tint = resolveEye(cfg.glassesColor).hex;
+      const cache = new Map();
+      return pixel => {
+        if (!pixel || cache.has(pixel)) return cache.get(pixel) || null;
+        const role = pixel.startsWith('@') ? pixel.split('/')[1] : null;
+        const hex = original(pixel);
+        if (!hex) return null;
+        let color;
+        if (role) {
+          if (role === 'light' || role === 'irisLight') color = mixHex(tint, '#FFFFFF', .60);
+          else if (role === 'outline' || role === 'core') color = mixHex(tint, '#14101B', .58);
+          else if (role === 'shade' || role === 'deep' || role === 'detail') color = mixHex(tint, '#14101B', role === 'shade' ? .25 : .45);
+          else color = tint;
+        } else {
+          const rgb = parseInt(hex.slice(1), 16);
+          const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255;
+          const light = (.299 * r + .587 * g + .114 * b) / 255;
+          if (Math.min(r, g, b) >= 235) color = hex;
+          else color = light < .42 ? mixHex(tint, '#14101B', (.42 - light) * .85) : mixHex(tint, '#FFFFFF', (light - .42) * .95);
+        }
+        cache.set(pixel, color);
+        return color;
+      };
+    }
+
     function stampCustomLayer(buf, catId, partId, cfg, depth) {
-      const grid = getCustomLayer(catId, partId, depth);
+      const grid = catId === 'pupilStyle' ? getPaintedPupilGrid(cfg, partId) : getCustomLayer(catId, partId, depth);
       if (!grid) return false;
       const dst = buf.raster.grid;
-      const resolve = createPartPixelResolver(cfg);
+      const resolve = catId === 'glasses' ? createGlassesPixelResolver(cfg) : createPartPixelResolver(cfg);
       for (let i = 0; i < grid.length; i++) {
         const color = resolve(grid[i]);
         if (color) dst[i] = color;
@@ -3853,7 +3937,7 @@
     const MINK_EAR_TYPES = new Set(['rabbit', 'rabbit_fold', 'cat', 'wolf', 'bear', 'fox']);
 
     // The near side is drawn first, then mirrored across the face.
-    function drawEars(b, skin, geo, earType = 'human') {
+    function drawEars(b, skin, geo, earType, outlineMode) {
       const ex = geo.earX;
       const ey = geo.earY;
       const transform = earPointTransform(geo);
@@ -3881,7 +3965,7 @@
       for (const shape of outlines) b.fillPoly(shape, skin.s2 || skin.mid);
       for (const shape of pair(profile.rim)) b.fillPoly(shape, skin.base);
       for (const shape of pair(profile.hollow)) b.fillPoly(shape, skin.mid);
-      const earOut = mixHex(skin.shadow, '#2D2235', 0.54);
+      const earOut = outlineMode === 'gourmet' ? mixHex(skin.shadow, '#2D2235', 0.54) : K;
       for (const shape of outlines) b.strokePoly(shape, earOut, false);
       const [outerFold, bend, innerFold] = profile.fold.map(([x, y]) => point(x, y));
       b.symThinLine(...outerFold, ...bend, K);
@@ -4060,7 +4144,7 @@
 
     // --- Layer: Face Silhouette ---
     function faceOutlineCol(cfg, skin) {
-      if ((cfg.outlineMode || 'gourmet') === 'classic') return K;
+      if (cfg.outlineMode !== 'gourmet') return K;
       // Rich crisp 1px colored contour matched in depth to hair outlines (warm deep cocoa-plum!)
       return mixHex(skin.shadow, '#2D2235', 0.58);
     }
@@ -5233,9 +5317,70 @@
       for (const idx of rimTargets) g[idx] = rimCol;
     }
 
+    function normalizePupilSize(size) {
+      return PUPIL_SIZES.some(option => option.id === size) ? size : 'normal';
+    }
+
+    function effectivePupilStyle(style = 'auto', eyeId) {
+      return style === 'auto' && eyeId === 'mihawk' ? 'hawk' : style;
+    }
+
+    // Radius in native 128px pixels. Some eye shapes have larger irises.
+    const IRIS_SCALE = { f_shoujo: 1.3, f_tare: 1.25, f_almond: 1.2, f_doe: 1.3, nami: 1.15, vivi: 1.15, hancock: 1.12, robin: 1.1, doublelid: 1.15, px_lash: 1.1, px_sparkle: 1.1 };
+    function pupilRadii(size, eyeId, style) {
+      const scale = size === 'sanpaku' ? 1 : (IRIS_SCALE[eyeId] || 1);
+      let x = (size === 'sanpaku' ? 2.2 : (size === 'large' ? 5.0 : (size === 'tall' ? 2.6 : 3.5))) * scale;
+      if (style === 'hawk' && size !== 'sanpaku' && size !== 'tall') x = Math.max(x, 4.3);
+      return { x, y: size === 'tall' ? Math.max(x * 2.3, 6) : x * 1.08 };
+    }
+
+    function getPaintedPupilGrid(cfg, partId) {
+      const grid = getCustomLayer('pupilStyle', partId);
+      if (!grid) return null;
+      const baseSize = normalizePupilSize(getCustomPartRecord('pupilStyle', partId)?.pupilBaseSize);
+      const size = normalizePupilSize(cfg.pupilSize);
+      if (size === baseSize) return grid;
+      const style = effectivePupilStyle(partId, cfg.eyes);
+      const from = pupilRadii(baseSize, cfg.eyes, style);
+      const to = pupilRadii(size, cfg.eyes, style);
+      const result = emptyPixelGrid();
+      for (const side of Object.values(MIRROR_SOURCES)) {
+        const region = findPixelBounds(grid, side);
+        if (!region) continue;
+        const width = Math.max(1, Math.round(region.width * to.x / from.x));
+        const height = Math.max(1, Math.round(region.height * to.y / from.y));
+        const rightEye = side.x !== 0;
+        const roundX = rightEye ? Math.ceil : Math.floor;
+        const left = roundX(region.x + (region.width - width) / 2);
+        const top = Math.round(region.y + (region.height - height) / 2);
+        const xStart = Math.max(side.x, left), xEnd = Math.min(side.x + side.width, left + width);
+        const yStart = Math.max(0, top), yEnd = Math.min(PORTRAIT_SIZE, top + height);
+        let hasInk = false;
+        for (let y = yStart; y < yEnd; y++) {
+          const sy = region.y + Math.floor((y - top + .5) * region.height / height);
+          for (let x = xStart; x < xEnd; x++) {
+            // Sample from the outer side of each eye for symmetric rounding.
+            const offset = rightEye ? left + width - 1 - x : x - left;
+            const dx = Math.floor((offset + .5) * region.width / width);
+            const sx = region.x + (rightEye ? region.width - 1 - dx : dx);
+            const pixel = grid[sy * PORTRAIT_SIZE + sx];
+            if (pixel) { result[y * PORTRAIT_SIZE + x] = pixel; hasInk = true; }
+          }
+        }
+        if (!hasInk && xStart < xEnd && yStart < yEnd) {
+          // Preserve one pixel if a sparse drawing falls between all downsampling points.
+          const start = region.y * PORTRAIT_SIZE + region.x;
+          const pixel = grid.slice(start, start + region.width).find(Boolean);
+          const x = roundX((xStart + xEnd - 1) / 2), y = Math.floor((yStart + yEnd - 1) / 2);
+          result[y * PORTRAIT_SIZE + x] = pixel;
+        }
+      }
+      return result;
+    }
+
     function applyCustomPupil(b, cfg, eyeCol, skin, { gazeX = 0, paintedPupil = null } = {}) {
       // Mihawk's eye shape keeps its signature hawk pupil unless another style is picked
-      const pStyle = (cfg.pupilStyle || 'auto') === 'auto' && cfg.eyes === 'mihawk' ? 'hawk' : (cfg.pupilStyle || 'auto');
+      const pStyle = effectivePupilStyle(cfg.pupilStyle || 'auto', cfg.eyes);
       const pSize  = cfg.pupilSize  || 'normal';
       const pShine = cfg.pupilShine || 'auto';
 
@@ -5256,14 +5401,7 @@
       const coreHex = goldHawk ? '#3D211B' : (eyeCol.core || '#2D2235');
       const glowHex = mixHex(irisHex, '#FFFFFF', 0.42);
 
-      // Pupil radius in native 128px raster pixels
-      // Pretty (female) eye shapes get a larger iris so they read as 미형
-      const IRIS_SCALE = { f_shoujo: 1.3, f_tare: 1.25, f_almond: 1.2, f_doe: 1.3, nami: 1.15, vivi: 1.15, hancock: 1.12, robin: 1.1, doublelid: 1.15, px_lash: 1.1, px_sparkle: 1.1 };
-      const sc = pSize === 'sanpaku' ? 1 : (IRIS_SCALE[cfg.eyes] || 1);
-      let R = (pSize === 'sanpaku' ? 2.2 : (pSize === 'large' ? 5.0 : (pSize === 'tall' ? 2.6 : 3.5))) * sc;
-      if (pStyle === 'hawk' && pSize !== 'sanpaku' && pSize !== 'tall') R = Math.max(R, 4.3);
-      // 세로로 길게: narrow and tall like a cat's eye, reaching from lid to lid
-      const ry = pSize === 'tall' ? Math.max(R * 2.3, 6) : R * 1.08;
+      const { x: R, y: ry } = pupilRadii(pSize, cfg.eyes, pStyle);
 
       // Shine: auto keeps the old behaviour (1 glint, 2 for 미소녀, none for hawk/spiral)
       let shine = pShine;
@@ -5420,7 +5558,7 @@
       drawEyesInner(eb, base, skin, eyeCol, isBlinking);
       if (!isBlinking && THICK_LID_EYES.has(cfg.eyes)) thickenUpperLids(eb);
       if (!isBlinking && eyeHasPupil(cfg.eyes)) {
-        const paintedPupil = getCustomLayer('pupilStyle', cfg.pupilStyle);
+        const paintedPupil = getPaintedPupilGrid(cfg, cfg.pupilStyle);
         const applied = applyCustomPupil(eb, base, eyeCol, skin, { gazeX, paintedPupil });
         if (!applied) applyPupilOutline(eb, eyeCol, cfg);
       }
@@ -5818,6 +5956,7 @@
 
     // --- Layer: Dedicated Glasses & Sunglasses (with adjustable Lens Opacity!) ---
     function drawGlasses(b, cfg, eyeCol) {
+      if (cfg.glassesColor) eyeCol = resolveEye(cfg.glassesColor);
       const g = cfg.glasses || 'none';
       if (g === 'none') return;
       const op = Math.max(0, Math.min(1, (cfg.glassesOpacity !== undefined ? cfg.glassesOpacity : 40) / 100));
@@ -7165,7 +7304,122 @@
       }
     }
 
-    function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null) {
+    function screenPortraitLight(hex, tint, amount) {
+      const base = parseInt(hex.slice(1), 16);
+      let rgb = 0;
+      for (const shift of [16, 8, 0]) {
+        const channel = (base >> shift) & 255;
+        const light = (tint >> shift) & 255;
+        rgb |= Math.round(channel + (255 - channel) * light * amount / 255) << shift;
+      }
+      return '#' + rgb.toString(16).padStart(6, '0').toUpperCase();
+    }
+
+    function isLitPortraitEdge(foreground, w, h, x, y, dx, dy) {
+      // The rim can sit just inside a dark stroke up to two pixels thick.
+      for (let step = 1; step <= 3; step++) {
+        const nx = x + dx * step, ny = y + dy * step;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return false;
+        const next = foreground[ny * w + nx];
+        if (!next) return true;
+        if (next !== K) return false;
+      }
+      return false;
+    }
+
+    function applyPortraitRim(raster, foreground, light, includeBorder = false) {
+      if (!light?.rim) return;
+      const { w, h, grid } = raster;
+      const tint = parseInt(light.color.slice(1), 16);
+      const inset = includeBorder ? 1 : 0;
+      for (let y = inset; y < h - inset; y++) {
+        for (let x = inset; x < w - inset; x++) {
+          const i = y * w + x;
+          if (!foreground[i] || foreground[i] === K || grid[i] === K) continue;
+          const dx = light.x - x, dy = light.y - y;
+          const alignmentX = dx && isLitPortraitEdge(foreground, w, h, x, y, Math.sign(dx), 0) ? Math.abs(dx) : 0;
+          const alignmentY = dy && isLitPortraitEdge(foreground, w, h, x, y, 0, Math.sign(dy)) ? Math.abs(dy) : 0;
+          const distance = Math.hypot(dx, dy) || 1;
+          const facing = Math.max(alignmentX, alignmentY) / distance;
+          if (facing < .28) continue;
+          const intensity = light.rim / 100 * facing * Math.max(.48, .92 - distance / 260);
+          grid[i] = screenPortraitLight(grid[i], tint, intensity);
+        }
+      }
+    }
+
+    // Light effects are sampled at native resolution and reused as the backgrounds animate.
+    let lastBackdropLighting = null;
+    function getBackdropLighting(light, w, h) {
+      const { x: sx, y: sy, radius, bloom, rays, flare } = light;
+      const key = [w, h, sx, sy, radius, bloom, rays, flare].join(',');
+      if (lastBackdropLighting?.key === key) return lastBackdropLighting;
+      const glow = new Uint8Array(w * h), ghosts = new Uint8Array(w * h);
+      const axis = Math.atan2(58 - sy, 64 - sx);
+      const beams = [[-.94, .065, .76], [-.47, .045, 1], [-.16, .072, .72], [.29, .052, .87], [.81, .058, .72]].map(([angle, width, strength]) =>
+        ({ x: Math.cos(axis + angle), y: Math.sin(axis + angle), width, strength }));
+      const reflections = [[.52, 4.2, .55], [1.43, 8.5, .68], [1.94, 5.5, .9]].map(([position, radius, strength]) =>
+        ({ x: sx + (64 - sx) * position, y: sy + (60 - sy) * position, radius, strength }));
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = x - sx, dy = y - sy;
+          const falloff = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
+          let illumination = bloom * (.78 * falloff ** 2 + .17 * falloff);
+          for (const beam of beams) {
+            const along = dx * beam.x + dy * beam.y;
+            if (!rays || along < 2 || along >= 110) continue;
+            const side = Math.abs(dx * beam.y - dy * beam.x);
+            const band = 1.2 + beam.width * along;
+            illumination += rays * beam.strength * Math.max(0, 1 - side / band) * (1 - along / 110) * .38;
+          }
+          if (flare) {
+            const streak = Math.max(0, 1 - Math.abs(dx) / 34) * Math.max(0, 1 - Math.abs(dy) / 1.65);
+            const glint = Math.max(0, 1 - Math.abs(dx) / 2) * Math.max(0, 1 - Math.abs(dy) / 10);
+            illumination += flare * Math.max(streak * .61, glint * .48);
+          }
+          const i = y * w + x;
+          glow[i] = Math.min(88, 3 * Math.round(illumination / 3));
+          if (!flare) continue;
+          let reflection = 0;
+          for (const ghost of reflections) {
+            const ox = Math.abs(x - ghost.x), oy = Math.abs(y - ghost.y);
+            const d = Math.max(oy, ox * .866 + oy * .5) / ghost.radius;
+            if (d >= 1) continue;
+            const ring = Math.max(0, 1 - Math.abs(d - .79) / .24);
+            reflection = Math.max(reflection, flare * ghost.strength * (ring * .49 + (1 - d) * .12));
+          }
+          ghosts[i] = 3 * Math.round(reflection / 3);
+        }
+      }
+      lastBackdropLighting = { key, glow, ghosts };
+      return lastBackdropLighting;
+    }
+
+    function applyBackdropLighting(raster, light, foreground = null, includeBorder = false) {
+      if (!light || !(light.bloom || light.rays || light.flare)) return;
+      const { w, h, grid } = raster;
+      const { glow, ghosts } = getBackdropLighting(light, w, h);
+      const sourceTint = parseInt(light.color.slice(1), 16);
+      const ghostTint = parseInt(mixHex(light.color, '#A482FF', .65).slice(1), 16);
+      const inset = includeBorder ? 1 : 0;
+      const colors = new Map();
+      for (let y = inset; y < h - inset; y++) {
+        for (let x = inset; x < w - inset; x++) {
+          const i = y * w + x;
+          const color = grid[i];
+          if (!color || foreground?.[i] || !(glow[i] || ghosts[i])) continue;
+          const key = color + '/' + glow[i] + '/' + ghosts[i];
+          if (!colors.has(key)) {
+            const lit = glow[i] ? screenPortraitLight(color, sourceTint, glow[i] / 100) : color;
+            colors.set(key, ghosts[i] ? screenPortraitLight(lit, ghostTint, ghosts[i] / 100) : lit);
+          }
+          grid[i] = colors.get(key);
+        }
+      }
+    }
+
+    function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null,
+      lighting = overrideBgHex === undefined ? getPortraitLighting(cfg) : null) {
       const skin   = resolveSkin(cfg.skin);
       const hair   = resolveHair(cfg.hairColor);
       const beard  = resolveHair(cfg.beardColor, hair);
@@ -7300,11 +7554,11 @@
       const earsInFront = defaultSideEars && earPlacement.order === 'front';
       if (!cfg._hideSideEars && !earsInFront) {
         if (customEars) stampCustomLayer(target, 'ears', earType, cfg);
-        else drawEars(target, skin, earGeo, earType);
+        else drawEars(target, skin, earGeo, earType, cfg.outlineMode);
       }
       const customFaceGrid = hasCustomLayer('face', cfg.face) ? getCustomLayer('face', cfg.face) : null;
       if (!cfg._hideFace) { if (customFaceGrid) stampCustomFace(target, cfg); else drawFace(target, cfg, skin, geo); }
-      if (!cfg._hideSideEars && earsInFront) drawEars(target, skin, earGeo, earType);
+      if (!cfg._hideSideEars && earsInFront) drawEars(target, skin, earGeo, earType, cfg.outlineMode);
       // Build exact face mask so scars NEVER bleed outside narrow/gaunt cheeks!
       const faceClipMask = new PortraitBuffer();
       if (customFaceGrid) {
@@ -7574,8 +7828,8 @@
       const scratch = idle?.kind === 'scratch' && idle.raised !== 0;
       if (scratch) drawIdleScratchHand(target, cfg, skin, outfit, geo, idle.curl, idle.raised);
 
-      // Apply Grand Gourmet darkened-value colored outlines (default) before compositing onto background!
-      const outlineMode = cfg.outlineMode || 'gourmet';
+      // Color the outline before compositing onto the background when that mode is selected.
+      const outlineMode = cfg.outlineMode || DEFAULT_OUTLINE_MODE;
       // Lines drawn over skin (eyes, nose, mouth, neck, collar) use a soft skin line tone instead of the darkest one
       const skinLine = mixHex(skin.mid, skin.shadow, 0.55);
       const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
@@ -7632,6 +7886,8 @@
         buf.raster.vline(edge, 0, edge, borderCol);
       }
       buf.applyRetroPalette(cfg.ditherMode || 'snes', outlineMask, cfg.colorFilter || 'pastel', [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]);
+      applyBackdropLighting(buf.raster, lighting, fgGrid, includeBorder);
+      applyPortraitRim(buf.raster, fgGrid, lighting, includeBorder);
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
@@ -7659,9 +7915,9 @@
           const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', partId)?.earPlacement);
           const earGeo = faceEarGeometry(geo, placement);
           const earType = SIDE_EAR_TYPES.has(cfg.ears) ? cfg.ears : 'human';
-          if (placement.order === 'behind') drawEars(src, skin, earGeo, earType);
+          if (placement.order === 'behind') drawEars(src, skin, earGeo, earType, cfg.outlineMode);
           stampCustomFace(src, testCfg);
-          if (placement.order === 'front') drawEars(src, skin, earGeo, earType);
+          if (placement.order === 'front') drawEars(src, skin, earGeo, earType, cfg.outlineMode);
         } else stampCustomLayer(src, catId, partId, testCfg);
         const customCrops = {
           eyes: [16, 14, 32], eyebrows: [16, 10, 32], nose: [18, 22, 28], mouth: [16, 28, 32],
@@ -7673,7 +7929,7 @@
       } else if (catId === 'face') {
         const liveOutfit = resolveOutfit(cfg.outfitColor);
         drawBodyAndNeck(src, testCfg, skin, liveOutfit, geo);
-        drawEars(src, skin, geo, 'human');
+        drawEars(src, skin, geo, 'human', cfg.outlineMode);
         drawFace(src, testCfg, skin, geo);
         crop = [2, 12, 60];
       } else if (catId === 'eyes') {
@@ -7749,7 +8005,7 @@
       } else if (catId === 'ears') {
         src.clear('#F8FAFC');
         if (SIDE_EAR_TYPES.has(partId)) {
-          drawEars(src, skin, geo, partId);
+          drawEars(src, skin, geo, partId, cfg.outlineMode);
           crop = [4, 22, 29];
         } else {
           drawMinkTopEars(src, testCfg, hair, geo, false);
@@ -7776,7 +8032,7 @@
           src.line(23, 42, 42, 23, '#94A3B8');
           crop = [8, 8, 48];
         } else {
-          drawEars(src, skin, geo, 'human');
+          drawEars(src, skin, geo, 'human', cfg.outlineMode);
           drawEarrings(src, { ...testCfg, ears: 'human' }, geo, false);
           crop = [8, 28, 20];
         }
@@ -7806,8 +8062,8 @@
       // Crop from the native raster so zoomed thumbnails preserve finer pixels.
       const tmp = document.createElement('canvas');
       tmp.width = PORTRAIT_SIZE; tmp.height = PORTRAIT_SIZE;
-      if ((cfg.outlineMode || 'gourmet') === 'gourmet') src.applyGrandGourmetOutlines();
-      src.applyRetroPalette();
+      const outlineMask = cfg.outlineMode === 'gourmet' ? src.applyGrandGourmetOutlines() : null;
+      src.applyRetroPalette('none', outlineMask);
       src.renderToCanvas(tmp, false);
       const [x, y, width, height = width] = crop.map(v => v * PORTRAIT_DENSITY);
       const scale = Math.min(canvas.width / width, canvas.height / height);
@@ -8431,8 +8687,8 @@
       }
 
       // ---------- outlines ----------
-      const classic = (cfg.outlineMode || 'gourmet') === 'classic';
-      const OUTC = (ramp) => classic ? '#14101B' : mixHex(ramp[4], '#120A12', 0.66);
+      const classic = cfg.outlineMode !== 'gourmet';
+      const OUTC = (ramp) => classic ? K : mixHex(ramp[4], '#120A12', 0.66);
       const out = col.slice();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -8656,7 +8912,7 @@
       pb.rect(fx + 1, fy + 1, fw - 2, fh - 2, PAPER);
 
       const charBuf = new PortraitBuffer();
-      renderCharacter(charBuf, cfg, false, isBlinking, '#FAD3A4');
+      renderCharacter(charBuf, cfg, false, isBlinking, '#FAD3A4', 0, null, getPortraitLighting(cfg, 'wanted'));
 
       const srcX0 = 6 * PORTRAIT_DENSITY, srcY0 = 7 * PORTRAIT_DENSITY;
       for (let sy = 0; sy < fh - 2; sy++) {
@@ -8713,6 +8969,7 @@
       beard: 'none',
       scar: 'luffy',
       glasses: 'none',
+      glassesColor: null,
       glassesOpacity: 40,
       ears: 'human',
       earColor: 'black',
@@ -8740,8 +8997,9 @@
       outfitColor: 'red',
       bg: 'sky',
       shadowMode: 'none',
+      portraitLighting: null,
       ditherMode: 'snes',
-      outlineMode: 'gourmet',
+      outlineMode: DEFAULT_OUTLINE_MODE,
       colorFilter: 'pastel',
       solidBgColor: '#FFFFFF',
       gradTopColor: '#7EC8EC',
@@ -8799,76 +9057,83 @@
     fgLayerCanvas.width = PORTRAIT_SIZE; fgLayerCanvas.height = PORTRAIT_SIZE;
     let lastFgCacheKey = '';
 
-    function rebuildForegroundLayer(cfg, blinkNow) {
-      const liveCfg = state.idleAnim ? { ...cfg, _idle: state.idleAnim } : cfg;
+    function rebuildForegroundLayer(cfg, blinkNow, lighting, idle) {
+      const liveCfg = idle ? { ...cfg, _idle: idle } : cfg;
       if (liveCfg._idle?.lids) blinkNow = false;
-      const key = JSON.stringify({ ...liveCfg, bg: null, _b: blinkNow });
+      const rim = lighting?.rim ? [lighting.x, lighting.y, lighting.color, lighting.rim] : null;
+      const key = JSON.stringify({ ...liveCfg, bg: null, portraitLighting: null, _rim: rim, _b: blinkNow });
       if (key === lastFgCacheKey) return;
       lastFgCacheKey = key;
       fgLayerBuf.clear(null);
       // Render ONLY character foreground onto transparent buffer (overrideBgHex = null skips background!)
       renderCharacter(fgLayerBuf, liveCfg, false, blinkNow, null, 0);
+      applyPortraitRim(fgLayerBuf.raster, fgLayerBuf.raster.grid, lighting);
       fgLayerBuf.renderToCanvas(fgLayerCanvas, false);
     }
 
-    function compositeLiveTile(cfg, showBorder, showGrid, blinkNow, tick) {
+    function preparePortraitTile(cfg, blinkNow, tick, idle = null) {
       // Layer 1: Live Animated Background (re-drawn cheaply each tick!)
       const bgObj = BG_OPTIONS.find(b => b.id === cfg.bg) || BG_OPTIONS[0];
+      const lighting = getPortraitLighting(cfg);
       bgLayerBuf.clear(null);
       if (bgObj.hex !== null) {
         const bgId = hasCustomLayer('bg', cfg.bg) ? cfg.bg : bgObj.id;
         drawThemedBackground(bgLayerBuf, bgId, tick, cfg);
         bgLayerBuf.applyRetroPalette(cfg.ditherMode || 'snes', null, cfg.colorFilter || 'pastel');
+        applyBackdropLighting(bgLayerBuf.raster, lighting);
       }
       bgLayerBuf.renderToCanvas(bgLayerCanvas, false);
-
       // Layer 2: Cached Character Foreground (only rebuilt when character parts/style/blink change!)
-      rebuildForegroundLayer(cfg, blinkNow);
+      rebuildForegroundLayer(cfg, blinkNow, lighting, idle);
+      return bgObj.hex !== null;
+    }
+
+    function paintPortraitTile(dstCanvas, cfg, showBorder, drawGrid, hasBackground) {
       const filter = COLOR_FILTERS.find(preset => preset.id === cfg.colorFilter);
-      const frameInk = (cfg.outlineMode || 'gourmet') === 'gourmet' ? '#4E4A62' : '#000000';
+      const frameInk = cfg.outlineMode === 'gourmet' ? '#4E4A62' : K;
       const frameColor = filter?.author ? nearestPaletteHex(frameInk, filter.swatches) : frameInk;
 
-      // Composite Layer 1 (BG) + Optional Cast Shadow + Layer 2 (FG) onto mainCanvas (512x512) & miniCanvas1x (128x128)
-      const drawToTarget = (dstCanvas, drawGrid) => {
-        const ctx = dstCanvas.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
-        ctx.clearRect(0, 0, dstCanvas.width, dstCanvas.height);
-        ctx.drawImage(bgLayerCanvas, 0, 0, dstCanvas.width, dstCanvas.height);
-        // Optional directional pixel shadow between BG and FG when shadowMode !== 'none'
-        const sm = cfg.shadowMode || 'none';
-        if (sm !== 'none' && bgObj.hex !== null) {
-          ctx.save();
-          ctx.globalAlpha = 0.22;
-          const sc = dstCanvas.width / PORTRAIT_SIZE;
-          const [ox, oy] = sm === 'top' ? [0, 3 * sc] : sm === 'right' ? [-3 * sc, 2 * sc] : sm === 'left' ? [3 * sc, 2 * sc] : [0, 2 * sc];
-          ctx.filter = 'brightness(0)';
-          ctx.drawImage(fgLayerCanvas, ox, oy, dstCanvas.width, dstCanvas.height);
-          ctx.restore();
-        }
-        ctx.drawImage(fgLayerCanvas, 0, 0, dstCanvas.width, dstCanvas.height);
+      const ctx = dstCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, dstCanvas.width, dstCanvas.height);
+      ctx.drawImage(bgLayerCanvas, 0, 0, dstCanvas.width, dstCanvas.height);
+      // Optional directional pixel shadow between the backdrop and character.
+      const sm = cfg.shadowMode || 'none';
+      if (sm !== 'none' && hasBackground) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        const sc = dstCanvas.width / PORTRAIT_SIZE;
+        const [ox, oy] = sm === 'top' ? [0, 3 * sc] : sm === 'right' ? [-3 * sc, 2 * sc] : sm === 'left' ? [3 * sc, 2 * sc] : [0, 2 * sc];
+        ctx.filter = 'brightness(0)';
+        ctx.drawImage(fgLayerCanvas, ox, oy, dstCanvas.width, dstCanvas.height);
+        ctx.restore();
+      }
+      ctx.drawImage(fgLayerCanvas, 0, 0, dstCanvas.width, dstCanvas.height);
 
-        // Optional 1px native frame border
-        if (showBorder) {
-          const bw = Math.max(1, Math.round(dstCanvas.width / PORTRAIT_SIZE));
-          ctx.fillStyle = frameColor;
-          ctx.fillRect(0, 0, dstCanvas.width, bw);
-          ctx.fillRect(0, dstCanvas.height - bw, dstCanvas.width, bw);
-          ctx.fillRect(0, 0, bw, dstCanvas.height);
-          ctx.fillRect(dstCanvas.width - bw, 0, bw, dstCanvas.height);
+      if (showBorder) {
+        const bw = Math.max(1, Math.round(dstCanvas.width / PORTRAIT_SIZE));
+        ctx.fillStyle = frameColor;
+        ctx.fillRect(0, 0, dstCanvas.width, bw);
+        ctx.fillRect(0, dstCanvas.height - bw, dstCanvas.width, bw);
+        ctx.fillRect(0, 0, bw, dstCanvas.height);
+        ctx.fillRect(dstCanvas.width - bw, 0, bw, dstCanvas.height);
+      }
+      if (drawGrid && dstCanvas.width >= 256) {
+        const step = dstCanvas.width / PORTRAIT_SIZE;
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < PORTRAIT_SIZE; i++) {
+          const p = i * step + 0.5;
+          ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, dstCanvas.height); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(dstCanvas.width, p); ctx.stroke();
         }
-        if (drawGrid && dstCanvas.width >= 256) {
-          const step = dstCanvas.width / PORTRAIT_SIZE;
-          ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-          ctx.lineWidth = 1;
-          for (let i = 1; i < PORTRAIT_SIZE; i++) {
-            const p = i * step + 0.5;
-            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, dstCanvas.height); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(dstCanvas.width, p); ctx.stroke();
-          }
-        }
-      };
-      drawToTarget(mainCanvas, showGrid);
-      drawToTarget(miniCanvas1x, false);
+      }
+    }
+
+    function compositeLiveTile(cfg, showBorder, showGrid, blinkNow, tick) {
+      const hasBackground = preparePortraitTile(cfg, blinkNow, tick, state.idleAnim);
+      paintPortraitTile(mainCanvas, cfg, showBorder, showGrid, hasBackground);
+      paintPortraitTile(miniCanvas1x, cfg, showBorder, false, hasBackground);
     }
 
     function updateMainPreview() {
@@ -9031,6 +9296,50 @@
       }
     }
 
+    const lightingPanel = document.getElementById('seg-lighting');
+    const resetPortraitLighting = document.getElementById('resetPortraitLighting');
+    const portraitLightControls = PORTRAIT_LIGHT_STRENGTHS.map(([key, name]) => {
+      const label = document.createElement('label');
+      label.className = 'text-[11px] font-semibold text-slate-300';
+      const caption = document.createElement('span');
+      caption.textContent = name;
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.id = `portraitLight-${key}`;
+      input.min = '0';
+      input.max = '100';
+      input.className = 'accent-amber-500 cursor-pointer disabled:opacity-40';
+      const value = document.createElement('output');
+      value.htmlFor.add(input.id);
+      value.className = 'text-right font-mono tabular-nums text-amber-300';
+      label.htmlFor = input.id;
+      label.append(caption, input, value);
+      lightingPanel.appendChild(label);
+      input.addEventListener('input', () => {
+        state.cfg.portraitLighting = { ...state.cfg.portraitLighting, [key]: input.valueAsNumber };
+        value.value = `${input.value}%`;
+        updateMainPreview();
+        resetPortraitLighting.disabled = false;
+      });
+      return { key, input, value };
+    });
+
+    function syncPortraitLightingControls() {
+      const light = getPortraitLighting(state.cfg, state.viewMode === 'wanted' ? 'wanted' : undefined);
+      for (const { key, input, value } of portraitLightControls) {
+        input.disabled = !light;
+        input.value = light?.[key] ?? 0;
+        value.value = `${input.value}%`;
+      }
+      resetPortraitLighting.disabled = !light || !state.cfg.portraitLighting;
+    }
+
+    resetPortraitLighting.addEventListener('click', () => {
+      state.cfg.portraitLighting = null;
+      syncPortraitLightingControls();
+      updateMainPreview();
+    });
+
     function renderShadowModeButtons() {
       const container = document.getElementById('shadowModeButtons');
       if (!container) return;
@@ -9090,7 +9399,7 @@
       const descEl = document.getElementById('outlineModeDesc');
       if (!container) return;
       container.innerHTML = '';
-      const curId = state.cfg.outlineMode || 'gourmet';
+      const curId = state.cfg.outlineMode || DEFAULT_OUTLINE_MODE;
       const curObj = OUTLINE_MODES.find(o => o.id === curId) || OUTLINE_MODES[0];
       if (descEl) descEl.textContent = curObj.desc;
       for (const om of OUTLINE_MODES) {
@@ -9170,12 +9479,12 @@
         hair: { palette: ['seg-hair'] },
         hair_color: { custom: female ? 'bangs' : null, partsSegs: ['seg-goggles'], palette: ['seg-hair'] },
         hat: { palette: [] },
-        glasses: { palette: ['seg-eye', 'seg-glassop'] },
+        glasses: { palette: ['seg-glasses-color', 'seg-glassop'] },
         earring: { palette: ['seg-earring'] },
         wings: { palette: [] },
         outfit: { palette: ['seg-outfit'] },
         outfit_color: { custom: 'outfit', palette: ['seg-outfit'] },
-        style_bg: { partsSegs: ['seg-bg'], palette: ['seg-shadow', 'solidBgControls', 'gradBgControls'] },
+        style_bg: { partsSegs: ['seg-bg'], palette: ['seg-lighting', 'seg-shadow', 'solidBgControls', 'gradBgControls'] },
         style_filter: { partsSegs: ['seg-filter'], palette: ['seg-outline', 'seg-dither'] },
         adjust: { custom: 'adjust', palette: [] },
         preset: { custom: 'preset', palette: [] }
@@ -9350,7 +9659,7 @@
             renderCharacter(pb, p.cfg, true, false);
             pb.renderToCanvas(cv, false);
           }, () => {
-            state.cfg = { ...DEFAULT_STATE, hat: 'none', ...p.cfg, earColor: p.cfg.earColor || p.cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
+            state.cfg = { ...DEFAULT_STATE, hat: 'none', ...p.cfg, earColor: p.cfg.earColor || p.cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
             state.syncBeard = p.cfg.hairColor === p.cfg.beardColor;
             document.getElementById('chkSyncBeard').checked = state.syncBeard;
             state.name = p.name.replace('풍', ' MII');
@@ -9464,7 +9773,7 @@
             state.cfg[key] = opt.id;
             renderPupilButtons();
             updateMainPreview();
-            if (state.activeCategory === 'eyes') renderPartGrid();
+            if (state.activeCategory === 'eyes' || state.activeCategory === 'eye_color') renderPartGrid();
           });
           wrap.appendChild(btn);
         }
@@ -9534,6 +9843,13 @@
       }
     }
 
+    document.getElementById('glassesOriginal').addEventListener('click', () => {
+      state.cfg.glassesColor = null;
+      updateMainPreview();
+      renderAllSwatches();
+      renderPartGrid();
+    });
+
     function renderAllSwatches() {
       renderSwatches('skinSwatches', SKIN_PALETTES, 'skin', s => s.base);
       renderSwatches('muzzleSwatches', MUZZLE_COLORS, 'muzzleColor', m => m.base);
@@ -9550,6 +9866,7 @@
         state.syncBeard = false;
         document.getElementById('chkSyncBeard').checked = false;
       });
+      renderSwatches('glassesSwatches', EYE_COLORS, 'glassesColor', e => e.hex);
       renderSwatches('eyeSwatches', EYE_COLORS, 'eyeColor', e => e.hex);
       renderSwatches('outfitSwatches', OUTFIT_COLORS, 'outfitColor', o => o.base);
       renderSwatches('earringSwatches', EARRING_COLORS, 'earringColor', c => c.base);
@@ -9563,6 +9880,7 @@
       if (bgLbl) bgLbl.textContent = curBg?.name || '';
       renderBangsButtons();
       renderSkinPatternButtons();
+      syncPortraitLightingControls();
       renderShadowModeButtons();
       renderDitherModeButtons();
       renderOutlineModeButtons();
@@ -9641,9 +9959,8 @@
       const out = document.createElement('canvas');
       out.width = size;
       out.height = size;
-      const b = new PortraitBuffer();
-      renderCharacter(b, state.cfg, state.showBorder, false);
-      b.renderToCanvas(out, false);
+      const hasBackground = preparePortraitTile(state.cfg, false, state.bgTick || 0);
+      paintPortraitTile(out, state.cfg, state.showBorder, false, hasBackground);
       const a = document.createElement('a');
       a.download = `onepiece-mii-${size}x${size}.png`;
       a.href = out.toDataURL('image/png');
@@ -9732,6 +10049,7 @@
         outfitColor: pick(OUTFIT_COLORS),
         bg: state.cfg.bg,
         shadowMode: state.cfg.shadowMode,
+        portraitLighting: state.cfg.portraitLighting,
         ditherMode: state.cfg.ditherMode,
         outlineMode: state.cfg.outlineMode,
         colorFilter: state.cfg.colorFilter
@@ -9843,6 +10161,7 @@
         scheduleIdle();
       }
       state.viewMode = viewMode;
+      syncPortraitLightingControls();
       const wanted = viewMode === 'wanted';
       tileWrap.classList.toggle('hidden', wanted);
       wantedWrap.classList.toggle('hidden', !wanted);
@@ -10019,6 +10338,7 @@
       if (!DRAWABLE_CATS.has(catId) || !part?.rle || !['string', 'number'].includes(typeof part.id)) return null;
       const record = { rle: part.rle };
       if (Array.isArray(part.layers)) record.layers = part.layers;
+      if (catId === 'pupilStyle') record.pupilBaseSize = normalizePupilSize(part.pupilBaseSize);
       if (catId === 'face') {
         if (typeof part.baseFace === 'string') record.baseFace = part.baseFace;
         if (typeof part.skin === 'string') record.skin = part.skin;
@@ -10104,13 +10424,14 @@
         for (const [catId, list] of Object.entries(data.added || {})) {
           if (!Array.isArray(list)) continue;
           for (const item of list) {
-            // Keep both variants when a face has different artwork or ear placement.
+            // Keep both variants when artwork or part-specific settings differ.
             let id = item.id;
             const clash = customPartsStore.added[catId]?.find(p => p.id === id);
             if (clash) {
               const differentEars = catId === 'face' &&
                 JSON.stringify(normalizeFaceEarPlacement(clash.earPlacement)) !== JSON.stringify(normalizeFaceEarPlacement(item.earPlacement));
-              if (differentEars || JSON.stringify(clash.rle) !== JSON.stringify(item.rle) || JSON.stringify(clash.layers) !== JSON.stringify(item.layers)) {
+              const differentPupilSize = catId === 'pupilStyle' && normalizePupilSize(clash.pupilBaseSize) !== normalizePupilSize(item.pupilBaseSize);
+              if (differentEars || differentPupilSize || JSON.stringify(clash.rle) !== JSON.stringify(item.rle) || JSON.stringify(clash.layers) !== JSON.stringify(item.layers)) {
                 id = `${id}_${Date.now().toString(36)}${count}`;
               }
             }
@@ -10175,7 +10496,7 @@
         btnGenderFemale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-bold bg-pink-500 text-white cursor-pointer transition';
         btnGenderMale.className = 'whitespace-nowrap px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer transition';
         if (state.activeCategory === 'beard') state.activeCategory = 'face';
-        state.cfg = { ...DEFAULT_STATE, hat: 'none', ...FEMALE_PRESETS[0].cfg, earColor: FEMALE_PRESETS[0].cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
+        state.cfg = { ...DEFAULT_STATE, hat: 'none', ...FEMALE_PRESETS[0].cfg, earColor: FEMALE_PRESETS[0].cfg.hairColor, bg: state.cfg.bg, shadowMode: state.cfg.shadowMode, portraitLighting: state.cfg.portraitLighting, ditherMode: state.cfg.ditherMode, outlineMode: state.cfg.outlineMode, colorFilter: state.cfg.colorFilter };
         state.name = 'NAMI MII';
         state.bounty = '366,000,000-';
       }
@@ -10271,6 +10592,7 @@
       importCentered: false,
       importMirrorFrom: '',
       editingPartId: null,
+      pupilBaseSize: 'normal',
       earPlacement: normalizeFaceEarPlacement(),
       layers: [],
       activeLayer: 0,
@@ -10484,7 +10806,7 @@
         const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', tCfg.face)?.earPlacement);
         const earGeo = sideEars && !hasCustomLayer('ears', earType) ? faceEarGeometry(geo, placement) : geo;
         if (catId === 'earring') drawEarrings(buf, tCfg, earGeo, false);
-        else if (sideEars) drawEars(buf, skin, earGeo, earType);
+        else if (sideEars) drawEars(buf, skin, earGeo, earType, tCfg.outlineMode);
         else drawMinkTopEars(buf, tCfg, hair, geo, false);
       } else if (catId === 'wings') drawBackWings(buf, tCfg);
       return buf.raster.grid.slice();
@@ -10566,7 +10888,7 @@
           earGuide = new PortraitBuffer();
           const geo = getFaceGeo(state.cfg.face, state.cfg.jawSize || 0);
           const earType = SIDE_EAR_TYPES.has(state.cfg.ears) && !hasCustomLayer('ears', state.cfg.ears) ? state.cfg.ears : 'human';
-          drawEars(earGuide, resolveSkin(state.cfg.skin), faceEarGeometry(geo, placement), earType);
+          drawEars(earGuide, resolveSkin(state.cfg.skin), faceEarGeometry(geo, placement), earType, state.cfg.outlineMode);
           earsInFront = placement.order === 'front';
         }
       }
@@ -10674,7 +10996,7 @@
       const hair   = resolveHair(state.cfg.hairColor);
       const eyeCol = resolveEye(state.cfg.eyeColor);
       const list = [
-        { hex: '#000000', title: '윤곽선 잉크 (자동 컬러윤곽선)' },
+        { hex: K, title: '윤곽선 잉크 (#000000)' },
         { hex: '#FFFFFF', title: '순백 (하이라이트·치아·흰자)' },
         { hex: '#DCDCE2', title: '밝은 회색' },
         { hex: skin.light, title: '피부 하이라이트' },
@@ -10762,6 +11084,7 @@
       edState.aboveGrid = ghosts.above;
       closeImageImport();
       const record = mode === 'edit' ? getCustomPartRecord(catId, curPartId) : null;
+      edState.pupilBaseSize = normalizePupilSize(record ? record.pupilBaseSize : state.cfg.pupilSize);
       edState.earPlacement = normalizeFaceEarPlacement(catId === 'face' ? getCustomPartRecord(catId, curPartId)?.earPlacement : null);
       faceEarEls.guide.classList.toggle('hidden', catId !== 'face');
       faceEarEls.visible.checked = true;
@@ -11145,7 +11468,7 @@
     }
 
     function importSettings() {
-      const mode = impEls.mode.value;
+      const mode = edState.catId === 'outfit' ? 'original' : impEls.mode.value;
       const codes = {};
       for (const [key, input] of roleFields) {
         const hex = input.value.trim().replace(/^#/, '').toUpperCase();
@@ -11163,10 +11486,11 @@
     function loadImportSettings() {
       const catId = edState.catId;
       const saved = importSettingsByPart[catId];
-      impEls.mode.value = ['original', 'auto', 'rgb', 'match'].includes(saved?.mode) ? saved.mode : catId === 'face' ? 'auto' : 'original';
+      impEls.mode.disabled = catId === 'outfit';
+      impEls.mode.value = catId === 'outfit' ? 'original' : ['original', 'auto', 'rgb', 'match'].includes(saved?.mode) ? saved.mode : catId === 'face' ? 'auto' : 'original';
       impEls.material.value = Object.hasOwn(IMPORT_MATERIALS, saved?.material) ? saved.material : PART_IMPORT_MATERIALS[catId] || 'neutral';
       impEls.shading.checked = saved?.shading !== false;
-      impEls.outline.checked = saved?.outline !== false;
+      impEls.outline.checked = saved?.outline ?? (catId !== 'outfit');
       for (const { key, hex } of IMPORT_COLOR_ROLES) roleFields.get(key).value = saved?.codes?.[key] || hex;
     }
 
@@ -11383,17 +11707,47 @@
       }
       return { cents, asg };
     }
+    function buildImportOutline(pixels, width, height, ink, keepExistingInk) {
+      const pixelAt = (x, y) => x >= 0 && y >= 0 && x < width && y < height ? pixels[y * width + x] : null;
+      // Walk transparent pixels from the padded outside so enclosed holes stay transparent.
+      const stride = width + 2;
+      const outside = new Uint8Array(stride * (height + 2));
+      const pending = [[-1, -1]];
+      outside[0] = 1;
+      const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const outline = [];
+      while (pending.length) {
+        const [x, y] = pending.pop();
+        for (const [dx, dy] of directions) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < -1 || nx > width || ny < -1 || ny > height) continue;
+          const i = (ny + 1) * stride + nx + 1;
+          if (outside[i] || pixelAt(nx, ny)) continue;
+          outside[i] = 1;
+          pending.push([nx, ny]);
+        }
+        const left = pixelAt(x - 1, y), right = pixelAt(x + 1, y);
+        const above = pixelAt(x, y - 1), below = pixelAt(x, y + 1);
+        // Leave narrow transparent gaps between opposing edges open.
+        if ((left && right) || (above && below)) continue;
+        const neighbors = [left, right, above, below];
+        if (neighbors.some(Boolean) && (!keepExistingInk || !neighbors.includes(ink))) outline.push([x, y]);
+      }
+      return outline;
+    }
+
     function buildImportPreview() {
       const img = edState.importImg;
       if (!img) return;
       const settings = importSettings();
       const assisted = settings.mode !== 'original';
       const matchColors = settings.mode === 'match';
+      const matchHair = matchColors && (edState.catId === 'hair' || edState.catId === 'bangs');
       impEls.toneSettings.classList.toggle('hidden', !assisted);
       impEls.autoShading.classList.toggle('hidden', matchColors);
       impEls.matchHelp.classList.toggle('hidden', !matchColors);
       impEls.rgbSettings.classList.toggle('hidden', settings.mode !== 'rgb');
-      impEls.originalColors.classList.toggle('hidden', assisted);
+      impEls.originalColors.classList.toggle('hidden', assisted || edState.catId === 'outfit');
       impEls.roleError.textContent = settings.error;
       impEls.roleError.classList.toggle('hidden', !settings.error);
       edState.importRaster = null;
@@ -11445,10 +11799,12 @@
         }
       }
       let local;
-      if (matchColors) {
-        local = buildMatchedPartPixels(cellPx, tw, { catId: edState.catId, material: settings.material });
+      if (edState.catId === 'outfit') {
+        local = cellPx.map(rgb => rgb && ('#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()));
+      } else if (matchColors) {
+        local = buildMatchedPartPixels(cellPx, tw, { catId: edState.catId, material: settings.material, matchHair });
       } else if (assisted) {
-        local = buildAssistedPartPixels(cellPx, tw, th, roles, settings);
+        local = buildAssistedPartPixels(cellPx, tw, th, roles, edState.catId === 'mouth' ? { ...settings, outline: false } : settings);
       } else {
         const opaque = [];
         cellPx.forEach((color, i) => { if (color) opaque.push(i); });
@@ -11461,9 +11817,13 @@
         });
       }
       const ink = findPixelBounds(local, { x: 0, y: 0, width: tw, height: th }, tw);
-      const matchingOutline = settings.material === 'eye' && edState.catId === 'pupilStyle' ? '@eye/deep' : K;
-      const outline = settings.outline && (!assisted ? K : matchColors && !local.includes(K) ? matchingOutline : null);
-      if (ink) edState.importRaster = { grid: local, width: tw, height: th, sourceWidth, sourceHeight, size, ink, outline };
+      const coloredPupil = matchColors && state.cfg.outlineMode === 'gourmet' && settings.material === 'eye' && edState.catId === 'pupilStyle';
+      const matchingOutline = coloredPupil ? '@eye/deep' : K;
+      const outline = settings.outline && (edState.catId === 'mouth' || !assisted || (matchColors && (matchHair || !local.includes(K)))) ? matchingOutline : null;
+      if (ink) {
+        const outlinePixels = outline ? buildImportOutline(local, tw, th, outline, matchHair) : [];
+        edState.importRaster = { grid: local, width: tw, height: th, sourceWidth, sourceHeight, size, ink, outline, outlinePixels };
+      }
       placeImportRaster();
     }
 
@@ -11476,7 +11836,7 @@
         showImportPreview(out);
         return;
       }
-      const { grid: local, width: tw, height: th, sourceWidth, sourceHeight, size, ink, outline } = raster;
+      const { grid: local, width: tw, height: th, sourceWidth, sourceHeight, size, ink, outline, outlinePixels } = raster;
       if (edState.importCentered) {
         const { dx, dy } = centeredPixelOffset(ink);
         impEls.x.value = dx;
@@ -11486,13 +11846,7 @@
       edState.importFrame = { x: ox, y: oy, width: tw, height: th, sourceWidth, sourceHeight, size };
       const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < PORTRAIT_SIZE && y < PORTRAIT_SIZE) out[y * PORTRAIT_SIZE + x] = c; };
       for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) if (local[ty * tw + tx]) put(ox + tx, oy + ty, local[ty * tw + tx]);
-      if (outline) {
-        const has = (x, y) => x >= 0 && y >= 0 && x < tw && y < th && local[y * tw + x];
-        for (let ty = -1; ty <= th; ty++) for (let tx = -1; tx <= tw; tx++) {
-          if (has(tx, ty)) continue;
-          if (has(tx - 1, ty) || has(tx + 1, ty) || has(tx, ty - 1) || has(tx, ty + 1)) put(ox + tx, oy + ty, outline);
-        }
-      }
+      for (const [x, y] of outlinePixels) put(ox + x, oy + y, outline);
       showImportPreview(out);
     }
     document.getElementById('btnEditorImportImg').addEventListener('click', () => impEls.file.click());
@@ -11681,6 +12035,7 @@
       const name = (edNameInput.value || '').trim() || `내 ${label}`;
       const id = `custom_${crypto.randomUUID?.() || `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`}`;
       const meta = catId === 'face' ? { baseFace: builtInFaceOf(state.cfg.face), skin: state.cfg.skin, earPlacement: edState.earPlacement } : {};
+      if (catId === 'pupilStyle') meta.pupilBaseSize = edState.pupilBaseSize;
       installCustomPart(catId, { id, name, added: 1, ...encodeDrawingLayers(edState.layers), ...meta });
       const persisted = saveCustomPartsToStorage();
       state.cfg[catId] = id;
@@ -11697,6 +12052,7 @@
       if (!partId || partId === 'none') return;
       const name = (edNameInput.value || '').trim();
       const meta = catId === 'face' ? { skin: state.cfg.skin, earPlacement: edState.earPlacement } : {};
+      if (catId === 'pupilStyle') meta.pupilBaseSize = edState.pupilBaseSize;
       installCustomPart(catId, { id: partId, name, added: isCustomAddedPart(catId, partId), ...encodeDrawingLayers(edState.layers), ...meta });
       const persisted = saveCustomPartsToStorage();
       if (typeof refreshCustomPartsCount === 'function') refreshCustomPartsCount();

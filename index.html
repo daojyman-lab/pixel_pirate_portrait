@@ -577,6 +577,12 @@
               <input id="editorColorInput" type="color" value="#000000" class="w-6 h-6 rounded border border-slate-600 bg-transparent cursor-pointer" title="직접 색상 선택" />
             </div>
             <div id="editorSwatches" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mt-2 mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-300">피부색 연동</span>
+              <button id="btnEditorLinkSkin" type="button" aria-pressed="false" class="px-2 py-1 rounded-md border border-slate-700 bg-slate-800 text-[11px] text-slate-200 aria-pressed:bg-amber-500 aria-pressed:text-slate-950 disabled:opacity-40">같은 색 연결</button>
+            </div>
+            <div id="editorSkinSwatches" class="flex flex-wrap items-center gap-1.5"></div>
+            <p id="editorSkinLinkHint" class="hidden mt-1 text-[11px] text-slate-400">바꿀 픽셀을 찍으면 현재 레이어의 같은 색을 연결해요. 영역을 선택하면 그 안에서만 바꿔요.</p>
           </div>
 
           <div>
@@ -1147,12 +1153,12 @@
       ['rim', '림라이트'], ['bloom', '블룸'], ['rays', '빛줄기'], ['flare', '렌즈 플레어']
     ];
     const PORTRAIT_LIGHT_PRESETS = {
-      sky:      { x: 94,  y: 19, color: '#E3FAFF', radius: 39, rim: 60, bloom: 52, rays: 32, flare: 24 },
-      wanted:   { x: 23,  y: 19, color: '#FFE7B7', radius: 43, rim: 45, bloom: 32, rays: 15, flare: 8 },
-      sunset:   { x: 106, y: 76, color: '#FFDD8E', radius: 46, rim: 83, bloom: 84, rays: 65, flare: 70 },
-      gbc:      { x: 18,  y: 18, color: '#B9D8FF', radius: 35, rim: 74, bloom: 57, rays: 30, flare: 33 },
-      solid:    { x: 93,  y: 20, color: '#F5F9FF', radius: 39, rim: 48, bloom: 32, rays: 20, flare: 12 },
-      gradient: { x: 69,  y: 13, color: '#DBF4FF', radius: 47, rim: 56, bloom: 45, rays: 24, flare: 18 }
+      sky:      { x: 94,  y: 19, color: '#E3FAFF', radius: 46, rim: 76, bloom: 68, rays: 48, flare: 51 },
+      wanted:   { x: 23,  y: 19, color: '#FFE7B7', radius: 46, rim: 60, bloom: 46, rays: 27, flare: 26 },
+      sunset:   { x: 106, y: 76, color: '#FFDD8E', radius: 54, rim: 94, bloom: 95, rays: 77, flare: 88 },
+      gbc:      { x: 18,  y: 18, color: '#A7CAFF', radius: 43, rim: 87, bloom: 73, rays: 45, flare: 62 },
+      solid:    { x: 93,  y: 20, color: '#F5F9FF', radius: 45, rim: 65, bloom: 48, rays: 31, flare: 35 },
+      gradient: { x: 69,  y: 13, color: '#DBF4FF', radius: 52, rim: 72, bloom: 63, rays: 41, flare: 45 }
     };
 
     function getPortraitLighting(cfg, bg = cfg.bg || 'sky') {
@@ -2359,10 +2365,17 @@
       eyes: 'eye', pupilStyle: 'eye', makeup: 'eye', glasses: 'eye', outfit: 'outfit', hat: 'outfit', wings: 'outfit', earring: 'earring'
     };
 
+    const FACE_SKIN_COVER = '@skin/cover';
+    const SKIN_PAINT_COLORS = [
+      ['light', '피부 하이라이트'], ['base', '피부 기본색'], ['shade', '피부 옅은 음영'],
+      ['deep', '피부 깊은 음영'], ['mid', '피부 중간음영'], ['shadow', '피부 그림자']
+    ];
+
     function resolvePartMaterial(material, cfg) {
       if (material === 'skin') {
         const skin = resolveSkin(cfg.skin);
         return { base: skin.base, light: skin.light, shade: skin.s1, deep: skin.s2,
+          mid: skin.mid, shadow: skin.shadow, cover: skin.base,
           detail: mixHex(skin.mid, skin.shadow, .55), outline: faceOutlineCol(cfg, skin) };
       }
       let swatch, extraTones;
@@ -2386,11 +2399,12 @@
       };
     }
 
-    function createPartPixelResolver(cfg = {}) {
+    function createPartPixelResolver(cfg = {}, sampleFaceSkin = null) {
       const tones = new Map();
       const materials = new Map();
-      return pixel => {
+      return (pixel, index) => {
         if (!pixel?.startsWith('@')) return pixel;
+        if (pixel === FACE_SKIN_COVER && sampleFaceSkin && Number.isInteger(index)) return sampleFaceSkin(index);
         if (!tones.has(pixel)) {
           const [material, role] = pixel.slice(1).split('/');
           if (!materials.has(material)) {
@@ -2828,15 +2842,35 @@
       return grid;
     }
 
-    function createGlassesPixelResolver(cfg) {
-      const original = createPartPixelResolver(cfg);
+    function createFaceSkinSampler(cfg) {
+      let facePixels, outline;
+      return index => {
+        if (cfg._hideFace) return null;
+        if (!facePixels) {
+          const skin = resolveSkin(cfg.skin);
+          outline = faceOutlineCol(cfg, skin);
+          const face = new PortraitBuffer();
+          const faceCfg = { ...cfg, _faceSkinAt: () => skin.base };
+          if (!stampCustomFace(face, faceCfg)) {
+            drawFace(face, faceCfg, skin, getFaceGeo(cfg.face, cfg.jawSize || 0));
+          }
+          facePixels = face.raster.grid;
+        }
+        const color = facePixels[index];
+        return color && color !== K && color !== outline ? color : null;
+      };
+    }
+
+    function createGlassesPixelResolver(cfg, sampleFaceSkin) {
+      const original = createPartPixelResolver(cfg, sampleFaceSkin);
       if (!cfg.glassesColor) return original;
       const tint = resolveEye(cfg.glassesColor).hex;
       const cache = new Map();
-      return pixel => {
+      return (pixel, index) => {
+        if (pixel?.startsWith('@skin/')) return original(pixel, index);
         if (!pixel || cache.has(pixel)) return cache.get(pixel) || null;
         const role = pixel.startsWith('@') ? pixel.split('/')[1] : null;
-        const hex = original(pixel);
+        const hex = original(pixel, index);
         if (!hex) return null;
         let color;
         if (role) {
@@ -2860,9 +2894,11 @@
       const grid = catId === 'pupilStyle' ? getPaintedPupilGrid(cfg, partId) : getCustomLayer(catId, partId, depth);
       if (!grid) return false;
       const dst = buf.raster.grid;
-      const resolve = catId === 'glasses' ? createGlassesPixelResolver(cfg) : createPartPixelResolver(cfg);
+      const sampleFaceSkin = buf.deferFaceSkinCover ? () => FACE_SKIN_COVER
+        : cfg._faceSkinAt || (grid.includes(FACE_SKIN_COVER) ? createFaceSkinSampler(cfg) : null);
+      const resolve = catId === 'glasses' ? createGlassesPixelResolver(cfg, sampleFaceSkin) : createPartPixelResolver(cfg, sampleFaceSkin);
       for (let i = 0; i < grid.length; i++) {
-        const color = resolve(grid[i]);
+        const color = resolve(grid[i], i);
         if (color) dst[i] = color;
       }
       return true;
@@ -5386,7 +5422,8 @@
 
       const g = b.raster.grid;
       const W = b.raster.w, H = b.raster.h;
-      const resolvePupil = paintedPupil ? createPartPixelResolver(cfg) : null;
+      const sampleFaceSkin = b.deferFaceSkinCover ? () => FACE_SKIN_COVER : cfg._faceSkinAt;
+      const resolvePupil = paintedPupil ? createPartPixelResolver(cfg, sampleFaceSkin) : null;
       const isEyeBag = (c) => c === '#6B5A6E' || c === '#7C6258' || c === '#F472B6';
       const isSclera = (c) => c === '#FFFFFF' || c === '#ffffff' || c === '#DCDCE2';
       const skinSet = new Set(skin ? [skin.base, skin.light, skin.mid, skin.shadow, mixHex(skin.base, skin.mid, 0.48)] : []);
@@ -5455,7 +5492,7 @@
         let minX = 999, maxX = -1, minY = 999, maxY = -1;
         for (let i = 0; i < inEye.length; i++) {
           if (!inEye[i]) continue;
-          g[i] = (resolvePupil && resolvePupil(paintedPupil[i])) || '#FFFFFF';
+          g[i] = (resolvePupil && resolvePupil(paintedPupil[i], i)) || '#FFFFFF';
           const x = i % W, y = (i - x) / W;
           if (x < minX) minX = x; if (x > maxX) maxX = x;
           if (y < minY) minY = y; if (y > maxY) maxY = y;
@@ -5553,6 +5590,7 @@
     function drawEyes(b, cfg, skin, eyeCol, isBlinking = false, gazeX = 0) {
       // Eyes are built on their own layer so the pupil fill can never leak into face, blush or hair
       const eb = new PortraitBuffer();
+      eb.deferFaceSkinCover = b.deferFaceSkinCover;
       const drawnLashes = !isBlinking && hasCustomLayer('eyelashes', cfg.eyelashes);
       const base = drawnLashes ? { ...cfg, eyelashes: 0 } : cfg;
       drawEyesInner(eb, base, skin, eyeCol, isBlinking);
@@ -6075,13 +6113,20 @@
     }
 
     // --- Layer: Eye-Crossing Scars (Zoro closed-eye vertical slash) ---
-    function drawEyeScars(b, cfg, skin) {
+    function drawEyeScars(b, cfg, skin, sampleFaceSkin = cfg._faceSkinAt || createFaceSkinSampler(cfg)) {
       const ey = cfg.eyeY || 0;
       const eg = cfg.eyeGap || 0;
       const ny = cfg.noseY || 0;
       if (cfg.scar === 'zoro') {
-        // Erase existing right eye (shifted by eyeGap/eyeY) cleanly with skin tone
-        b.rect(35 + eg, 27 + ey, 10, 7, skin.base);
+        // Cover the old eye using the face below it, including its local shading.
+        const size = PORTRAIT_DENSITY;
+        const left = Math.round((35 + eg) * size), top = Math.round((27 + ey) * size);
+        for (let y = Math.max(0, top); y < Math.min(PORTRAIT_SIZE, top + 7 * size); y++) {
+          for (let x = Math.max(0, left); x < Math.min(PORTRAIT_SIZE, left + 10 * size); x++) {
+            const pixel = sampleFaceSkin(y * PORTRAIT_SIZE + x);
+            if (pixel) b.raster.px(x, y, pixel);
+          }
+        }
         // Strictly 1px thin dark-red vertical scar BELOW the closed eye
         b.line(40 + eg, 23 + ey, 39 + eg, 37 + ey, '#8A2B2B');
         // Crisp black-outlined closed eye ON TOP of the scar
@@ -7116,6 +7161,7 @@
         return;
       }
       const tmp = new PortraitBuffer();
+      tmp.deferFaceSkinCover = Boolean(dst.sampleFaceSkin);
       drawFn(tmp);
       const s = PORTRAIT_DENSITY;
       const offset = (s - 1) / 2;
@@ -7130,7 +7176,8 @@
           const dx = splitHalf ? (isLeft ? -symDx : symDx) * s : 0;
           const sx = Math.round((x - dx - cx) / factor + cx);
           if (splitHalf && (sx < center) !== isLeft) continue;
-          const col = tmp.raster.get(sx, sy);
+          const pixel = tmp.raster.get(sx, sy);
+          const col = pixel === FACE_SKIN_COVER ? dst.sampleFaceSkin(y * PORTRAIT_SIZE + x) : pixel;
           if (col) dst.raster.px(x, y, col);
         }
       }
@@ -7315,103 +7362,142 @@
       return '#' + rgb.toString(16).padStart(6, '0').toUpperCase();
     }
 
-    function isLitPortraitEdge(foreground, w, h, x, y, dx, dy) {
-      // The rim can sit just inside a dark stroke up to two pixels thick.
-      for (let step = 1; step <= 3; step++) {
-        const nx = x + dx * step, ny = y + dy * step;
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return false;
-        const next = foreground[ny * w + nx];
-        if (!next) return true;
-        if (next !== K) return false;
-      }
-      return false;
-    }
-
     function applyPortraitRim(raster, foreground, light, includeBorder = false) {
       if (!light?.rim) return;
       const { w, h, grid } = raster;
+      const exposure = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!foreground[i]) continue;
+          const dx = light.x - x, dy = light.y - y;
+          const nx = x + Math.sign(dx), ny = y + Math.sign(dy);
+          const facingX = nx >= 0 && nx < w && !foreground[y * w + nx] ? dx : 0;
+          const facingY = ny >= 0 && ny < h && !foreground[ny * w + x] ? dy : 0;
+          if (!facingX && !facingY) continue;
+          const distance = Math.hypot(dx, dy) || 1;
+          const facing = Math.hypot(facingX, facingY) / distance;
+          exposure[i] = facing * Math.max(.57, 1 - distance / 260);
+        }
+      }
+      // Spread light from the exposed silhouette into nearby surfaces with a gradual falloff.
+      for (const direction of [1, -1]) {
+        for (let row = 0; row < h; row++) {
+          const y = direction === 1 ? row : h - 1 - row;
+          for (let col = 0; col < w; col++) {
+            const x = direction === 1 ? col : w - 1 - col;
+            const i = y * w + x;
+            if (!foreground[i]) continue;
+            if (col > 0) exposure[i] = Math.max(exposure[i], exposure[i - direction] - .036);
+            if (row === 0) continue;
+            const previous = i - direction * w;
+            exposure[i] = Math.max(exposure[i], exposure[previous] - .036);
+            if (x > 0) exposure[i] = Math.max(exposure[i], exposure[previous - 1] - .051);
+            if (x < w - 1) exposure[i] = Math.max(exposure[i], exposure[previous + 1] - .051);
+          }
+        }
+      }
       const tint = parseInt(light.color.slice(1), 16);
       const inset = includeBorder ? 1 : 0;
       for (let y = inset; y < h - inset; y++) {
         for (let x = inset; x < w - inset; x++) {
           const i = y * w + x;
-          if (!foreground[i] || foreground[i] === K || grid[i] === K) continue;
-          const dx = light.x - x, dy = light.y - y;
-          const alignmentX = dx && isLitPortraitEdge(foreground, w, h, x, y, Math.sign(dx), 0) ? Math.abs(dx) : 0;
-          const alignmentY = dy && isLitPortraitEdge(foreground, w, h, x, y, 0, Math.sign(dy)) ? Math.abs(dy) : 0;
-          const distance = Math.hypot(dx, dy) || 1;
-          const facing = Math.max(alignmentX, alignmentY) / distance;
-          if (facing < .28) continue;
-          const intensity = light.rim / 100 * facing * Math.max(.48, .92 - distance / 260);
+          const wrap = exposure[i];
+          if (!wrap || !grid[i] || foreground[i] === K || grid[i] === K) continue;
+          const intensity = light.rim / 100 * (.62 * wrap + .24 * wrap ** 3);
           grid[i] = screenPortraitLight(grid[i], tint, intensity);
         }
       }
     }
 
     // Light effects are sampled at native resolution and reused as the backgrounds animate.
-    let lastBackdropLighting = null;
-    function getBackdropLighting(light, w, h) {
+    const FLARE_COLORS = ['#AE72FF', '#648DFF', '#56E9FF', '#77F49E', '#FFE975', '#FFA45F', '#FF648A'];
+    const FLARE_SPECTRUM = Array.from({ length: 31 }, (_, index) => {
+      const last = FLARE_COLORS.length - 1;
+      const position = index * last / 30;
+      const start = Math.floor(position);
+      const hex = mixHex(FLARE_COLORS[start], FLARE_COLORS[Math.min(last, start + 1)], position - start);
+      return { hex, rgb: parseInt(hex.slice(1), 16) };
+    });
+    let lastPortraitOptics = null;
+    function getPortraitOptics(light, w, h) {
       const { x: sx, y: sy, radius, bloom, rays, flare } = light;
       const key = [w, h, sx, sy, radius, bloom, rays, flare].join(',');
-      if (lastBackdropLighting?.key === key) return lastBackdropLighting;
-      const glow = new Uint8Array(w * h), ghosts = new Uint8Array(w * h);
+      if (lastPortraitOptics?.key === key) return lastPortraitOptics;
+      const glow = new Uint8Array(w * h), flareGlow = new Uint8Array(w * h);
+      const spectrum = new Uint8Array(w * h), dispersion = new Uint8Array(w * h);
       const axis = Math.atan2(58 - sy, 64 - sx);
-      const beams = [[-.94, .065, .76], [-.47, .045, 1], [-.16, .072, .72], [.29, .052, .87], [.81, .058, .72]].map(([angle, width, strength]) =>
+      const axisX = Math.cos(axis), axisY = Math.sin(axis);
+      const beams = [[-.94, .077, .78], [-.47, .058, 1], [-.16, .084, .77], [.29, .065, .89], [.81, .068, .76]].map(([angle, width, strength]) =>
         ({ x: Math.cos(axis + angle), y: Math.sin(axis + angle), width, strength }));
-      const reflections = [[.52, 4.2, .55], [1.43, 8.5, .68], [1.94, 5.5, .9]].map(([position, radius, strength]) =>
+      const reflections = [[.58, 6.5, .42], [1.43, 11, .50], [1.94, 9, .62]].map(([position, radius, strength]) =>
         ({ x: sx + (64 - sx) * position, y: sy + (60 - sy) * position, radius, strength }));
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const dx = x - sx, dy = y - sy;
-          const falloff = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
-          let illumination = bloom * (.78 * falloff ** 2 + .17 * falloff);
+          const distance = Math.hypot(dx, dy);
+          const falloff = Math.max(0, 1 - distance / radius);
+          let illumination = bloom * (.80 * falloff ** 1.58 + .26 * falloff);
           for (const beam of beams) {
             const along = dx * beam.x + dy * beam.y;
             if (!rays || along < 2 || along >= 110) continue;
             const side = Math.abs(dx * beam.y - dy * beam.x);
             const band = 1.2 + beam.width * along;
-            illumination += rays * beam.strength * Math.max(0, 1 - side / band) * (1 - along / 110) * .38;
-          }
-          if (flare) {
-            const streak = Math.max(0, 1 - Math.abs(dx) / 34) * Math.max(0, 1 - Math.abs(dy) / 1.65);
-            const glint = Math.max(0, 1 - Math.abs(dx) / 2) * Math.max(0, 1 - Math.abs(dy) / 10);
-            illumination += flare * Math.max(streak * .61, glint * .48);
+            illumination += rays * beam.strength * Math.max(0, 1 - side / band) * (1 - along / 110) * .49;
           }
           const i = y * w + x;
-          glow[i] = Math.min(88, 3 * Math.round(illumination / 3));
+          glow[i] = Math.min(93, 3 * Math.round(illumination / 3));
           if (!flare) continue;
-          let reflection = 0;
+
+          const streak = Math.max(0, 1 - Math.abs(dx) / 52) ** 1.3 * Math.max(0, 1 - Math.abs(dy) / 2.6);
+          const core = Math.max(0, 1 - distance / 13) ** 2;
+          flareGlow[i] = Math.min(93, 3 * Math.round(flare * Math.max(.89 * streak, .88 * core) / 3));
+
+          // Violet on the inner edge, warmer colors on the outside of each optical ring.
+          let band = (distance - radius * .30) / (radius * .59);
+          const arc = .68 + .32 * Math.abs(dx * axisY - dy * axisX) / Math.max(1, distance);
+          let chroma = band > 0 && band < 1 ? Math.sin(Math.PI * band) ** 1.45 * arc * .90 : 0;
           for (const ghost of reflections) {
             const ox = Math.abs(x - ghost.x), oy = Math.abs(y - ghost.y);
-            const d = Math.max(oy, ox * .866 + oy * .5) / ghost.radius;
-            if (d >= 1) continue;
-            const ring = Math.max(0, 1 - Math.abs(d - .79) / .24);
-            reflection = Math.max(reflection, flare * ghost.strength * (ring * .49 + (1 - d) * .12));
+            const ghostBand = (Math.max(oy, ox * .866 + oy * .5) / ghost.radius - .18) / .91;
+            if (ghostBand <= 0 || ghostBand >= 1) continue;
+            const reflection = Math.sin(Math.PI * ghostBand) * ghost.strength;
+            if (reflection > chroma) { chroma = reflection; band = ghostBand; }
           }
-          ghosts[i] = 3 * Math.round(reflection / 3);
+          if (chroma <= 0) continue;
+          spectrum[i] = Math.round(band * (FLARE_SPECTRUM.length - 1));
+          dispersion[i] = 3 * Math.round(flare * chroma / 3);
         }
       }
-      lastBackdropLighting = { key, glow, ghosts };
-      return lastBackdropLighting;
+      lastPortraitOptics = { key, glow, flareGlow, spectrum, dispersion };
+      return lastPortraitOptics;
     }
 
-    function applyBackdropLighting(raster, light, foreground = null, includeBorder = false) {
+    function applyPortraitOptics(raster, light, foreground = null, includeBorder = false) {
       if (!light || !(light.bloom || light.rays || light.flare)) return;
       const { w, h, grid } = raster;
-      const { glow, ghosts } = getBackdropLighting(light, w, h);
+      const { glow, flareGlow, spectrum, dispersion } = getPortraitOptics(light, w, h);
       const sourceTint = parseInt(light.color.slice(1), 16);
-      const ghostTint = parseInt(mixHex(light.color, '#A482FF', .65).slice(1), 16);
       const inset = includeBorder ? 1 : 0;
       const colors = new Map();
       for (let y = inset; y < h - inset; y++) {
         for (let x = inset; x < w - inset; x++) {
           const i = y * w + x;
           const color = grid[i];
-          if (!color || foreground?.[i] || !(glow[i] || ghosts[i])) continue;
-          const key = color + '/' + glow[i] + '/' + ghosts[i];
+          const onPortrait = Boolean(foreground?.[i]);
+          if (!color || (onPortrait && (color === K || foreground[i] === K))) continue;
+          const amount = Math.min(96, onPortrait ? Math.round(flareGlow[i] * .55) : glow[i] + flareGlow[i]);
+          const chroma = onPortrait ? Math.round(dispersion[i] * .58) : dispersion[i];
+          if (!(amount || chroma)) continue;
+          const band = spectrum[i];
+          const key = color + '/' + amount + '/' + chroma + '/' + band;
           if (!colors.has(key)) {
-            const lit = glow[i] ? screenPortraitLight(color, sourceTint, glow[i] / 100) : color;
-            colors.set(key, ghosts[i] ? screenPortraitLight(lit, ghostTint, ghosts[i] / 100) : lit);
+            let lit = amount ? screenPortraitLight(color, sourceTint, amount / 100) : color;
+            if (chroma) {
+              const tint = FLARE_SPECTRUM[band];
+              lit = mixHex(screenPortraitLight(lit, tint.rgb, chroma * .008), tint.hex, chroma * .005);
+            }
+            colors.set(key, lit);
           }
           grid[i] = colors.get(key);
         }
@@ -7420,6 +7506,8 @@
 
     function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null,
       lighting = overrideBgHex === undefined ? getPortraitLighting(cfg) : null) {
+      const faceSkinAt = createFaceSkinSampler(cfg);
+      cfg = { ...cfg, _faceSkinAt: faceSkinAt };
       const skin   = resolveSkin(cfg.skin);
       const hair   = resolveHair(cfg.hairColor);
       const beard  = resolveHair(cfg.beardColor, hair);
@@ -7442,6 +7530,8 @@
       const shadowMode = cfg.shadowMode || 'none';
       const castShadow = shadowMode !== 'none' && activeBg !== null && overrideBgHex === undefined;
       const target = new PortraitBuffer();
+      target.sampleFaceSkin = faceSkinAt;
+      const placePixel = (pixel, index) => pixel === FACE_SKIN_COVER ? faceSkinAt(index) : pixel;
       const previewPart = layerPreview?.part;
       const captureBelow = () => {
         layerPreview.below = target.raster.grid.slice();
@@ -7466,12 +7556,13 @@
         const sx = getHatScaleX(geo);
         if (sx === 1.0) { drawFn(dst, cfg, geo); return; }
         const tmp = new PortraitBuffer();
+        tmp.deferFaceSkinCover = true;
         drawFn(tmp, cfg, geo);
         const cx = (PORTRAIT_SIZE - 1) / 2;
         for (let y = 0; y < PORTRAIT_SIZE; y++) {
           for (let x = 0; x < PORTRAIT_SIZE; x++) {
             const srcX = Math.round((x - cx) / sx + cx);
-            const col = tmp.raster.get(srcX, y);
+            const col = placePixel(tmp.raster.get(srcX, y), y * PORTRAIT_SIZE + x);
             if (col) dst.raster.px(x, y, col);
           }
         }
@@ -7511,7 +7602,8 @@
         const cx = (PORTRAIT_SIZE - 1) / 2;
         if (Math.abs(sx - 1.0) < 0.01 && dy === 0) {
           for (let i = 0; i < tmpBuf.raster.grid.length; i++) {
-            if (tmpBuf.raster.grid[i]) dst.raster.grid[i] = tmpBuf.raster.grid[i];
+            const col = placePixel(tmpBuf.raster.grid[i], i);
+            if (col) dst.raster.grid[i] = col;
           }
           return;
         }
@@ -7520,7 +7612,7 @@
           if (srcY < 0 || srcY >= PORTRAIT_SIZE) continue;
           for (let x = 0; x < PORTRAIT_SIZE; x++) {
             const srcX = Math.round((x - cx) / sx + cx);
-            const col = tmpBuf.raster.get(srcX, srcY);
+            const col = placePixel(tmpBuf.raster.get(srcX, srcY), y * PORTRAIT_SIZE + x);
             if (col) dst.raster.px(x, y, col);
           }
         }
@@ -7540,6 +7632,7 @@
       if (previewPart === 'hair') captureBelow();
       else {
         const backHairBuf = new PortraitBuffer();
+        backHairBuf.deferFaceSkinCover = true;
         if (customHair) stampCustomLayer(backHairBuf, 'hair', cfg.hair, cfg, 'back');
         else drawBackHair(backHairBuf, cfg, hair, geo);
         trimHairCrownForHat(backHairBuf);
@@ -7635,6 +7728,7 @@
       };
       {
         const lbBuf = new PortraitBuffer();
+        lbBuf.deferFaceSkinCover = true;
         const isGeoAwareBeard = !hasCustomLayer('beard', cfg.beard) && ['cobra', 'mihawk', 'mihawk_nochin', 'law', 'full', 'stubble', 'double'].includes(cfg.beard);
         if (hasCustomLayer('beard', cfg.beard)) stampCustomLayer(lbBuf, 'beard', cfg.beard, cfg); else drawLowerBeard(lbBuf, cfg, beard, geo);
         const fitBuf = new PortraitBuffer();
@@ -7675,6 +7769,7 @@
       // Keep eye motion and sclera shading isolated from all other face pixels.
       stampLayer(target, (b) => {
         const eyeBuf = new PortraitBuffer();
+        eyeBuf.deferFaceSkinCover = b.deferFaceSkinCover;
         if (customEyes && eyesClosed) drawClosedCustomEyes(eyeBuf, customEyes);
         else if (customEyes) {
           stampCustomLayer(eyeBuf, 'eyes', cfg.eyes, cfg);
@@ -7765,6 +7860,7 @@
 
       // 1. Always render user's chosen front hair, auto-scaled to face width (crown-trimmed neatly if wearing a hat!)
       const rawHairBuf = new PortraitBuffer();
+      rawHairBuf.deferFaceSkinCover = true;
       const drawnBangs = hasCustomLayer('bangs', cfg.bangs);
       if (previewPart === 'hair') layerPreview.between = target.raster.grid.slice();
       else if (customHair) stampCustomLayer(rawHairBuf, 'hair', cfg.hair, cfg, 'front');
@@ -7886,8 +7982,8 @@
         buf.raster.vline(edge, 0, edge, borderCol);
       }
       buf.applyRetroPalette(cfg.ditherMode || 'snes', outlineMask, cfg.colorFilter || 'pastel', [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]);
-      applyBackdropLighting(buf.raster, lighting, fgGrid, includeBorder);
       applyPortraitRim(buf.raster, fgGrid, lighting, includeBorder);
+      applyPortraitOptics(buf.raster, lighting, fgGrid, includeBorder);
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
@@ -9060,14 +9156,16 @@
     function rebuildForegroundLayer(cfg, blinkNow, lighting, idle) {
       const liveCfg = idle ? { ...cfg, _idle: idle } : cfg;
       if (liveCfg._idle?.lids) blinkNow = false;
-      const rim = lighting?.rim ? [lighting.x, lighting.y, lighting.color, lighting.rim] : null;
-      const key = JSON.stringify({ ...liveCfg, bg: null, portraitLighting: null, _rim: rim, _b: blinkNow });
+      const foregroundLight = lighting && (lighting.rim || lighting.flare)
+        ? [lighting.x, lighting.y, lighting.color, lighting.radius, lighting.rim, lighting.flare] : null;
+      const key = JSON.stringify({ ...liveCfg, bg: null, portraitLighting: null, _light: foregroundLight, _b: blinkNow });
       if (key === lastFgCacheKey) return;
       lastFgCacheKey = key;
       fgLayerBuf.clear(null);
       // Render ONLY character foreground onto transparent buffer (overrideBgHex = null skips background!)
       renderCharacter(fgLayerBuf, liveCfg, false, blinkNow, null, 0);
       applyPortraitRim(fgLayerBuf.raster, fgLayerBuf.raster.grid, lighting);
+      if (lighting?.flare) applyPortraitOptics(fgLayerBuf.raster, lighting, fgLayerBuf.raster.grid);
       fgLayerBuf.renderToCanvas(fgLayerCanvas, false);
     }
 
@@ -9080,7 +9178,7 @@
         const bgId = hasCustomLayer('bg', cfg.bg) ? cfg.bg : bgObj.id;
         drawThemedBackground(bgLayerBuf, bgId, tick, cfg);
         bgLayerBuf.applyRetroPalette(cfg.ditherMode || 'snes', null, cfg.colorFilter || 'pastel');
-        applyBackdropLighting(bgLayerBuf.raster, lighting);
+        applyPortraitOptics(bgLayerBuf.raster, lighting);
       }
       bgLayerBuf.renderToCanvas(bgLayerCanvas, false);
       // Layer 2: Cached Character Foreground (only rebuilt when character parts/style/blink change!)
@@ -10530,6 +10628,9 @@
     const chkEdKeepAspect = document.getElementById('chkEditorKeepAspect');
     const btnEdDeselect = document.getElementById('btnEditorDeselect');
     const edSwatches = document.getElementById('editorSwatches');
+    const edSkinSwatches = document.getElementById('editorSkinSwatches');
+    const btnEdLinkSkin = document.getElementById('btnEditorLinkSkin');
+    const edSkinLinkHint = document.getElementById('editorSkinLinkHint');
     const chkEdMirror = document.getElementById('chkEditorMirror');
     const chkEdGhost = document.getElementById('chkEditorGhost');
     const chkEdGrid = document.getElementById('chkEditorGrid');
@@ -10592,6 +10693,7 @@
       importCentered: false,
       importMirrorFrom: '',
       editingPartId: null,
+      sampleFaceSkin: null,
       pupilBaseSize: 'normal',
       earPlacement: normalizeFaceEarPlacement(),
       layers: [],
@@ -10798,7 +10900,11 @@
       else if (catId === 'horns') drawHorns(buf, tCfg, geo);
       else if (catId === 'jawArmor') drawJawArmor(buf, tCfg, geo, getCustomLayer('face', tCfg.face));
       else if (catId === 'beard') { drawLowerBeard(buf, tCfg, beard, geo); drawUpperMustache(buf, tCfg, beard); }
-      else if (catId === 'scar') { drawSkinScars(buf, tCfg, skin); drawEyeScars(buf, tCfg, skin); }
+      else if (catId === 'scar') {
+        const linkedSkin = { ...skin, base: '@skin/base', light: '@skin/light', shadow: '@skin/shadow' };
+        drawSkinScars(buf, tCfg, linkedSkin);
+        drawEyeScars(buf, tCfg, linkedSkin, () => FACE_SKIN_COVER);
+      }
       else if (catId === 'glasses') drawGlasses(buf, tCfg, eyeCol);
       else if (catId === 'ears' || catId === 'earring') {
         const earType = tCfg.ears || 'human';
@@ -10857,7 +10963,7 @@
         edCtx.restore();
       }
 
-      const resolvePixel = createPartPixelResolver(state.cfg);
+      const resolvePixel = createPartPixelResolver(state.cfg, edState.sampleFaceSkin);
       const drawOverlay = (grid, alpha, coverage = null, opaqueOver = null) => {
         edCtx.save();
         edCtx.globalAlpha = alpha;
@@ -10866,7 +10972,7 @@
           for (let px = 0; px < vSize; px++) {
             const gx = vx + px;
             const i = gy * PORTRAIT_SIZE + gx;
-            const col = resolvePixel(grid[i]);
+            const col = resolvePixel(grid[i], i);
             if (!col) continue;
             if (coverage) coverage[i] = 1;
             if (opaqueOver) edCtx.globalAlpha = opaqueOver[i] ? 1 : alpha;
@@ -10992,19 +11098,12 @@
     }
 
     function renderEditorSwatches() {
-      const skin   = resolveSkin(state.cfg.skin);
       const hair   = resolveHair(state.cfg.hairColor);
       const eyeCol = resolveEye(state.cfg.eyeColor);
       const list = [
         { hex: K, title: '윤곽선 잉크 (#000000)' },
         { hex: '#FFFFFF', title: '순백 (하이라이트·치아·흰자)' },
         { hex: '#DCDCE2', title: '밝은 회색' },
-        { hex: skin.light, title: '피부 하이라이트' },
-        { hex: skin.base, title: '피부 기본색' },
-        { hex: skin.s1, title: '피부 부드러운 음영' },
-        { hex: skin.s2, title: '피부 음영' },
-        { hex: skin.mid, title: '피부 중간음영' },
-        { hex: skin.shadow, title: '피부 그림자' },
         { hex: hair.light, title: '머리 하이라이트' },
         { hex: hair.base, title: '머리 기본색' },
         { hex: hair.dark, title: '머리 어두운색' },
@@ -11017,23 +11116,41 @@
         { hex: '#7A4BA8', title: '퍼플' },
         { hex: '#661A30', title: '딥 버건디' }
       ];
-      edSwatches.innerHTML = '';
-      const activeColor = createPartPixelResolver(state.cfg)(edState.color);
+      const resolve = createPartPixelResolver(state.cfg);
+      const activeColor = resolve(edState.color);
       if (activeColor) edColorInput.value = activeColor;
-      for (const sw of list) {
+      function swatch(pixel, title, showLabel = false) {
+        const hex = resolve(pixel);
         const btn = document.createElement('button');
-        const active = activeColor?.toLowerCase() === sw.hex.toLowerCase();
-        btn.className = `w-6 h-6 rounded-md border-2 cursor-pointer transition ${active ? 'border-amber-400 scale-110' : 'border-slate-700 hover:border-slate-400'}`;
-        btn.style.backgroundColor = sw.hex;
-        btn.title = sw.title;
+        btn.type = 'button';
+        const active = edState.color.toLowerCase() === pixel.toLowerCase();
+        const size = showLabel ? 'h-6 px-2 bg-slate-800 text-slate-200 text-[11px]' : 'w-6 h-6';
+        btn.className = `${size} rounded-md border-2 cursor-pointer transition ${active ? 'border-amber-400' : 'border-slate-700 hover:border-slate-400'}`;
+        if (showLabel) btn.textContent = title;
+        else btn.style.backgroundColor = hex;
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.setAttribute('aria-pressed', String(active));
         btn.addEventListener('click', () => {
-          edState.color = sw.hex;
-          edColorInput.value = sw.hex;
-          if (edState.tool === 'eraser' || edState.tool === 'pick') setEditorTool('pen');
+          edState.color = pixel;
+          if (edState.tool === 'eraser' || edState.tool === 'pick' ||
+              (edState.tool === 'skin-link' && !pixel.startsWith('@skin/'))) setEditorTool('pen');
           renderEditorSwatches();
         });
-        edSwatches.appendChild(btn);
+        return btn;
       }
+      edSwatches.replaceChildren(...list.map(({ hex, title }) => swatch(hex, title)));
+      const linked = SKIN_PAINT_COLORS.map(([role, title]) => swatch(`@skin/${role}`, title));
+      if (edState.sampleFaceSkin) linked.push(swatch(FACE_SKIN_COVER, '얼굴 피부로 덮기', true));
+      edSkinSwatches.replaceChildren(...linked);
+      syncEditorSkinLink();
+    }
+
+    function syncEditorSkinLink() {
+      const active = edState.tool === 'skin-link';
+      btnEdLinkSkin.disabled = !edState.color.startsWith('@skin/');
+      btnEdLinkSkin.setAttribute('aria-pressed', String(active));
+      edSkinLinkHint.classList.toggle('hidden', !active);
     }
 
     function setEditorTool(t) {
@@ -11048,6 +11165,7 @@
       });
       edCanvas.style.cursor = t === 'move' ? 'grab' : 'crosshair';
       edTransformTools.classList.toggle('hidden', !isEditorTransformTool());
+      syncEditorSkinLink();
       if (edState.layer) renderEditorCanvas();
     }
 
@@ -11071,6 +11189,8 @@
       const curPartObj = [...PARTS[catId], ...(tab?.options || [])].find(p => p.id === curPartId);
 
       edState.catId = catId;
+      edState.sampleFaceSkin = catId === 'face' ? null : createFaceSkinSampler(state.cfg);
+      if (!edState.sampleFaceSkin && edState.color === FACE_SKIN_COVER) edState.color = '@skin/base';
       edState.editingPartId = mode === 'edit' ? curPartId : null;
       edState.undoStack = [];
       edState.selection = null;
@@ -11297,6 +11417,23 @@
       if (chkEdMirror.checked) doFill(PORTRAIT_SIZE - 1 - sx, sy);
     }
 
+    function linkEditorSkinColor(x, y) {
+      const source = edState.grid[y * PORTRAIT_SIZE + x]?.toLowerCase();
+      const color = edState.color;
+      if (!source || source === color || !color.startsWith('@skin/')) return;
+      const region = edState.selection || { x: 0, y: 0, width: PORTRAIT_SIZE, height: PORTRAIT_SIZE };
+      const endX = region.x + region.width, endY = region.y + region.height;
+      if (x < region.x || y < region.y || x >= endX || y >= endY) return;
+      pushEditorUndo();
+      for (let row = region.y; row < endY; row++) {
+        for (let col = region.x; col < endX; col++) {
+          const i = row * PORTRAIT_SIZE + col;
+          if (edState.grid[i]?.toLowerCase() === source) edState.grid[i] = color;
+        }
+      }
+      renderEditorCanvas();
+    }
+
     edCanvas.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary || e.button !== 0 || edState.transformDrag || edState.importDrag) return;
       e.preventDefault();
@@ -11316,13 +11453,13 @@
         const picked = top?.grid[pixel] || (chkEdGhost.checked ? edState.middleGrid?.[pixel] || edState.ghostGrid?.[pixel] : null);
         if (picked) {
           edState.color = picked;
-          edColorInput.value = createPartPixelResolver(state.cfg)(picked) || '#000000';
           setEditorTool('pen');
           renderEditorSwatches();
         }
         return;
       }
       if (!edState.layer.visible) { showToast('선택한 레이어를 표시한 뒤 그려 주세요.'); return; }
+      if (edState.tool === 'skin-link') { linkEditorSkinColor(gx, gy); return; }
       pushEditorUndo();
       if (edState.tool === 'fill') {
         floodFillAt(gx, gy);
@@ -11410,7 +11547,12 @@
       renderEditorCanvas();
     });
     document.querySelectorAll('.ed-size-btn').forEach(b => b.addEventListener('click', () => setEditorBrushSize(Number(b.dataset.edSize))));
-    edColorInput.addEventListener('input', (e) => { edState.color = e.target.value; renderEditorSwatches(); });
+    btnEdLinkSkin.addEventListener('click', () => setEditorTool(edState.tool === 'skin-link' ? 'pen' : 'skin-link'));
+    edColorInput.addEventListener('input', (e) => {
+      edState.color = e.target.value;
+      if (edState.tool === 'skin-link') setEditorTool('pen');
+      renderEditorSwatches();
+    });
     chkEdMirror.addEventListener('change', renderEditorCanvas);
     chkEdGhost.addEventListener('change', renderEditorCanvas);
     chkEdGrid.addEventListener('change', renderEditorCanvas);

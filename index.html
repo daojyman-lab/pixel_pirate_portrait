@@ -863,11 +863,19 @@
     }
 
     function isLowValueSkin(skin) {
-      return hexBrightness(skin.base) < 100;
+      return skin.id === 'bronze' || hexBrightness(skin.base) < 100;
     }
 
     function darkSkinInk(skin) {
-      return mixHex(skin.shadow, '#000000', .53);
+      const amount = skin.id === 'deep' ? .78 : skin.id === 'bronze' ? .65 : .53;
+      return mixHex(skin.shadow, '#000000', amount);
+    }
+
+    // Value 1 protects details such as brow fills from dithering. Colored strokes also keep their RGB.
+    const COLORED_STROKE = 2;
+    function visibleStrokeColor(hex) {
+      const level = hexBrightness(hex);
+      return level >= 18 ? hex : mixHex(hex, '#382638', (18 - level) / (hexBrightness('#382638') - level));
     }
 
     function shiftHexHue(hex, degrees) {
@@ -884,7 +892,7 @@
 
     const SKIN_PALETTES = [
       { id: 'oda',      name: '클래식 살구', base: '#FFE8C2', light: '#FFF8E4', mid: '#F0B682', shadow: '#C47048' },
-      { id: 'fair',     name: '밝은 피부',   base: '#FFF8E4', light: '#FFFFFF', mid: '#F6C996', shadow: '#F0B682' },
+      { id: 'fair',     name: '밝은 피부',   base: '#FFF8E4', light: '#FFFFFF', mid: '#BB998B', shadow: '#947069' },
       { id: 'tan',      name: '햇볕 그을림', base: '#F6C996', light: '#FFE8C2', mid: '#C47048', shadow: '#944C34' },
       { id: 'bronze',   name: '구릿빛',      base: '#C47048', light: '#F0B682', mid: '#944C34', shadow: '#613428' },
       { id: 'deep',     name: '짙은 갈색',   base: '#944C34', light: '#C47048', mid: '#613428', shadow: '#3D211B' },
@@ -1310,12 +1318,17 @@
     }
     function resolveSkinBase(id) {
       if (typeof id === 'string' && id.startsWith('#') && id.length === 7) {
+        // Near white, widen the shadow range gradually so several skin roles don't
+        // collapse into the same brightest swatch of a limited palette.
+        const rgb = parseInt(id.slice(1), 16);
+        const white = Math.max(0, (Math.min(rgb >> 16, (rgb >> 8) & 255, rgb & 255) - 208) / 47);
         return {
           id: 'custom', name: id.toUpperCase(),
+          lightBodyStrength: white,
           base: id,
           light: mixHex(id, '#FFFFFF', 0.34),
-          mid: mixHex(id, '#8C4A32', 0.28),
-          shadow: mixHex(id, '#522A1E', 0.50)
+          mid: mixHex(id, mixHex('#8C4A32', '#9C8890', white), 0.28 + 0.48 * white),
+          shadow: mixHex(id, mixHex('#522A1E', '#6B565F', white), 0.50 + 0.31 * white)
         };
       }
       if (id === 'fur_white') return SKIN_PALETTES.find(s => s.id === 'fair') || SKIN_PALETTES[0];
@@ -1333,6 +1346,14 @@
       if (id === 'silver') return HAIR_PALETTES.find(h => h.id === 'white') || HAIR_PALETTES[0];
       if (id === 'cyan') return HAIR_PALETTES.find(h => h.id === 'blue') || HAIR_PALETTES[0];
       return HAIR_PALETTES.find(h => h.id === id) || fallback || HAIR_PALETTES[0];
+    }
+    function resolveBeard(cfg, colorId = cfg.beardColor) {
+      const beard = resolveHair(colorId, resolveHair(cfg.hairColor));
+      // These presets share all three original shades. Give just this beard a deeper brown.
+      if (cfg.skin === 'deep' && beard.id === 'brown') {
+        return { ...beard, light: '#825039', base: '#4F3026', dark: '#33201B' };
+      }
+      return beard;
     }
     function resolveEye(id) {
       if (typeof id === 'string' && id.startsWith('#') && id.length === 7) {
@@ -1418,8 +1439,8 @@
     const MAJOR_CATEGORIES = [
       { id: 'grp_face',   label: '얼굴',  subs: ['face', 'skin_sub', 'ears', 'scar'] },
       { id: 'grp_eyes',   label: '눈',    subs: ['eyes', 'eye_color', 'eyebrows', 'eyelashes', 'makeup'] },
-      { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'beard', 'jawArmor'] },
-      { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'mane', 'hair_color', 'hat', 'horns'] },
+      { id: 'grp_mouth',  label: '코·입', subs: ['nose', 'mouth', 'jawArmor'] },
+      { id: 'grp_hair',   label: '헤어',  subs: ['hair', 'beard', 'mane', 'hair_color', 'hat', 'horns'] },
       { id: 'grp_acc',    label: '장식',  subs: ['outfit', 'outfit_color', 'tattooChest', 'tattooArm', 'glasses', 'earring', 'wings'] },
       { id: 'grp_style',  label: '스타일', subs: ['style_bg', 'style_filter', 'adjust'] },
       { id: 'grp_preset', label: '프리셋', subs: ['preset'] }
@@ -2191,12 +2212,14 @@
       renderToCanvas(canvas, showGrid) { this.raster.renderToCanvas(canvas, showGrid); }
       // One Piece Grand Gourmet sel-out pass: replaces every pure-black K ('#000000')
       // outline pixel with a darkened, deeper value derived from its adjacent material color!
-      applyGrandGourmetOutlines(skinLines = null) {
+      applyGrandGourmetOutlines(skinLines, beardLine = null) {
         const g = this.raster.grid;
         const w = this.raster.w;
         const h = this.raster.h;
         const mask = new Uint8Array(w * h);
         const outCols = new Array(w * h);
+        const precolored = new Set(skinLines.inks);
+        if (beardLine) precolored.add(beardLine);
 
         const darkenColor = (hex) => {
           const r = parseInt(hex.slice(1, 3), 16);
@@ -2222,8 +2245,11 @@
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const idx = y * w + x;
-            if (g[idx] !== K) continue;
-            mask[idx] = 1;
+            if (g[idx] !== K) {
+              if (precolored.has(g[idx])) mask[idx] = COLORED_STROKE;
+              continue;
+            }
+            mask[idx] = COLORED_STROKE;
 
             // Gather adjacent non-K foreground pixels (4-way priority, then 8-way fallback)
             const cardinals = [];
@@ -2270,12 +2296,12 @@
           }
         }
         for (let i = 0; i < g.length; i++) {
-          if (mask[i]) g[i] = outCols[i];
+          if (outCols[i]) g[i] = outCols[i];
         }
         return mask;
       }
 
-      applyRetroPalette(ditherMode = null, outlineMask = null, colorFilterId = 'none', extraHexes = null) {
+      applyRetroPalette(ditherMode = null, outlineMask = null, colorFilterId = 'none', extraHexes = null, scarLines = null) {
         const pixels = this.raster.grid;
         const w = this.raster.w;
         const h = this.raster.h;
@@ -2289,14 +2315,16 @@
         const effectiveDither = ditherMode ?? filterObj.autoDither ?? 'none';
         const keepOutlines = !hasFilter || Boolean(filterObj.preserveOutlines);
         const isInk = (hex, i) => hex === K || outlineMask?.[i];
-        const flatColor = hex => {
+        const flatColor = (hex, i) => {
+          if (outlineMask?.[i] === COLORED_STROKE) return visibleStrokeColor(hex);
+          if (keepOutlines && isInk(hex, i)) return hex;
           if (extraSet.has(hex)) return hex;
           return hasFilter ? nearestPaletteHex(hex, activePalette) : retroColor(hex);
         };
 
         if (effectiveDither === 'none') {
           for (let i = 0; i < pixels.length; i++) {
-            if (!keepOutlines || !isInk(pixels[i], i)) pixels[i] = flatColor(pixels[i]);
+            pixels[i] = flatColor(pixels[i], i);
           }
           return;
         }
@@ -2327,9 +2355,14 @@
         const prot = new Uint8Array(w * h);
         for (let i = 0; i < pixels.length; i++) {
           const hex = pixels[i];
+          if (scarLines?.has(i)) {
+            prot[i] = 1;
+            pixels[i] = flatColor(scarLines.get(i), i);
+            continue;
+          }
           if (!hex || isInk(hex, i)) {
             prot[i] = 1;
-            if (hex && !keepOutlines) pixels[i] = flatColor(hex);
+            if (hex) pixels[i] = flatColor(hex, i);
             continue;
           }
           if (keepOutlines && (hex === '#14101B' || hex === '#FFFFFF' || hex === '#ffffff')) {
@@ -2666,7 +2699,7 @@
       let swatch, extraTones;
       switch (material) {
         case 'hair': swatch = resolveHair(cfg.hairColor); break;
-        case 'beard': swatch = resolveHair(cfg.beardColor, resolveHair(cfg.hairColor)); break;
+        case 'beard': swatch = resolveBeard(cfg); break;
         case 'eye': {
           const eye = resolveEye(cfg.eyeColor);
           swatch = { base: eye.hex, light: mixHex(eye.hex, '#FFFFFF', .65), dark: eye.rim };
@@ -4742,11 +4775,40 @@
       return allowed;
     }
 
+    function shadeLightBody(b, body, skin, fit, chin, strength) {
+      const { mid, neckHalf, torsoHalf, join, drop } = fit;
+      const pixels = b.raster.grid;
+      for (let y = Math.max(0, Math.floor(Math.min(chin, join) - drop)); y < PORTRAIT_SIZE; y++) {
+        for (let x = 0; x < PORTRAIT_SIZE; x++) {
+          const i = y * PORTRAIT_SIZE + x;
+          const role = body[i];
+          if (role !== '@skin/base' && role !== '@skin/shade' && role !== '@skin/light') continue;
+          const dx = x - mid;
+          const side = Math.abs(dx);
+          // The chin casts a curved shadow that fades out before the collarbones.
+          const underChin = 1 - ((dx - neckHalf * .16) / (neckHalf * 1.45)) ** 2
+            - Math.max(0, y - chin) / (drop * .85);
+          // Follow the slope from the neck to each shoulder. Keep the top plane lit.
+          const shoulder = Math.max(0, (side - neckHalf) / (torsoHalf - neckHalf));
+          const sidePlane = shoulder ** 2 * (dx > 0 ? 1.15 : .64)
+            * Math.max(0, Math.min(1, (y - join - shoulder * drop) / (drop * .65)));
+          const value = Math.max(underChin, sidePlane) * strength;
+          if (value >= .76) pixels[i] = skin.mid;
+          else if (value >= .46) pixels[i] = skin.s2;
+          else if (value >= .22) pixels[i] = skin.s1;
+        }
+      }
+    }
+
     function drawBodyAndNeck(b, cfg, skin, outfit, geo) {
       const fit = getActiveBodyFit(b, cfg, geo);
       const body = getBodyArtwork(b, cfg);
       if (!cfg._hideBody) {
         stampPartPixels(b, body, 'body', cfg);
+        const lightBody = skin.lightBodyStrength ?? (skin.id === 'fair' || skin.id === 'pale' ? 1 : 0);
+        if (lightBody && !hasCustomLayer('body', cfg.face)) {
+          shadeLightBody(b, body, skin, fit, b.inkY(geo.chinY), lightBody);
+        }
         drawBodyTattoos(b, cfg, fit, body);
       }
       const garment = cfg._hideOutfit ? null : drawGarmentLayer(b, cfg, outfit, fit, body);
@@ -5213,6 +5275,14 @@
       if (isLowValueSkin(skin)) return darkSkinInk(skin);
       // Rich crisp 1px colored contour matched in depth to hair outlines (warm deep cocoa-plum!)
       return mixHex(skin.shadow, '#2D2235', 0.58);
+    }
+
+    function portraitSkinLines(skin) {
+      const line = isLowValueSkin(skin) ? darkSkinInk(skin) : mixHex(skin.mid, skin.shadow, .55);
+      return {
+        line, ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]),
+        inks: [faceOutlineCol({ outlineMode: 'gourmet' }, skin), line, noseInk(skin), nostrilInk(skin)]
+      };
     }
 
     function drawFace(b, cfg, skin, geo) {
@@ -8660,16 +8730,44 @@
       }
     }
 
-    function applyPortraitPalette(buf, cfg, light, { foreground = null, includeBorder = false, outlineMask = null, extraHexes = null } = {}) {
+    function applyPortraitPalette(buf, cfg, light, { foreground = null, includeBorder = false, outlineMask = null, extraHexes = null, scarLines = null } = {}) {
       const ditherMode = cfg.ditherMode || DEFAULT_DITHER_MODE;
       // In cell mode, preserve the flare's RGB spectrum over the styled pixels.
       const fullColorFlare = ditherMode === 'none' && light?.flare > 0;
       applyPortraitOptics(buf.raster, light, foreground, includeBorder, fullColorFlare ? 'glow' : 'all', outlineMask);
-      buf.applyRetroPalette(ditherMode, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, extraHexes);
+      buf.applyRetroPalette(ditherMode, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, extraHexes, scarLines);
       if (fullColorFlare) applyPortraitOptics(buf.raster, light, foreground, includeBorder, 'flare', outlineMask);
     }
 
-    function keepDarkSkinOutlineContrast(grid, foreground, ramp, ink) {
+    function keepScarLineContrast(grid, foreground, lines, skinRamp, swatches) {
+      // Use one swatch per drawn ink, even where the checker alternates under the stroke.
+      const skinByInk = new Map();
+      for (const [i, ink] of lines) {
+        if (!skinByInk.has(ink)) skinByInk.set(ink, new Set());
+        const shades = skinByInk.get(ink);
+        const x = i % PORTRAIT_SIZE;
+        for (const j of [x > 0 ? i - 1 : -1, x + 1 < PORTRAIT_SIZE ? i + 1 : -1, i - PORTRAIT_SIZE, i + PORTRAIT_SIZE]) {
+          if (!lines.has(j) && skinRamp.has(foreground[j])) shades.add(grid[j]);
+        }
+      }
+      const replacements = new Map();
+      for (const [i, ink] of lines) {
+        if (!replacements.has(ink)) {
+          const shades = skinByInk.get(ink);
+          let color = grid[i];
+          if (shades.has(color)) {
+            const skinLevels = Array.from(shades, hexBrightness);
+            const clear = swatches.filter(s => skinLevels.every(level => Math.abs(hexBrightness(s.hex) - level) >= 9));
+            const candidates = clear.length ? clear : swatches.filter(s => !shades.has(s.hex));
+            if (candidates.length) color = nearestPaletteHex(ink, candidates);
+          }
+          replacements.set(ink, color);
+        }
+        grid[i] = replacements.get(ink);
+      }
+    }
+
+    function keepDarkSkinOutlineContrast(grid, foreground, ramp, ink, outlineMask) {
       const w = PORTRAIT_SIZE, gap = 11;
       for (let i = 0; i < foreground.length; i++) {
         const line = foreground[i];
@@ -8686,6 +8784,7 @@
         const target = Math.max(0, darkest - gap - 1);
         const brightness = hexBrightness(line);
         grid[i] = brightness <= target ? line : mixHex(line, K, 1 - target / brightness);
+        if (outlineMask?.[i] === COLORED_STROKE) grid[i] = visibleStrokeColor(grid[i]);
       }
     }
 
@@ -8705,6 +8804,11 @@
         if (darkest === Infinity || hexBrightness(grid[i]) <= darkest - gap) continue;
         const limit = Math.max(0, darkest - gap);
         const line = foreground[i];
+        if (outlineMask?.[i] === COLORED_STROKE) {
+          const shade = mixHex(line, K, 1 - Math.min(1, limit / Math.max(1, hexBrightness(line))));
+          grid[i] = visibleStrokeColor(shade);
+          continue;
+        }
         const shades = swatches?.filter(swatch => hexBrightness(swatch.hex) <= limit);
         grid[i] = shades?.length ? nearestPaletteHex(line, shades)
           : mixHex(line, K, 1 - Math.min(1, limit / Math.max(1, hexBrightness(line))));
@@ -8717,7 +8821,7 @@
       cfg = { ...cfg, _faceSkinAt: faceSkinAt };
       const skin   = resolveSkin(cfg.skin);
       const hair   = resolveHair(cfg.hairColor);
-      const beard  = resolveHair(cfg.beardColor, hair);
+      const beard  = resolveBeard(cfg);
       const eyeCol = resolveEye(cfg.eyeColor);
       const outfit = resolveOutfit(cfg.outfitColor);
       const bgObj  = BG_OPTIONS.find(b => b.id === cfg.bg) || BG_OPTIONS[0];
@@ -8862,18 +8966,31 @@
       if (!cfg._hideSideEars && earsInFront) drawEars(target, skin, earGeo, earType, cfg.outlineMode);
       // Build exact face mask so scars NEVER bleed outside narrow/gaunt cheeks!
       const faceInterior = getFaceInteriorMask(geo, customFaceGrid);
-      const stampClippedToFace = (drawFn) => {
+      const customScar = hasCustomLayer('scar', cfg.scar);
+      const scarLines = (cfg.ditherMode || DEFAULT_DITHER_MODE) === 'snes' && cfg.scar && cfg.scar !== 'none' ? new Map() : null;
+      const stampFaceOverlay = (drawFn, isScar = false, clip = true) => {
         const scBuf = new PortraitBuffer();
+        scBuf.deferFaceSkinCover = true;
         drawFn(scBuf);
         const sg = scBuf.raster.grid, tg = target.raster.grid;
         for (let i = 0; i < sg.length; i++) {
-          if (sg[i] && faceInterior[i]) tg[i] = sg[i];
+          const ink = sg[i];
+          if (!ink || (clip && !faceInterior[i])) continue;
+          const color = placePixel(ink, i);
+          if (!color) continue;
+          tg[i] = color;
+          if (isScar && scarLines && ink !== K && ink !== FACE_SKIN_COVER) {
+            const x = i % PORTRAIT_SIZE;
+            const thinX = (x === 0 || sg[i - 1] !== ink) && (x === PORTRAIT_SIZE - 1 || sg[i + 1] !== ink);
+            const thinY = sg[i - PORTRAIT_SIZE] !== ink && sg[i + PORTRAIT_SIZE] !== ink;
+            if (thinX || thinY) scarLines.set(i, ink);
+          }
         }
       };
       if (customFaceGrid && !cfg._hideFace && cfg.skinPattern && cfg.skinPattern !== 'none') {
-        stampClippedToFace(b => drawSkinPattern(b, cfg, skin, geo));
+        stampFaceOverlay(b => drawSkinPattern(b, cfg, skin, geo));
       }
-      if (!hasCustomLayer('scar', cfg.scar)) stampClippedToFace((b) => drawSkinScars(b, cfg, skin));
+      if (!customScar) stampFaceOverlay(b => drawSkinScars(b, cfg, skin), true);
       // Beards: flat beard colour (no light/shadow), short hair strands, and a line a little darker
       // than the beard. Lower beards are clipped to the face and snapped onto the face contour.
       const PS = PORTRAIT_SIZE;
@@ -8953,7 +9070,7 @@
       }, { dy: noseY, scale: noseScale, pivotY: 34 });
       const noseAboveMouth = yawn || cfg.noseInFront === true;
       if (!noseAboveMouth) drawNoseLayer();
-      if (yawn) stampClippedToFace(b => stampLayer(b, layer => drawIdleYawn(layer, idle.opening), mouthTransform));
+      if (yawn) stampFaceOverlay(b => stampLayer(b, layer => drawIdleYawn(layer, idle.opening), mouthTransform));
       else stampLayer(target, b => { if (!stampCustomLayer(b, 'mouth', cfg.mouth, cfg)) drawMouth(b, cfg, skin); }, mouthTransform);
       if (noseAboveMouth) drawNoseLayer();
       if (cfg.makeup && cfg.makeup !== 'none') stampLayer(target, b => {
@@ -8993,8 +9110,33 @@
         const destination = b.raster.grid;
         for (let i = 0; i < eyePixels.length; i++) if (eyePixels[i]) destination[i] = eyePixels[i];
       }, { dy: eyeY, symDx: eyeGap, scale: eyeScale, pivotY: 29, splitHalf: true });
-      stampLayer(target, (b) => { if (!stampCustomLayer(b, 'eyebrows', cfg.eyebrows, cfg)) drawEyebrows(b, cfg, hair); }, { dy: eyeY + (cfg.browY || 0), symDx: eyeGap + (cfg.browGap || 0), splitHalf: true });
-      if (hasCustomLayer('scar', cfg.scar)) stampCustomLayer(target, 'scar', cfg.scar, cfg); else stampClippedToFace((b) => drawEyeScars(b, cfg, skin));
+      const accentBrows = skin.id === 'bronze' || skin.id === 'deep';
+      const browLayer = accentBrows ? new PortraitBuffer() : target;
+      // Keep skin-cover pixels distinct from actual strokes, including after repositioning.
+      if (accentBrows) {
+        browLayer.deferFaceSkinCover = true;
+        browLayer.sampleFaceSkin = () => FACE_SKIN_COVER;
+      }
+      const customBrows = hasCustomLayer('eyebrows', cfg.eyebrows);
+      const browHair = accentBrows && Math.abs(hexBrightness(hair.base) - hexBrightness(skin.mid)) < 42
+        ? { ...hair, base: mixHex(hair.base, K, .26) } : hair;
+      stampLayer(browLayer, b => {
+        if (customBrows) stampCustomLayer(b, 'eyebrows', cfg.eyebrows, cfg);
+        else drawEyebrows(b, cfg, browHair);
+      }, { dy: eyeY + (cfg.browY || 0), symDx: eyeGap + (cfg.browGap || 0), splitHalf: true });
+      const browStrokes = accentBrows ? new Map() : null;
+      if (accentBrows) {
+        const ink = (cfg.outlineMode || DEFAULT_OUTLINE_MODE) === 'gourmet' ? darkSkinInk(skin) : K;
+        browLayer.raster.grid.forEach((pixel, i) => {
+          if (!pixel) return;
+          const color = pixel === K ? ink : placePixel(pixel, i);
+          if (!color) return;
+          target.raster.grid[i] = color;
+          if (pixel !== FACE_SKIN_COVER) browStrokes.set(i, color);
+        });
+      }
+      if (customScar) stampFaceOverlay(b => stampCustomLayer(b, 'scar', cfg.scar, cfg), true, false);
+      else stampFaceOverlay(b => drawEyeScars(b, cfg, skin, () => FACE_SKIN_COVER), true);
       if (!armoredJaw && !customFaceGrid && !cfg._hideFace) drawFaceOutlineOverlay(target, cfg, geo, skin);
       // where the beard meets the face contour, the contour takes the beard line colour
       { const fc = faceOutlineCol(cfg, skin); for (const i of beardLinePx) if (target.raster.grid[i] === fc) target.raster.grid[i] = beardTone.line; }
@@ -9104,7 +9246,7 @@
         const g = target.raster.grid, out = g.slice(), Wd = PORTRAIT_SIZE;
         for (let y = 1; y < Wd - 1; y++) for (let x = 1; x < Wd - 1; x++) {
           const i = y * Wd + x, me = idx.get(g[i]);
-          if (!me) continue;
+          if (!me || browStrokes?.get(i) === g[i]) continue;
           for (const j of [i - 1, i + 1, i - Wd, i + Wd]) {
             const nb = idx.get(g[j]);
             if (nb && nb[0] === me[0] && nb[1] >= me[1] + 2) { out[i] = ramps[me[0]][me[1] + 1]; break; }
@@ -9121,16 +9263,17 @@
       const outlineMode = cfg.outlineMode || DEFAULT_OUTLINE_MODE;
       // Lines drawn over skin (eyes, nose, mouth, neck, collar) use a soft skin line tone instead of the darkest one
       const lowValueSkin = isLowValueSkin(skin);
-      const skinLine = lowValueSkin ? darkSkinInk(skin) : mixHex(skin.mid, skin.shadow, 0.55);
-      const skinLines = { ramp: new Set([skin.light, skin.base, skin.s1, skin.s2, skin.mid, skin.shadow]), line: skinLine };
-      const outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines) : null;
-      if (outlineMask) {
-        const faceInk = faceOutlineCol({ outlineMode }, skin);
-        target.raster.grid.forEach((color, i) => {
-          if (color === faceInk || color === skinLine) outlineMask[i] = 1;
-        });
-      }
+      const skinLines = portraitSkinLines(skin);
+      const skinLine = skinLines.line;
+      let outlineMask = outlineMode === 'gourmet' ? target.applyGrandGourmetOutlines(skinLines, beardTone.line) : null;
       if (scratch && idle.dust) drawScratchDust(target, geo, idle.dust);
+      if (browStrokes?.size) {
+        const grid = target.raster.grid;
+        if (!outlineMask) outlineMask = Uint8Array.from(grid, color => color === K);
+        for (const [i, color] of browStrokes) {
+          if (grid[i] === color && !outlineMask[i]) outlineMask[i] = 1;
+        }
+      }
 
       // Use one shadow ink and vary the density of its dots.
       if (castShadow) {
@@ -9168,34 +9311,36 @@
       // Always stamp foreground character cleanly onto background buffer
       const fgGrid = target.raster.grid;
       const bgGrid = buf.raster.grid;
+      if (scarLines) {
+        for (const [i, ink] of scarLines) if (fgGrid[i] !== ink) scarLines.delete(i);
+      }
       for (let i = 0; i < fgGrid.length; i++) {
         if (fgGrid[i]) bgGrid[i] = fgGrid[i];
       }
 
-      // The tile frame follows the outside edge of the native raster.
-      if (includeBorder) {
-        const edge = PORTRAIT_SIZE - 1;
-        const borderCol = outlineMode === 'gourmet' ? '#4E4A62' : K;
-        buf.raster.hline(0, edge, 0, borderCol);
-        buf.raster.hline(0, edge, edge, borderCol);
-        buf.raster.vline(0, 0, edge, borderCol);
-        buf.raster.vline(edge, 0, edge, borderCol);
-      }
       applyPortraitPalette(buf, cfg, lighting, {
-        foreground: fgGrid, includeBorder, outlineMask,
+        foreground: fgGrid, includeBorder, outlineMask, scarLines,
         extraHexes: [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]
       });
-      if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine);
+      if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine, outlineMask);
       const filter = resolveColorFilter(cfg.colorFilter);
+      if (scarLines?.size) keepScarLineContrast(bgGrid, fgGrid, scarLines, skinLines.ramp, filter.swatches || RETRO_PALETTE);
       keepTorsoOutlineContrast(bgGrid, fgGrid, outlineMask, torso, filter);
       applyPortraitRim(buf.raster, fgGrid, lighting, { includeBorder, outlineMask, swatches: filter.swatches });
+      if (includeBorder) {
+        const edge = PORTRAIT_SIZE - 1, ink = portraitFrameColor(cfg);
+        buf.raster.hline(0, edge, 0, ink);
+        buf.raster.hline(0, edge, edge, ink);
+        buf.raster.vline(0, 0, edge, ink);
+        buf.raster.vline(edge, 0, edge, ink);
+      }
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
     function renderIsolatedPartToCanvas(canvas, catId, partId, cfg) {
       const skin   = resolveSkin(cfg.skin);
       const hair   = resolveHair(cfg.hairColor);
-      const beard  = resolveHair(cfg.beardColor, hair);
+      const beard  = resolveBeard(cfg);
       const eyeCol = resolveEye(cfg.eyeColor);
       const testCfg = { ...cfg, [catId]: partId };
       const jawSize = catId === 'outfit' || catId === 'face' ? cfg.jawSize || 0 : 0;
@@ -9390,7 +9535,7 @@
       // Crop from the native raster so zoomed thumbnails preserve finer pixels.
       const tmp = document.createElement('canvas');
       tmp.width = PORTRAIT_SIZE; tmp.height = PORTRAIT_SIZE;
-      const outlineMask = cfg.outlineMode === 'gourmet' ? src.applyGrandGourmetOutlines() : null;
+      const outlineMask = (cfg.outlineMode || DEFAULT_OUTLINE_MODE) === 'gourmet' ? src.applyGrandGourmetOutlines(portraitSkinLines(skin)) : null;
       src.applyRetroPalette('none', outlineMask);
       src.renderToCanvas(tmp, false);
       const [x, y, width, height = width] = crop.map(v => v * PORTRAIT_DENSITY);
@@ -9532,7 +9677,7 @@
       const SK = [skinP.light, mixHex(skinP.base, skinP.light, 0.45), skinP.base, skinP.s2 || mixHex(skinP.base, skinP.mid, 0.68), mixHex(skinP.mid, skinP.shadow, 0.35)];
       const hairP = resolveHair(cfg.hairColor);
       const HR = spRamp(hairP.base, { hi: 0.45, lt: 0.2, sh: 0.32, dp: 0.58 });
-      const BR = spRamp(resolveHair(cfg.beardColor, hairP).base);
+      const BR = spRamp(resolveBeard(cfg).base);
       const eyeP = resolveEye(cfg.eyeColor);
       const outfit = resolveOutfit(cfg.outfitColor);
       const CL = spRamp(outfit.base, { hi: 0.42, lt: 0.2 });
@@ -10427,11 +10572,13 @@
       return bgObj.hex !== null;
     }
 
-    function paintPortraitTile(dstCanvas, cfg, showBorder, drawGrid, hasBackground) {
+    function portraitFrameColor(cfg) {
+      if ((cfg.outlineMode || DEFAULT_OUTLINE_MODE) === 'gourmet') return '#4E4A62';
       const filter = resolveColorFilter(cfg.colorFilter);
-      const frameInk = (cfg.outlineMode || DEFAULT_OUTLINE_MODE) === 'gourmet' ? '#4E4A62' : K;
-      const frameColor = filter?.author ? nearestPaletteHex(frameInk, filter.swatches) : frameInk;
+      return filter?.author ? nearestPaletteHex(K, filter.swatches) : K;
+    }
 
+    function paintPortraitTile(dstCanvas, cfg, showBorder, drawGrid, hasBackground) {
       const ctx = dstCanvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, dstCanvas.width, dstCanvas.height);
@@ -10451,7 +10598,7 @@
 
       if (showBorder) {
         const bw = Math.max(1, Math.round(dstCanvas.width / PORTRAIT_SIZE));
-        ctx.fillStyle = frameColor;
+        ctx.fillStyle = portraitFrameColor(cfg);
         ctx.fillRect(0, 0, dstCanvas.width, bw);
         ctx.fillRect(0, dstCanvas.height - bw, dstCanvas.width, bw);
         ctx.fillRect(0, 0, bw, dstCanvas.height);
@@ -11235,7 +11382,7 @@
         const chk = document.getElementById('chkSyncEar');
         if (chk) chk.checked = false;
       });
-      renderSwatches('beardSwatches', HAIR_PALETTES, 'beardColor', h => h.base, () => {
+      renderSwatches('beardSwatches', HAIR_PALETTES, 'beardColor', h => resolveBeard(state.cfg, h.id).base, () => {
         state.syncBeard = false;
         document.getElementById('chkSyncBeard').checked = false;
       });
@@ -12230,7 +12377,7 @@
       if (!partId || partId === 'none') return buf.raster.grid;
       const skin   = resolveSkin(state.cfg.skin);
       const hair   = resolveHair(state.cfg.hairColor);
-      const beard  = resolveHair(state.cfg.beardColor, hair);
+      const beard  = resolveBeard(state.cfg);
       const eyeCol = resolveEye(state.cfg.eyeColor);
       const geo    = getFaceGeo(state.cfg.face, state.cfg.jawSize || 0);
       const tCfg   = { ...state.cfg, [catId]: partId };

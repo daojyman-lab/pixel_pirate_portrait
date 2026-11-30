@@ -8250,8 +8250,10 @@
       return lastPortraitOptics;
     }
 
-    function applyPortraitOptics(raster, light, foreground = null, includeBorder = false) {
-      if (!light || !(light.bloom || light.rays || light.flare)) return;
+    function applyPortraitOptics(raster, light, foreground = null, includeBorder = false, pass = 'all') {
+      const useGlow = pass !== 'flare' && (light?.bloom || light?.rays);
+      const useFlare = pass !== 'glow' && light?.flare;
+      if (!useGlow && !useFlare) return;
       const { w, h, grid } = raster;
       const { glow, flareGlow, spectrum, dispersion } = getPortraitOptics(light, w, h);
       const sourceTint = parseInt(light.color.slice(1), 16);
@@ -8263,8 +8265,10 @@
           const color = grid[i];
           const onPortrait = Boolean(foreground?.[i]);
           if (!color || (onPortrait && (color === K || foreground[i] === K))) continue;
-          const amount = Math.min(96, onPortrait ? Math.round(flareGlow[i] * .55) : glow[i] + flareGlow[i]);
-          const chroma = onPortrait ? Math.round(dispersion[i] * .58) : dispersion[i];
+          const glare = useFlare ? flareGlow[i] : 0;
+          const spectralStrength = useFlare ? dispersion[i] : 0;
+          const amount = Math.min(96, onPortrait ? Math.round(glare * .55) : (useGlow ? glow[i] : 0) + glare);
+          const chroma = onPortrait ? Math.round(spectralStrength * .58) : spectralStrength;
           if (!(amount || chroma)) continue;
           const band = spectrum[i];
           const key = color + '/' + amount + '/' + chroma + '/' + band;
@@ -8279,6 +8283,15 @@
           grid[i] = colors.get(key);
         }
       }
+    }
+
+    function applyPortraitPalette(buf, cfg, light, { foreground = null, includeBorder = false, outlineMask = null, extraHexes = null } = {}) {
+      const ditherMode = cfg.ditherMode || DEFAULT_DITHER_MODE;
+      // In cell mode, preserve the flare's RGB spectrum over the styled pixels.
+      const fullColorFlare = ditherMode === 'none' && light?.flare > 0;
+      applyPortraitOptics(buf.raster, light, foreground, includeBorder, fullColorFlare ? 'glow' : 'all');
+      buf.applyRetroPalette(ditherMode, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, extraHexes);
+      if (fullColorFlare) applyPortraitOptics(buf.raster, light, foreground, includeBorder, 'flare');
     }
 
     function keepDarkSkinOutlineContrast(grid, foreground, ramp, ink) {
@@ -8766,8 +8779,10 @@
         buf.raster.vline(edge, 0, edge, borderCol);
       }
       applyPortraitRim(buf.raster, fgGrid, lighting, includeBorder);
-      applyPortraitOptics(buf.raster, lighting, fgGrid, includeBorder);
-      buf.applyRetroPalette(cfg.ditherMode || DEFAULT_DITHER_MODE, outlineMask, cfg.colorFilter || DEFAULT_COLOR_FILTER, [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]);
+      applyPortraitPalette(buf, cfg, lighting, {
+        foreground: fgGrid, includeBorder, outlineMask,
+        extraHexes: [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]
+      });
       if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine);
     }
 
@@ -9999,8 +10014,7 @@
       if (bgObj.hex !== null) {
         const bgId = hasCustomLayer('bg', cfg.bg) ? cfg.bg : bgObj.id;
         drawThemedBackground(bgLayerBuf, bgId, tick, cfg);
-        applyPortraitOptics(bgLayerBuf.raster, lighting);
-        bgLayerBuf.applyRetroPalette(cfg.ditherMode || DEFAULT_DITHER_MODE, null, cfg.colorFilter || DEFAULT_COLOR_FILTER);
+        applyPortraitPalette(bgLayerBuf, cfg, lighting);
       }
       bgLayerBuf.renderToCanvas(bgLayerCanvas, false);
       // Layer 2: Cached Character Foreground (only rebuilt when character parts/style/blink change!)

@@ -3129,7 +3129,6 @@
 
     function stampCustomLayer(buf, catId, partId, cfg, depth) {
       const grid = catId === 'pupilStyle' ? getPaintedPupilGrid(cfg, partId)
-        : (catId === 'outfit' || catId === 'body') ? getFittedTorsoGrid(buf, cfg, catId, partId)
         : getCustomLayer(catId, partId, depth);
       if (!grid) return false;
       stampPartPixels(buf, grid, catId, cfg);
@@ -4129,9 +4128,7 @@
       const join = reference?.join ?? Math.min(bottom - 11, chin + (broad ? 2 : thin ? 7 : 4));
       const drop = reference?.drop ?? Math.round((bottom - join) * (thin ? .88 : .77));
       const slope = reference?.slope ?? (broad ? .54 : thin ? .83 : .65);
-      const leftAt = y => Math.round(mid - neckHalf - (torsoHalf - neckHalf) * Math.min(1, Math.max(0, (y - join) / drop)) ** slope);
-      const shoulderAt = x => join + Math.round(drop * (Math.max(0, Math.abs(x - mid) - neckHalf) / (torsoHalf - neckHalf)) ** (1 / slope));
-      return { bottom, mid, neckHalf, torsoHalf, join, drop, slope, leftAt, shoulderAt };
+      return { bottom, mid, neckHalf, torsoHalf, join, drop, slope };
     }
 
     function bodySheetFor(cfg) {
@@ -4171,8 +4168,23 @@
       return getBodyFit(b, geo, !record || record.sheetFit ? bodySheetFor(cfg).fit : null);
     }
 
+    function outlineTorsoSilhouette(grid) {
+      const size = PORTRAIT_SIZE;
+      return grid.map((pixel, i) => {
+        if (!pixel || pixel === K) return pixel;
+        const x = i % size, y = Math.floor(i / size);
+        // The hem ends at the canvas crop. Only ink the exposed contour.
+        const edge = x === 0 || x === size - 1 || !grid[i - 1] || !grid[i + 1] ||
+          !grid[i - size] || (y < size - 1 && !grid[i + size]);
+        return edge ? K : pixel;
+      });
+    }
+
+    const outlinedBodyGrids = new WeakMap();
     function getBodyArtwork(b, cfg) {
-      return getFittedTorsoGrid(b, cfg, 'body', cfg.face) || bodySheetGrid(bodySheetFor(cfg));
+      const grid = getFittedTorsoGrid(b, cfg, 'body', cfg.face) || bodySheetGrid(bodySheetFor(cfg));
+      if (!outlinedBodyGrids.has(grid)) outlinedBodyGrids.set(grid, outlineTorsoSilhouette(grid));
+      return outlinedBodyGrids.get(grid);
     }
 
     function outfitFitReference({ neckHalf, torsoHalf, join, drop, slope }) {
@@ -4247,16 +4259,16 @@
     }
 
     const fittedTorsoParts = new WeakMap();
-    function getFittedTorsoGrid(b, cfg, catId, partId, adjustment = catId === 'outfit' ? getBodyGarmentAdjust(cfg.face) : null) {
+    function getFittedTorsoGrid(b, cfg, catId, partId) {
       const grid = getCustomLayer(catId, partId);
       if (!grid) return null;
       const target = outfitFitReference(getActiveBodyFit(b, cfg));
-      const key = JSON.stringify([target, adjustment]);
+      const key = JSON.stringify(target);
       const cached = fittedTorsoParts.get(grid);
       if (cached?.key === key) return cached.grid;
       const record = getCustomPartRecord(catId, partId);
       const source = catId === 'body' ? normalizeOutfitFit(record?.bodyFit) || target : outfitSourceFit(b, record, grid);
-      const fitted = fitOutfitGrid(grid, source, target, adjustment);
+      const fitted = fitOutfitGrid(grid, source, target);
       fittedTorsoParts.set(grid, { key, grid: fitted });
       return fitted;
     }
@@ -4273,7 +4285,7 @@
           Math.abs(bounds.x + (bounds.width - 1) / 2 - target.mid) > 2) return grid;
       let neckWidth = 0, join = 0, shoulderEnd = 0;
       for (let y = bounds.y; y < PORTRAIT_SIZE; y++) {
-        const row = findPixelBounds(grid, { x: 0, y, width: PORTRAIT_SIZE, height: 1 });
+        const row = torsoRow(grid, y);
         if (!row) continue;
         if (!neckWidth) neckWidth = row.width;
         if (!join && row.width > neckWidth + 2) join = y - 1;
@@ -4320,7 +4332,7 @@
     function bodyTattooCenter(cfg, slot, fit, body) {
       const chest = slot === 'tattooChest';
       const y = Math.min(119, Math.round(fit.join + (fit.bottom - fit.join) * (chest ? .46 : .59)));
-      const row = findPixelBounds(body, { x: 0, y, width: PORTRAIT_SIZE, height: 1 });
+      const row = torsoRow(body, y);
       if (!row) return null;
       const x = chest ? fit.mid : row.x + (row.width - 1) * (cfg.tattooArmSide === 'left' ? .19 : .81);
       return { x, y };
@@ -4380,80 +4392,86 @@
       }
     }
 
-    function drawBuiltInGarment(b, style, outfit, fit) {
-      if (style === 'none') return;
-      if (style === 'underwear') {
-        const { bottom, mid, join, leftAt } = fit;
-        const top = join + Math.round((bottom - join) * .54);
-        for (let y = top; y <= bottom; y++) {
-          const left = Math.max(leftAt(y) + 1, Math.ceil(mid - fit.torsoHalf * .86));
-          for (let x = left; x <= bottom - left; x++) {
-            const edge = Math.min(x - left, bottom - left - x);
-            const color = y === top || edge === 0 ? K : y === top + 1 ? '#4D7A99' : edge < 4 ? '#1C284D' : '#343473';
-            b.raster.px(x, y, color);
-          }
-        }
-        return;
-      }
-      const { bottom, join, leftAt, shoulderAt } = fit;
+    function torsoRow(grid, y) {
+      return findPixelBounds(grid, { x: 0, y, width: PORTRAIT_SIZE, height: 1 });
+    }
+
+    function buildBuiltInGarment(style, outfit, fit, body) {
+      const { bottom, mid, join, torsoHalf } = fit;
       const layer = new PixelBuffer(PORTRAIT_SIZE, PORTRAIT_SIZE);
       const light = mixHex(outfit.base, '#FFF8E4', .33);
       const fold = mixHex(outfit.base, outfit.dark, .5);
-      for (let y = join; y <= bottom; y++) {
-        const left = leftAt(y);
-        for (let x = left; x <= bottom - left; x++) {
-          const edge = Math.min(x - left, bottom - left - x);
-          const shoulder = y - shoulderAt(x);
-          const cloth = edge < 3 ? outfit.dark : edge < 6 ? fold : shoulder < 3 ? light : outfit.base;
+      const rows = new Array(PORTRAIT_SIZE);
+      const shoulders = new Int16Array(PORTRAIT_SIZE).fill(bottom + 1);
+      const underwear = style === 'underwear';
+      const top = underwear ? join + Math.round((bottom - join) * .54) : join;
+      for (let y = top; y <= bottom; y++) {
+        const row = torsoRow(body, y);
+        if (!row) continue;
+        rows[y] = row;
+        const left = underwear ? Math.max(row.x + 1, Math.ceil(mid - torsoHalf * .86)) : row.x;
+        const rowRight = row.x + row.width - 1;
+        const right = underwear ? Math.min(rowRight - 1, Math.floor(mid + torsoHalf * .86)) : rowRight;
+        for (let x = left; x <= right; x++) {
+          if (!body[y * PORTRAIT_SIZE + x]) continue;
+          shoulders[x] = Math.min(shoulders[x], y);
+          const edge = Math.min(x - left, right - x);
+          const cloth = underwear ? (y === top + 1 ? '#4D7A99' : edge < 4 ? '#1C284D' : '#343473')
+            : edge < 3 ? outfit.dark : edge < 6 ? fold : y - shoulders[x] < 3 ? light : outfit.base;
           layer.px(x, y, cloth);
         }
       }
+      if (!underwear) drawOutfitStyle(layer, style, outfit, { ...fit, rows, shoulderAt: x => shoulders[x], light, fold });
+      return layer.grid;
+    }
 
-      drawOutfitStyle(layer, style, outfit, { ...fit, skinTone: () => null, skinShade: null, light, fold });
-
-      // Clip collars, seams and trim to the fitted silhouette, then ink its contour.
-      for (let y = join; y <= bottom; y++) {
-        const left = leftAt(y);
-        const outline = Math.max(left, leftAt(y - 1) - 1);
-        for (let x = left; x <= bottom - left; x++) {
-          const cloth = layer.get(x, y);
-          if (cloth) b.raster.px(x, y, x <= outline || x >= bottom - outline ? K : cloth);
+    function fitImportedGarmentToBody(grid, body, mid) {
+      const result = emptyPixelGrid();
+      for (let y = 0; y < PORTRAIT_SIZE; y++) {
+        const source = torsoRow(grid, y);
+        if (!source) continue;
+        const target = torsoRow(body, y);
+        if (!target) continue;
+        const left = target.x, right = left + target.width - 1;
+        // Move overhanging seams and trims inward with the sleeve, keeping the neckline centered.
+        const fromLeft = Math.min(left, source.x);
+        const fromRight = Math.max(right, source.x + source.width - 1);
+        const row = y * PORTRAIT_SIZE;
+        for (let x = left; x <= right; x++) {
+          const scale = x < mid ? (mid - fromLeft) / (mid - left) : (fromRight - mid) / (right - mid);
+          const sx = Math.round(mid + (x - mid) * scale);
+          result[row + x] = grid[row + sx];
         }
       }
+      return result;
     }
 
     function drawBodyAndNeck(b, cfg, skin, outfit, geo) {
       const fit = getActiveBodyFit(b, cfg, geo);
-      const custom = !cfg._hideOutfit && getCustomPartRecord('outfit', cfg.outfit);
-      // Older custom outfits may carry their own skin and shoulder outline.
-      const neckOnly = custom && !custom.garmentOnly;
+      const body = getBodyArtwork(b, cfg);
       if (!cfg._hideBody) {
-        const body = getBodyArtwork(b, cfg);
-        const visibleBody = neckOnly ? body.slice(0, (fit.join + 4) * PORTRAIT_SIZE) : body;
-        stampPartPixels(b, visibleBody, 'body', cfg);
-        drawBodyTattoos(b, cfg, fit, visibleBody);
+        stampPartPixels(b, body, 'body', cfg);
+        drawBodyTattoos(b, cfg, fit, body);
       }
-      if (cfg._hideOutfit) return;
-      drawGarmentLayer(b, cfg, outfit, fit);
+      const garment = cfg._hideOutfit ? null : drawGarmentLayer(b, cfg, outfit, fit, body);
+      return { body: cfg._hideBody ? null : body, garment };
     }
 
-    function drawGarmentLayer(b, cfg, outfit, fit, adjustment = getBodyGarmentAdjust(cfg.face)) {
+    function drawGarmentLayer(b, cfg, outfit, fit, body, adjustment = getBodyGarmentAdjust(cfg.face)) {
       const selected = cfg.outfit || 'tee';
       const style = selected === 'none' && isFemalePortrait(cfg) ? 'underwear' : selected;
-      const custom = getFittedTorsoGrid(b, cfg, 'outfit', style, adjustment);
-      if (custom) {
-        stampPartPixels(b, custom, 'outfit', cfg);
-      } else if (!adjustment) {
-        drawBuiltInGarment(b, style, outfit, fit);
-      } else if (style !== 'none') {
-        const layer = new PortraitBuffer();
-        drawBuiltInGarment(layer, style, outfit, fit);
-        stampPartPixels(b, fitOutfitGrid(layer.raster.grid, fit, fit, adjustment), 'outfit', cfg);
-      }
+      if (style === 'none') return null;
+      const custom = getFittedTorsoGrid(b, cfg, 'outfit', style);
+      const garment = custom ? fitImportedGarmentToBody(custom, body, fit.mid) : buildBuiltInGarment(style, outfit, fit, body);
+      const positioned = adjustment ? fitOutfitGrid(garment, fit, fit, adjustment) : garment;
+      const masked = positioned.map((pixel, i) => body[i] ? pixel : null);
+      const outlined = outlineTorsoSilhouette(masked);
+      stampPartPixels(b, outlined, 'outfit', cfg);
+      return outlined;
     }
 
     function drawOutfitStyle(r, style, outfit, fit) {
-      const { mid, bottom, join, neckHalf, torsoHalf, leftAt, shoulderAt, skinTone, skinShade, light, fold } = fit;
+      const { mid, bottom, join, neckHalf, torsoHalf, rows, shoulderAt, light, fold } = fit;
       const span = torsoHalf - neckHalf;
       const height = bottom - join;
       const y = fraction => join + height * fraction;
@@ -4464,7 +4482,7 @@
       const exposeNeck = (half, depth, curve, rim) => {
         for (let x = Math.ceil(mid - half); x <= Math.floor(mid + half); x++) {
           const edge = scoop(x, half, depth, curve);
-          for (let row = join; row < edge; row++) r.px(x, row, skinTone(x, row));
+          for (let row = join; row < edge; row++) r.px(x, row, null);
           rim(x, edge);
         }
       };
@@ -4475,14 +4493,13 @@
         for (let row = join; row <= bottom; row++) {
           const progress = (row - join) / height;
           const open = neckHalf + 1 + span * .29 * progress;
-          for (let x = Math.ceil(mid - open); x <= Math.floor(mid + open); x++) r.px(x, row, skinTone(x, row));
+          for (let x = Math.ceil(mid - open); x <= Math.floor(mid + open); x++) r.px(x, row, null);
           onSides(x => {
             stitch(x(open), row, seam);
             stitch(x(open + 1), row, piping);
             stitch(x(open + 3), row, outfit.dark);
           });
         }
-        onSides(x => r.line(x(neckHalf * .22), y(.39), x(neckHalf * .78), y(.24), skinShade));
         for (const t of [.55, .87]) {
           const x = Math.round(mid - neckHalf - span * .29 * t - 7);
           r.rect(x, Math.round(y(t)), 3, 2, seam);
@@ -4495,13 +4512,13 @@
         const inner = neckHalf + span * .21;
         const binding = mixHex(outfit.base, outfit.inner, .52);
         for (let row = join; row <= bottom; row++) {
+          const bounds = rows[row];
+          if (!bounds) continue;
           const outer = inner + span * (.25 + .34 * (row - join) / height);
+          for (let x = bounds.x; x < bounds.x + bounds.width; x++) {
+            if (d(x) >= outer) r.px(x, row, null);
+          }
           onSides(x => {
-            const shoulder = mid - leftAt(row);
-            for (let offset = Math.ceil(outer); offset <= shoulder; offset++) {
-              const px = Math.round(x(offset));
-              r.px(px, row, offset < outer + 3 || offset > shoulder - 3 ? skinShade : skinTone(px, row));
-            }
             stitch(x(outer - 1), row, seam);
             stitch(x(outer - 2), row, binding);
           });
@@ -4554,7 +4571,7 @@
       }
 
       if (style === 'kimono') {
-        exposeNeck(neckHalf + 2, height * .63, 1, (x, edge) => r.px(x, edge, skinShade));
+        exposeNeck(neckHalf + 2, height * .63, 1, (x, edge) => r.px(x, edge, null));
         // Draw the far collar first; the foreground collar overlaps it on a diagonal.
         for (const side of [1, -1]) {
           const x = mid + side * (neckHalf + 2);
@@ -4597,9 +4614,10 @@
       if (style === 'stripe') {
         const stripeShadow = mixHex(outfit.inner, outfit.dark, .42);
         for (let row = join + 3; row <= bottom; row++) {
-          if ((row - join) % 8 >= 3) continue;
-          const left = leftAt(row);
-          for (let x = left; x <= bottom - left; x++) r.px(x, row, x - left < 6 || bottom - left - x < 6 ? stripeShadow : outfit.inner);
+          const bounds = rows[row];
+          if (!bounds || (row - join) % 8 >= 3) continue;
+          const left = bounds.x, right = left + bounds.width - 1;
+          for (let x = left; x <= right; x++) r.px(x, row, x - left < 6 || right - x < 6 ? stripeShadow : outfit.inner);
         }
       }
       exposeNeck(width, depth, 2.15, (x, edge) => {
@@ -8314,6 +8332,28 @@
       }
     }
 
+    function keepTorsoOutlineContrast(grid, foreground, outlineMask, { body, garment }, filter) {
+      const size = PORTRAIT_SIZE, gap = 11;
+      const swatches = filter.preserveOutlines ? null : filter.swatches;
+      const isInk = i => outlineMask ? outlineMask[i] : foreground[i] === K;
+      const torsoPixel = i => garment?.[i] || body?.[i];
+      for (let i = 0; i < foreground.length; i++) {
+        if (!isInk(i) || torsoPixel(i) !== K) continue;
+        const x = i % size;
+        const adjacent = [i - size, i + size, x > 0 ? i - 1 : -1, x < size - 1 ? i + 1 : -1];
+        let darkest = Infinity;
+        for (const j of adjacent) {
+          if (foreground[j] && !isInk(j) && torsoPixel(j)) darkest = Math.min(darkest, hexBrightness(grid[j]));
+        }
+        if (darkest === Infinity || hexBrightness(grid[i]) <= darkest - gap) continue;
+        const limit = Math.max(0, darkest - gap);
+        const line = foreground[i];
+        const shades = swatches?.filter(swatch => hexBrightness(swatch.hex) <= limit);
+        grid[i] = shades?.length ? nearestPaletteHex(line, shades)
+          : mixHex(line, K, 1 - Math.min(1, limit / Math.max(1, hexBrightness(line))));
+      }
+    }
+
     function renderCharacter(buf, cfg, includeBorder = true, isBlinking = false, overrideBgHex = undefined, animTick = 0, layerPreview = null,
       lighting = overrideBgHex === undefined ? getPortraitLighting(cfg) : null) {
       const faceSkinAt = createFaceSkinSampler(cfg);
@@ -8448,7 +8488,7 @@
         trimHairCrownForHat(backHairBuf);
         stampTransformed(backHairBuf, target, hairSx, 0);
       }
-      drawBodyAndNeck(target, cfg, skin, outfit, geo);
+      const torso = drawBodyAndNeck(target, cfg, skin, outfit, geo);
       if (!stampCustomLayer(target, 'mane', cfg.mane, cfg)) drawMinkMane(target, cfg, hair, geo);
       const earType = cfg.ears || 'human';
       const customEars = hasCustomLayer('ears', earType);
@@ -8784,6 +8824,7 @@
         extraHexes: [skin.light, skin.base, skin.s1, skin.s2, skin.mid, outlineMode === 'gourmet' ? skinLine : null, beardTone.base, beardTone.line, beardTone.strand]
       });
       if (lowValueSkin) keepDarkSkinOutlineContrast(bgGrid, fgGrid, skinLines.ramp, skinLine);
+      keepTorsoOutlineContrast(bgGrid, fgGrid, outlineMask, torso, resolveColorFilter(cfg.colorFilter));
     }
 
     // --- Isolated Part-Only Thumbnail Renderer (shows ONLY the selected part, zoomed clearly) ---
@@ -8824,6 +8865,12 @@
         if (!stampCustomLayer(src, 'mane', partId, testCfg)) drawMinkMane(src, testCfg, hair, geo);
         drawFace(src, { ...testCfg, skinPattern: 'none' }, skin, geo);
         crop = [0, 4, 64, 60];
+      } else if (catId === 'outfit') {
+        src.clear('#F8FAFC');
+        const fit = getActiveBodyFit(src, testCfg, geo);
+        if (partId === 'none' && !isFemalePortrait(testCfg)) src.thinLine(30, 51, 34, 56, '#94A3B8');
+        else drawGarmentLayer(src, testCfg, resolveOutfit(cfg.outfitColor), fit, getBodyArtwork(src, testCfg));
+        crop = [0, 44, 64, 20];
       } else if (hasCustomLayer(catId, partId)) {
         if (catId === 'face') {
           const placement = normalizeFaceEarPlacement(getCustomPartRecord('face', partId)?.earPlacement);
@@ -8844,7 +8891,7 @@
           eyes: [16, 14, 32], eyebrows: [16, 10, 32], nose: partId === 'clown' ? [12, 22, 40] : [18, 22, 28], mouth: [16, 28, 32],
           glasses: [14, 13, 36], scar: [14, 14, 36], earring: [8, 24, 24], beard: [8, 22, 48],
           makeup: [15, 17, 34], pupilStyle: [16, 14, 32], eyelashes: [16, 14, 32],
-          skinPattern: [10, 10, 44], bangs: [8, 4, 48], outfit: [0, 44, 64, 20], bg: [0, 0, 64]
+          skinPattern: [10, 10, 44], bangs: [8, 4, 48], bg: [0, 0, 64]
         };
         crop = customCrops[catId] || [4, 2, 56];
       } else if (catId === 'face') {
@@ -8932,12 +8979,6 @@
           drawMinkTopEars(src, testCfg, hair, geo, false);
           crop = [6, 0, 52];
         }
-      } else if (catId === 'outfit') {
-        src.clear('#F8FAFC');
-        const fit = getActiveBodyFit(src, testCfg, geo);
-        if (partId === 'none' && !isFemalePortrait(testCfg)) src.thinLine(30, 51, 34, 56, '#94A3B8');
-        else drawGarmentLayer(src, testCfg, resolveOutfit(cfg.outfitColor), fit);
-        crop = [0, 44, 64, 20];
       } else if (catId === 'wings') {
         src.clear('#F8FAFC');
         if (partId === 'none') {
@@ -11823,7 +11864,9 @@
       else if (catId === 'eyes') drawEyes(buf, tCfg, skin, eyeCol, false);
       else if (catId === 'makeup') drawEyeMakeup(buf, tCfg, skin);
       else if (catId === 'bg') drawThemedBackground(buf, partId, 0, tCfg);
-      else if (catId === 'outfit') drawBuiltInGarment(buf, partId, resolveOutfit(tCfg.outfitColor), getActiveBodyFit(buf, tCfg, geo));
+      else if (catId === 'outfit') {
+        drawGarmentLayer(buf, tCfg, resolveOutfit(tCfg.outfitColor), getActiveBodyFit(buf, tCfg, geo), getBodyArtwork(buf, tCfg), null);
+      }
       else if (catId === 'skinPattern') return captureDifference((target, cfg) => drawFace(target, cfg, skin, geo), { skinPattern: 'none' });
       else if (catId === 'pupilStyle') return captureDifference((target, cfg) => drawEyes(target, cfg, skin, eyeCol), { pupilStyle: 'none' });
       else if (catId === 'eyelashes') return captureDifference((target, cfg) => drawEyes(target, cfg, skin, eyeCol), { eyelashes: 0 });
@@ -12023,6 +12066,14 @@
         if (edState.importPreview) drawArtwork(edState.importPreview, bodyImport ? 1 : 0.9);
       }
       if (edState.catId === 'body') {
+        const layers = edState.layers.map((layer, i) => {
+          if (i !== edState.activeLayer) return layer;
+          if (bodyImport) return { ...layer, visible: false };
+          return moved ? { ...layer, grid: moved.grid } : layer;
+        });
+        const body = mergeDrawingLayers(layers, 'front', mergeDrawingLayers(layers, 'back'));
+        if (bodyImport) bodyImport.forEach((pixel, i) => { if (pixel) body[i] = pixel; });
+        drawOverlay(outlineTorsoSilhouette(body).map((pixel, i) => pixel === K && body[i] !== K ? K : null), 1);
         for (const { key, input, output } of bodyGarmentControls) {
           output.value = input.value + (key === 'x' || key === 'y' ? ' px' : '%');
         }
@@ -12033,7 +12084,7 @@
           const guide = new PortraitBuffer();
           const cfg = { ...state.cfg, outfit: style };
           const fit = getActiveBodyFit(guide, cfg);
-          drawGarmentLayer(guide, cfg, resolveOutfit(cfg.outfitColor), fit, readBodyGarmentAdjust());
+          drawGarmentLayer(guide, cfg, resolveOutfit(cfg.outfitColor), fit, body, readBodyGarmentAdjust());
           drawOverlay(guide.raster.grid, .8);
         }
       }

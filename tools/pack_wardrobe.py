@@ -47,13 +47,19 @@ def runs(values, color_bytes):
 
 
 def pack_garment(path):
-    image = native_image(path)
+    return pack_sheet_image(native_image(path))
+
+
+def pack_sheet_image(image, strokes=None):
     box = image.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
     if not box:
-        raise ValueError(f"Empty garment: {path}")
+        raise ValueError("Empty sheet artwork")
     crop = image.crop(box)
     colors = (0 if a < 128 else 0x8000 | round(r*31/255) << 10 | round(g*31/255) << 5 | round(b*31/255)
               for r, g, b, a in crop.getdata())
+    if strokes is not None:
+        # Paint always carries bit 15. Word 1 marks a protected interior stroke.
+        colors = (1 if ink and color else color for color, ink in zip(colors, strokes.crop(box).getdata()))
     data = bytes((*box[:2], *crop.size)) + runs(colors, 2)
     return base64.b64encode(data).decode("ascii")
 

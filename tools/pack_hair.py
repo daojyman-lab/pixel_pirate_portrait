@@ -1,12 +1,15 @@
-"""Embed the hair artwork. Usage: python pack_hair.py 몸_의상_레이어"""
+"""Embed the three independently drawn 128px hair fits. Usage: pack_hair.py SOURCE_DIR [ZIP]"""
 
-import csv
 import json
 import re
 import sys
+import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 
-from pack_wardrobe import native_image, pack_garment
+from PIL import Image, ImageChops
+
+from pack_wardrobe import SIZE, pack_sheet_image
 
 
 # Names follow the source contact sheet, including its unnamed UUID and timestamp slots.
@@ -21,41 +24,57 @@ NAMES = (
 ).split("|")
 
 
-def rebuild(root, html):
-    source = root / "헤어_새로제작"
-    with (root / "기존_헤어_분리" / "시트_순서.csv").open(encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
-    if [int(row["slot"]) for row in rows] != list(range(1, len(NAMES) + 1)):
-        raise ValueError("Unexpected hair sheet order")
+FIT_FOLDERS = ("좁은얼굴", "기본얼굴", "넓은얼굴")
+LAYERS = {"back": "뒷머리", "base": "베이스", "fringe": "앞머리"}
+
+
+def read_layer(path):
+    # Source PNGs reserve palette index 0 for transparency and 1 for the
+    # 1px ink. Paint may have the same RGB value, especially on black hair.
+    with Image.open(path) as source:
+        if source.size != (SIZE, SIZE) or source.mode != "P" or source.info.get("transparency") != 0:
+            raise ValueError(f"Expected a native indexed hair layer: {path}")
+        ink = source.point([255 if i == 1 else 0 for i in range(256)], mode="L")
+        image = source.convert("RGBA")
+    if not image.getchannel("A").getbbox():
+        raise ValueError(f"Empty hair layer: {path}")
+    return image, ink
+
+
+def rebuild(root, html, export=None):
+    source = root / "헤어_얼굴형별_원화"
     catalog = {}
-    for row, name in zip(rows, NAMES):
-        slot, stem = int(row["slot"]), row["name"]
+    for slot, name in enumerate(NAMES, 1):
         fits = []
-        for folder in ("좁은얼굴", "기본얼굴", "넓은얼굴"):
-            layers = {}
-            for key, layer in (("back", "뒷머리"), ("base", "베이스"), ("fringe", "앞머리")):
-                path = source / folder / layer / f"{stem}_{layer}.png"
-                if path.is_file():
-                    layers[key] = pack_garment(path)
-                elif key == "back":
-                    raise ValueError(f"Missing back hair: {path}")
-            if fits and layers.keys() != fits[0].keys():
-                raise ValueError(f"Inconsistent layers for {stem}")
-            fits.append(layers)
-        # Use a single brightness range for the three layers and every fit.
         hist = [0] * 256
-        for layer in ("뒷머리", "베이스", "앞머리"):
-            path = source / "기본얼굴" / layer / f"{stem}_{layer}.png"
-            if path.is_file():
-                image = native_image(path)
-                for i, count in enumerate(image.convert("L").histogram(image.getchannel("A").point(lambda a: 255 if a >= 128 else 0))):
-                    hist[i] += count
+        for folder in FIT_FOLDERS:
+            layers = {}
+            for key, layer in LAYERS.items():
+                path = source / folder / layer / f"{slot:02}_{name}.png"
+                if not path.is_file():
+                    if key == "back" or (key == "base" and slot != 51):
+                        raise FileNotFoundError(path)
+                    continue
+                image, ink = read_layer(path)
+                layers[key] = pack_sheet_image(image, ink)
+                if folder == "기본얼굴":
+                    paint = ImageChops.subtract(image.getchannel("A"), ink)
+                    for i, count in enumerate(image.convert("L").histogram(paint)):
+                        hist[i] += count
+                if export is not None:
+                    export.write(path, f"{folder}/{layer}/{path.name}")
+            if fits and layers.keys() != fits[0].keys():
+                raise ValueError(f"Inconsistent layers for {name}")
+            fits.append(layers)
+
         def percentile(fraction):
+            cutoff = sum(hist) * fraction
             cumulative = 0
             for i, count in enumerate(hist):
                 cumulative += count
-                if cumulative >= sum(hist) * fraction:
+                if cumulative >= cutoff:
                     return i
+
         catalog[f"sheet_hair_{slot:02}"] = dict(name=name, low=percentile(.03), high=percentile(.97), fits=fits)
     block = "const HAIR_SHEETS = {\n" + ",\n".join(
         f"      {key}: " + json.dumps(value, ensure_ascii=False) for key, value in catalog.items()) + "\n    };"
@@ -69,5 +88,7 @@ if __name__ == "__main__":
     index = Path(__file__).resolve().parents[1] / "index.html"
     raw = index.read_bytes()
     newline = "\r\n" if b"\r\n" in raw else "\n"
-    html = rebuild(Path(sys.argv[1]), raw.decode().replace("\r\n", "\n"))
+    archive = zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) if len(sys.argv) > 2 else nullcontext()
+    with archive as export:
+        html = rebuild(Path(sys.argv[1]), raw.decode().replace("\r\n", "\n"), export)
     index.write_bytes(html.replace("\n", newline).encode())

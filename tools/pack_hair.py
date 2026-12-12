@@ -23,6 +23,17 @@ NAMES = (
     "컬 올림머리|옆으로 세운 머리|양갈래 땋은머리|아론"
 ).split("|")
 
+# Keep these IDs and their hair-color behavior for saved portraits and presets.
+CLASSIC_HAIR = {
+    "spiky": "삐죽컷", "marimo": "마리모", "sidebang": "한쪽가림", "shanks": "중장발",
+    "longhair": "장발", "slick": "올백", "ace": "웨이브", "ace_bob": "에이스단발",
+    "flame": "불꽃컷", "mohawk": "모히칸", "afro": "아프로", "cornrow": "콘로우",
+    "dreads": "드레드", "dreads_short": "숏드레드", "dreads_up": "드레드번",
+    "dreads_half": "하프업드레드", "fade": "페이드컷", "f_short": "숏컷", "f_bob": "단발",
+    "f_hime": "히메컷", "f_wavy": "긴웨이브", "f_pony": "포니테일", "f_twin": "양갈래",
+    "f_lowtwin": "로우양갈래", "f_bun": "올림머리", "topknot3": "고리상투",
+    "jinbe": "어인상투", "oden": "오뎅상투", "chonmage": "촌마게", "shimada": "시마다머리",
+}
 
 FIT_FOLDERS = ("좁은얼굴", "기본얼굴", "넓은얼굴")
 LAYERS = {"back": "뒷머리", "base": "베이스", "fringe": "앞머리"}
@@ -44,7 +55,8 @@ def read_layer(path):
 def rebuild(root, html, export=None):
     source = root / "헤어_얼굴형별_원화"
     catalog = {}
-    for slot, name in enumerate(NAMES, 1):
+    designs = {f"sheet_hair_{i:02}": name for i, name in enumerate(NAMES, 1)}
+    for slot, (part_id, name) in enumerate((designs | CLASSIC_HAIR).items(), 1):
         fits = []
         hist = [0] * 256
         for folder in FIT_FOLDERS:
@@ -56,6 +68,14 @@ def rebuild(root, html, export=None):
                         raise FileNotFoundError(path)
                     continue
                 image, ink = read_layer(path)
+                if part_id == "f_bob" and folder == "좁은얼굴" and key == "back":
+                    # This sheet has a transparent seam between the inner
+                    # hair fill and its outline, exposed by shorter jaws.
+                    inner_tone = image.getpixel((64, 85))
+                    for y in range(86, 101):
+                        for x in range(49, 83):
+                            if image.getpixel((x, y))[3] == 0:
+                                image.putpixel((x, y), inner_tone)
                 layers[key] = pack_sheet_image(image, ink)
                 if folder == "기본얼굴":
                     paint = ImageChops.subtract(image.getchannel("A"), ink)
@@ -75,7 +95,9 @@ def rebuild(root, html, export=None):
                 if cumulative >= cutoff:
                     return i
 
-        catalog[f"sheet_hair_{slot:02}"] = dict(name=name, low=percentile(.03), high=percentile(.97), fits=fits)
+        catalog[part_id] = dict(name=name, low=percentile(.03), high=percentile(.97), fits=fits)
+        if part_id in CLASSIC_HAIR:
+            catalog[part_id]["useHairColor"] = True
     block = "const HAIR_SHEETS = {\n" + ",\n".join(
         f"      {key}: " + json.dumps(value, ensure_ascii=False) for key, value in catalog.items()) + "\n    };"
     html, count = re.subn(r"const HAIR_SHEETS = \{.*?\};", lambda _: block, html, flags=re.S)
